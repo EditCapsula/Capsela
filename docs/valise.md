@@ -308,6 +308,12 @@ Entre le départ et le retour d'une valise (`valiseDuJour.ts`, testé) :
 - Une valise sans planning jour par jour (composée avant le 04/10/2026) n'attribue pas de look ; la tenue du jour se tire alors dans ses pièces.
 - Limite : la météo de l'accueil reste celle de la position ou de la ville du profil, pas la prévision de la destination.
 
+### Sur place et selon la météo (24/11 et 30/11/2026)
+
+- **Pas sur place, pas de valise** (24/11, `loinDeLaValise`) : aujourd'hui, à plus de 50 km de la destination du jour (départ et retour exclus), la tenue du jour revient au dressing. Depuis le 30/11, sans géolocalisation, la position est celle de la ville dont l'accueil affiche la météo (profil ou dernière position, géocodée ; jamais la ville par défaut).
+- **La météo du jour passe avant le look prévu** (30/11, `selonLaMeteo`, `meteoDuLook.ts`, arbitré : A) : un look de la valise que la météo du jour contredit — les règles dures du moteur relues à l'identique (short à 22° ou moins, chaussures d'été sous 15°, chaussures ouvertes sous la pluie, bornes déclarées) — n'est plus la tenue du jour, le look du soir ni une proposition du carrousel ; le moteur compose alors dans les pièces de la valise.
+- **L'écran de la valise prévient** (30/11, arbitré : B) : sur la PRÉVISION seulement, les tenues qu'aucun jour prévu ne permet de porter sont comptées, avec « Recomposer ma valise ».
+
 ## Les événements datés (22/10/2026)
 
 Demandé : « il manque une étape d'événements dans la planification de valises ». Une **4e étape**, facultative, après « L'esprit du séjour » : la personne ajoute des moments précis — type (Mariage · cérémonie, Dîner, Soirée, Rendez-vous, Réunion · travail), jour du séjour, moment (Journée ou Soirée, proposé selon le type), nom facultatif (`evenementsValise.ts`).

@@ -2,6 +2,7 @@
 
 import PourLExterieur from "@/components/PourLExterieur";
 import { separerCoucheExterieure } from "@/lib/coucheExterieure";
+import { lookContreLaMeteo } from "@/lib/meteoDuLook";
 import { useEffect, useMemo, useRef, useState } from "react";
 import AppHeader from "@/components/AppHeader";
 import BottomSheet from "@/components/BottomSheet";
@@ -2157,6 +2158,15 @@ function Resultat({
   const joursDeLaVille = villePrevision ? joursAVenir.filter((j) => destinationDuJour(valise, j) === villePrevision) : [];
   const meteosPrevues = previsionVive && previsionVive.ville === villePrevision ? meteosPrevuesDuSejour(previsionVive.p, joursDeLaVille) : [];
   const amplitude = amplitudePrevue(meteosPrevues);
+  // Les tenues qu'aucun jour prévu ne permet de porter (30/11/2026, meteoDuLook.ts) : seulement sur la prévision, jamais sur l'habituel.
+  // Un calcul léger (quelques looks, quelques jours) : sans mémo.
+  const joursPrevus = meteosPrevues.filter((m) => m.prevue);
+  const looksContreLaMeteo = joursPrevus.length
+    ? looks.filter((l) => {
+        const p = l.ids.map((id) => pieces.find((i) => i.id === id)).filter((i): i is Item => !!i);
+        return joursPrevus.every((m) => lookContreLaMeteo(p, m));
+      })
+    : [];
   const previsionAttendue = villePrevision != null && !(previsionVive && previsionVive.ville === villePrevision);
   // Hors de l'horizon de prévision (dates passées ou lointaines, 31/10/2026) : les températures habituelles du lieu que le calcul a
   // reçues, dites comme telles — jamais « prévus ». Une valise composée sans climatologie (repli sur la météo d'aujourd'hui) n'en a pas.
@@ -3315,6 +3325,23 @@ function Resultat({
             </span>
           )}
         </div>
+      )}
+
+      {/* LA MÉTÉO PRÉVUE CONTREDIT DES TENUES (30/11/2026, signalé : sandales et débardeur pour l'Italie par 3 à 5° ; arbitré : B). Seulement sur
+          la PRÉVISION du moment (jamais les températures habituelles) et seulement pour un look qu'aucun jour prévu ne permet de porter
+          (meteoDuLook.ts, les règles dures du moteur). L'action est celle qui existe : recomposer avec le dressing et la capsule. */}
+      {looksContreLaMeteo.length > 0 && amplitude && (
+        <Card className="mt-4 p-[16px]">
+          <div className="t-titre-carte text-ink">
+            {looksContreLaMeteo.length > 1 ? `${looksContreLaMeteo.length} tenues ne conviennent pas à la météo prévue` : "Une tenue ne convient pas à la météo prévue"}
+          </div>
+          <div className="text-[12px] text-muted-3 leading-[1.5] mt-[5px]">
+            {`Avec ${libelleAmplitude(amplitude)} prévus, ${looksContreLaMeteo.length > 1 ? "elles ne se portent" : "elle ne se porte"} aucun jour du séjour. Recompose ta valise pour qu'elle en tienne compte.`}
+          </div>
+          <Button variante="principal" className="mt-3" onClick={() => recomposer()}>
+            Recomposer ma valise
+          </Button>
+        </Card>
       )}
 
       {/* 3 · EST-ELLE ADAPTÉE ? Dit seulement quand c'est vrai (voir sejourCouvert). */}

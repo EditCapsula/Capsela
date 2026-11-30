@@ -10,7 +10,7 @@ import { CATALOG, type CatalogItem } from "./catalog";
 import type { Humeur } from "./humeur";
 import { computeDefaultCapsule, currentSeasonKey, saisonCalendairePour, saisonCapsuleDuJour, CHALEUR_HORS_SAISON, weatherForDay } from "./capsule";
 import { borneJour, dateDuJour, occasionParDefaut } from "./jourConsulte";
-import { estPlanValise, loinDeLaValise, looksValiseDuJour, lookSuivantConforme, piecesDeLaValisePourLeJour, valisePeutHabiller, valiseDuJour, PREFIXE_PLAN_VALISE, type ValiseDuJourConsulte } from "./valiseDuJour";
+import { estPlanValise, loinDeLaValise, looksValiseDuJour, lookSuivantConforme, piecesDeLaValisePourLeJour, selonLaMeteo, valisePeutHabiller, valiseDuJour, PREFIXE_PLAN_VALISE, type ValiseDuJourConsulte } from "./valiseDuJour";
 import { previsionPour, type MeteoMoment, type MomentJournee, type Prevision } from "./prevision";
 import { fetchTenuesPlanifiees, plansDuJour, type TenuePlanifiee } from "./planifier";
 import { clePlanApplique, doitAppliquerPlan, planPourTenueDuJour, sousChoixDuPlan } from "./planDuJour";
@@ -1399,8 +1399,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     if (v && state.jourDecalage === 0 && loinDeLaValise(v, jourConsulteIso, positionConnue)) return null;
     const pool = [...state.items, ...vestiairePool];
     // Une valise qui ne peut composer aucune tenue ne prend pas la main sur la tenue du jour (valisePeutHabiller).
-    return v && valisePeutHabiller(piecesDeLaValisePourLeJour(v, pool)) ? looksValiseDuJour(v, jourConsulteIso, pool) : null;
-  }, [state.valises, jourConsulteIso, state.jourDecalage, positionConnue, state.items, vestiairePool]);
+    // La météo du jour passe avant le look prévu (30/11/2026, selonLaMeteo) : un look qu'elle contredit laisse le moteur composer dans la valise.
+    return v && valisePeutHabiller(piecesDeLaValisePourLeJour(v, pool)) ? selonLaMeteo(looksValiseDuJour(v, jourConsulteIso, pool), pool, meteoDuJour) : null;
+  }, [state.valises, jourConsulteIso, state.jourDecalage, positionConnue, state.items, vestiairePool, meteoDuJour]);
   // LA CAPSULE DU JOUR CONSULTÉ (22/10/2026, demandé : « pioche dans les bonnes capsules » quand il fait chaud) : `defaultCapsule` est
   // bâtie sur la météo d'AUJOURD'HUI ; la tenue d'un autre jour reçoit la capsule de SA météo et de SA saison (saisonCapsuleDuJour),
   // comme Planifier. Aujourd'hui, c'est la même capsule.
