@@ -4024,6 +4024,11 @@ function Resultat({
       <button onClick={recommencer} className="block mx-auto mt-6 t-lien text-terracotta underline underline-offset-[3px] cursor-pointer py-[10px]">
         Créer une autre valise
       </button>
+      {/* Supprimer, visible sur la page (30/11/2026, signalé : « je dois avoir la possibilité de supprimer une valise ») : elle n'était qu'en
+          bas de la feuille « Ajuster ma valise », introuvable. Même confirmation (BottomSheet, jamais de modale centrée). */}
+      <button onClick={() => setFeuille({ type: "supprimer" })} className="block mx-auto t-lien text-rust cursor-pointer min-h-[44px] px-[10px]">
+        Supprimer cette valise
+      </button>
       <div className="text-[11px] text-muted leading-[1.5] mt-2 text-center">
         <div>{`${dateCourte(valise.depart)} → ${dateCourte(valise.retour)}`}</div>
         {gardeeOu === "compte" && <div>Enregistrée dans ton compte.</div>}
