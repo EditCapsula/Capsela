@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppuiLong } from "./useAppuiLong";
 import { useMemo } from "react";
 import { GlypheOccasion } from "@/components/GlyphesOccasion";
 import { RailPiecesTenue } from "@/components/HeroTenue";
@@ -161,6 +162,8 @@ export default function AgendaLooks({
   onOuvrirValise,
   peutPlanifierLe,
   onPlanifierLe,
+  selectionValises = null,
+  onSelectionValise,
 }: {
   etat: EtatAgenda;
   onEtat: (e: EtatAgenda) => void;
@@ -177,6 +180,13 @@ export default function AgendaLooks({
   /** Planifier accepte ce jour (de demain à J+21) : le parcours existant s'ouvre avec la date choisie. */
   peutPlanifierLe: (jour: string) => boolean;
   onPlanifierLe: (jour: string) => void;
+  /**
+   * LA SÉLECTION DES VOYAGES (30/11/2026, demandé : « si je reste cliqué sur une card je peux sélectionner plusieurs valises pour les
+   * supprimer ») : null hors sélection. Un appui long sur un voyage l'ouvre, ce voyage coché ; pendant la sélection, toucher un voyage
+   * le coche ou le décoche (onSelectionValise). La suppression et sa confirmation sont à l'écran (PlanifierScreen).
+   */
+  selectionValises?: ReadonlySet<string> | null;
+  onSelectionValise?: (v: ValiseGardee) => void;
 }) {
   const passe = onglet === "past";
   const aujourdhui = jourLocal();
@@ -230,6 +240,10 @@ export default function AgendaLooks({
         {entete}
         {sousTitre && <div className="t-chapeau text-muted-3 mt-[8px]">{sousTitre}</div>}
         {(aVenir.length > 0 || passees.length > 0) && <div className="mt-[18px]">{onglets}</div>}
+        {/* Le geste se dit, comme au Dressing (30/11/2026) : seulement s'il y a un voyage à sélectionner. */}
+        {onSelectionValise && !selectionValises && liste.some((p) => p.type === "valise") && (
+          <div className="text-[11px] text-muted mt-[10px]">Appui long sur un voyage pour le sélectionner</div>
+        )}
         {groupes.length === 0 ? (
           <EmptyState forme={passe ? "carte" : "invitation"} className="mt-[22px]" titre={passe ? "Aucune tenue passée" : "Ta prochaine tenue commence ici."}>
             {passe ? "Tes tenues et tes voyages viendront ici une fois leur date passée." : "Planifie une tenue pour une occasion, un voyage ou simplement demain."}
@@ -247,6 +261,8 @@ export default function AgendaLooks({
                     dressing={dressing}
                     onTenue={(t) => ouvrirJour(t.jour)}
                     onOuvrirValise={onOuvrirValise}
+                    selection={selectionValises}
+                    onSelection={onSelectionValise}
                     avecDate
                   />
                 ))}
@@ -324,6 +340,8 @@ export default function AgendaLooks({
                     dressing={dressing}
                     onTenue={(t) => ouvrirJour(t.jour)}
                     onOuvrirValise={onOuvrirValise}
+                    selection={selectionValises}
+                    onSelection={onSelectionValise}
                   />
                 ))}
               </div>
@@ -446,6 +464,8 @@ function LignePlanification({
   onTenue,
   onOuvrirValise,
   avecDate = false,
+  selection = null,
+  onSelection,
 }: {
   p: Planification;
   piecesDuPlan: (t: TenuePlanifiee) => Item[];
@@ -454,7 +474,12 @@ function LignePlanification({
   onOuvrirValise: (v: ValiseGardee) => void;
   /** La vue Liste pose la date à gauche, en colonne ; l'agenda la met dans le texte. */
   avecDate?: boolean;
+  /** La sélection des voyages (AgendaLooks) : null hors sélection ; sans onSelection, pas d'appui long. */
+  selection?: ReadonlySet<string> | null;
+  onSelection?: (v: ValiseGardee) => void;
 }) {
+  const appui = useAppuiLong();
+  const enSelection = selection != null;
   const jour = p.type === "tenue" ? p.tenue.jour : p.valise.depart;
   const d = dateDe(jour);
   const colonneDate = avecDate && (
@@ -466,10 +491,21 @@ function LignePlanification({
   const classe = "w-full flex items-center gap-[12px] rounded-carte border border-border bg-card px-[12px] py-[10px] text-left cursor-pointer transition-transform active:scale-[.99]";
   if (p.type === "valise") {
     const v = p.valise;
+    const cochee = !!selection?.has(v.id);
     const nb = looksDisponibles(v, dressing);
     const occasions = occasionsDuVoyage(v);
     return (
-      <button onClick={() => onOuvrirValise(v)} className={classe} aria-label={`Voyage à ${v.destination}, ${dateLongue(v.depart)}${nb ? `, ${pluriel(nb, "tenue préparée", "tenues préparées")}` : ""}`}>
+      <button
+        onClick={() => {
+          if (appui.clicAvale()) return;
+          if (enSelection && onSelection) onSelection(v);
+          else onOuvrirValise(v);
+        }}
+        {...(onSelection && !enSelection ? appui.gestes(() => onSelection(v)) : {})}
+        aria-pressed={enSelection ? cochee : undefined}
+        className={classe + " select-none [-webkit-touch-callout:none]" + (cochee ? " border-terracotta bg-selected-bg" : "")}
+        aria-label={`Voyage à ${v.destination}, ${dateLongue(v.depart)}${nb ? `, ${pluriel(nb, "tenue préparée", "tenues préparées")}` : ""}`}
+      >
         {colonneDate}
         <span className="w-[52px] h-[52px] flex-shrink-0 rounded-champ bg-warm-bg flex items-center justify-center text-terracotta" aria-hidden="true">
           <GlypheOccasion occasion="voyage" taille={22} />
@@ -482,9 +518,18 @@ function LignePlanification({
             {occasions.length ? ` · ${occasions.join(", ")}` : ""}
           </span>
         </span>
-        <span className="text-muted">
-          <Chevron />
-        </span>
+        {enSelection ? (
+          // La coche ronde de la sélection, à la place du chevron : pleine terracotta quand le voyage est coché.
+          <span aria-hidden="true" className={"w-[24px] h-[24px] flex-shrink-0 rounded-full border-2 flex items-center justify-center " + (cochee ? "bg-terracotta border-terracotta text-on-terracotta" : "border-border")}>
+            {cochee && (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            )}
+          </span>
+        ) : (
+          <span className="text-muted">
+            <Chevron />
+          </span>
+        )}
       </button>
     );
   }
@@ -492,7 +537,8 @@ function LignePlanification({
   const ville = villeDuLieu(t.lieu);
   const meteo = meteoEnregistree(t);
   return (
-    <button onClick={() => onTenue(t)} className={classe} aria-label={`${occasionShortLabel(t.occasion)}, ${dateLongue(t.jour)}, ${t.moment.toLowerCase()}`}>
+    // Pendant la sélection des voyages, une tenue ne s'ouvre pas : seuls les voyages se cochent (30/11/2026).
+    <button onClick={() => !enSelection && onTenue(t)} aria-disabled={enSelection || undefined} className={classe + (enSelection ? " opacity-50" : "")} aria-label={`${occasionShortLabel(t.occasion)}, ${dateLongue(t.jour)}, ${t.moment.toLowerCase()}`}>
       {colonneDate}
       <Miniature pieces={piecesDuPlan(t)} taille={52} />
       <span className="flex-1 min-w-0">

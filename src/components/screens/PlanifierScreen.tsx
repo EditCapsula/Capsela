@@ -580,6 +580,17 @@ export default function PlanifierScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [menuPlan, setMenuPlan] = useState<TenuePlanifiee | null>(null);
+  // LA SÉLECTION DES VOYAGES (30/11/2026, demandé : appui long sur une carte pour sélectionner plusieurs valises et les supprimer) :
+  // null hors sélection. Elle ne vit que dans l'agenda (vue « liste ») et se referme dès qu'on le quitte.
+  const [selectionValises, setSelectionValises] = useState<Set<string> | null>(null);
+  const [confirmerValises, setConfirmerValises] = useState(false);
+  const basculerValise = (v: ValiseGardee) =>
+    setSelectionValises((sel) => {
+      const suivante = new Set(sel ?? []);
+      if (suivante.has(v.id)) suivante.delete(v.id);
+      else suivante.add(v.id);
+      return suivante;
+    });
   /**
    * LE PARCOURS REPART D'UNE TENUE PLANIFIÉE (refonte du détail, 30/09/2026) :
    * « Modifier cette tenue », « Changer la date ou le moment », « Dupliquer ».
@@ -718,6 +729,13 @@ export default function PlanifierScreen() {
   const setPlans = actions.setTenuesPlanifiees;
   const [enregistrement, setEnregistrement] = useState(false);
   const [onglet, setOnglet] = useState<"up" | "past">(repris?.onglet ?? "up");
+  // Quitter l'agenda ou changer d'onglet referme la sélection : un voyage coché ne reste jamais hors de vue, prêt à être supprimé.
+  const cleSelection = `${vue}:${onglet}`;
+  const [cleSelectionPrec, setCleSelectionPrec] = useState(cleSelection);
+  if (cleSelection !== cleSelectionPrec) {
+    setCleSelectionPrec(cleSelection);
+    if (selectionValises) setSelectionValises(null);
+  }
   // L'AGENDA DE « MES LOOKS À VENIR » (17/10/2026) : vue Agenda, Jour ou Liste, le jour choisi et le mois affiché. Porté ici pour
   // survivre à l'ouverture du détail d'un look : le retour ramène au même jour, au même mois.
   const [etatAgenda, setEtatAgenda] = useState<EtatAgenda>(() => repris?.etatAgenda ?? { mode: "agenda", jour: jourLocal(), mois: jourLocal() });
@@ -2524,6 +2542,8 @@ export default function PlanifierScreen() {
             }}
             onMenu={setMenuPlan}
             onOuvrirValise={(v) => void actions.ouvrirValise(v.id)}
+            selectionValises={selectionValises}
+            onSelectionValise={basculerValise}
           />
         )}
       </div>
@@ -2595,8 +2615,23 @@ export default function PlanifierScreen() {
         {/* « + PLANIFIER UN LOOK » (30/09/2026) : la barre d'action pleine
             largeur de tous les écrans, pas une pastille flottante qui
             n'existait nulle part ailleurs. */}
-        {vue === "liste" && (
+        {vue === "liste" && !selectionValises && (
           <Button onClick={recommencer}>Planifier une tenue</Button>
+        )}
+        {/* Pendant la sélection des voyages, la barre d'action devient celle de la suppression (confirmée, BottomSheet). */}
+        {vue === "liste" && selectionValises && (
+          <>
+            {selectionValises.size > 0 ? (
+              <Button variante="destructif" onClick={() => setConfirmerValises(true)}>
+                {selectionValises.size === 1 ? "Supprimer 1 valise" : `Supprimer ${selectionValises.size} valises`}
+              </Button>
+            ) : (
+              <div role="status" className="text-center text-[13px] text-muted-3 min-h-[52px] flex items-center justify-center">Touche les voyages à supprimer</div>
+            )}
+            <button type="button" onClick={() => setSelectionValises(null)} className="w-full text-[12px] text-muted-3 cursor-pointer" style={{ minHeight: 44 }}>
+              Annuler
+            </button>
+          </>
         )}
         {vue === "confirmation" && (
           <>
@@ -2719,6 +2754,32 @@ export default function PlanifierScreen() {
           actions.goPremium();
         }}
       />
+
+      {/* LA SUPPRESSION DE PLUSIEURS VALISES (30/11/2026) : confirmée, comme celle d'une seule (ValiseScreen). */}
+      <BottomSheet
+        title={(selectionValises?.size ?? 0) > 1 ? `Supprimer ${selectionValises?.size} valises ?` : "Supprimer cette valise ?"}
+        open={confirmerValises}
+        onClose={() => setConfirmerValises(false)}
+      >
+        <div className="flex flex-col">
+          <div className="text-[13px] text-muted-3 leading-[1.5]">
+            {(selectionValises?.size ?? 0) > 1 ? "Elles disparaissent" : "Elle disparaît"} de « Mes planifications ». Tes pièces restent dans ton dressing.
+          </div>
+          <Button variante="destructif" className="mt-4"
+            onClick={() => {
+              const ids = [...(selectionValises ?? [])];
+              setConfirmerValises(false);
+              setSelectionValises(null);
+              ids.forEach((id) => actions.supprimerValise(id));
+            }}
+          >
+            Supprimer
+          </Button>
+          <button onClick={() => setConfirmerValises(false)} className="w-full text-[12px] text-muted-3 cursor-pointer mt-1" style={{ minHeight: 44 }}>
+            Garder
+          </button>
+        </div>
+      </BottomSheet>
 
       {/* CONFIRMATION — la suppression retire une ligne de la base et n'a
           aucune annulation après coup. Elle se demande. */}
