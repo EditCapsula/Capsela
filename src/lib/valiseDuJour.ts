@@ -6,6 +6,7 @@ import { joursDuSejour, lookAChaussuresEtSac, lookChezSoi, type LookValise } fro
 import type { ValiseGardee } from "./valises";
 import type { Item } from "./types";
 import { estActiviteDeVacances, estPieceDeValise } from "./piecesDeValise";
+import { lookContreLaMeteo, type MeteoDuLook } from "./meteoDuLook";
 
 /*
  * LA VALISE FAIT LA TENUE DU JOUR PENDANT LE SÉJOUR (20/10/2026, demandé : « faire le lien entre les looks de valise et la tenue du jour »).
@@ -126,12 +127,37 @@ export function looksValiseDuJour(v: ValiseGardee, jour: string, pool: readonly 
     looks: looks.filter((l) => !deBaignade(l.ids)).map((l) => {
       const occasions = [...new Set(l.situations.map((i) => v.situations[i]?.occasion).filter((o): o is TenuePlanifiee["occasion"] => !!o))];
       const sousId = l.situations.map((i) => v.situations[i]?.sousIds?.[0]).find((x): x is string => !!x);
-      return { ids: [...l.ids], occasion: occasions[0] ?? "quotidien", occasions: occasions.length ? occasions : ["quotidien"], libelle: sousId ? elementProgramme(sousId)?.libelle ?? null : null };
+      // L'occasion suit l'activité qui donne son libellé (30/11/2026, signalé : « Plage » dit « pour une journée au bureau ») : la phrase
+      // de la carte se lit sur l'occasion ; une activité nommée par une situation et une occasion prise à une autre se contredisaient.
+      const element = sousId ? elementProgramme(sousId) : null;
+      return { ids: [...l.ids], occasion: element?.mere ?? occasions[0] ?? "quotidien", occasions: occasions.length ? occasions : ["quotidien"], libelle: element?.libelle ?? null };
     }),
     journee: virtuel("Toute la journée", celluleJournee),
     soir: virtuel("Soirée", celluleSoir),
     libelleJournee: celluleJournee?.libelle ?? null,
     libelleSoir: celluleSoir?.libelle ?? null,
+  };
+}
+
+/**
+ * LA MÉTÉO DU JOUR PASSE AVANT LE LOOK PRÉVU (30/11/2026, signalé : jupe, débardeur et sandales par 4° ; arbitré : A). Un look de la
+ * valise que la météo du jour contredit (meteoDuLook.ts, les règles dures du moteur relues à l'identique) n'est plus la tenue du jour,
+ * ni le look du soir, ni une proposition du carrousel : la tenue du jour se tire alors dans les pièces de la valise, par le moteur, qui
+ * applique la météo. Le soir est jugé sur la température du soir quand elle est connue. La valise elle-même ne change pas.
+ */
+export function selonLaMeteo(c: ValiseDuJourConsulte, pool: readonly Item[], meteo: MeteoDuLook & { tempSoir?: number }): ValiseDuJourConsulte {
+  const pieces = (ids: readonly number[]) => ids.map((id) => pool.find((i) => i.id === id)).filter((i): i is Item => !!i);
+  const contredit = (ids: readonly number[], m: MeteoDuLook) => lookContreLaMeteo(pieces(ids), m);
+  const soirMeteo = { temp: meteo.tempSoir ?? meteo.temp, label: meteo.label };
+  const journee = c.journee && contredit(c.journee.pieceIds, meteo) ? null : c.journee;
+  const soir = c.soir && contredit(c.soir.pieceIds, soirMeteo) ? null : c.soir;
+  return {
+    ...c,
+    journee,
+    soir,
+    libelleJournee: journee ? c.libelleJournee : null,
+    libelleSoir: soir ? c.libelleSoir : null,
+    looks: c.looks.filter((l) => !contredit(l.ids, meteo)),
   };
 }
 
