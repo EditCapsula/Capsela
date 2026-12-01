@@ -12,7 +12,7 @@ import LogoCapsela from "@/components/LogoCapsela";
 import ConnexionSociale from "@/components/ConnexionSociale";
 
 export default function LoginScreen() {
-  const { actions } = useCapsela();
+  const { state, actions } = useCapsela();
   const auth = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -135,7 +135,11 @@ export default function LoginScreen() {
   return (
     <div className="scrollarea absolute inset-0 overflow-y-auto flex flex-col px-7 pt-[14px] pb-[30px]">
       <div className="flex items-center justify-between">
-        <BoutonRetour onClick={actions.goAuth} label={t("Revenir à la création de compte")} />
+        {/* Le retour mène d'où l'on venait (01/12/2026, loginRetour) : la présentation, l'écran de bienvenue ou la création de compte. */}
+        <BoutonRetour
+          onClick={actions.quitterConnexion}
+          label={state.loginRetour === "onboarding" ? t("Revenir à la présentation") : state.loginRetour === "welcome" ? t("Revenir à l'accueil") : t("Revenir à la création de compte")}
+        />
         <LogoCapsela />
         <div className="w-[38px] flex-shrink-0" />
       </div>

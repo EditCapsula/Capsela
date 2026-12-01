@@ -179,6 +179,7 @@ export const EN: Record<string, string> = {
     "Enter your email address and we'll send you a link to create a new password.",
   "Recevoir le lien": "Send me the link",
   "Revenir à la création de compte": "Back to account creation",
+  "Revenir à la présentation": "Back to the introduction",
   "Content de te": "Good to see you",
   revoir: "again",
   "Connecte-toi pour retrouver ton dressing et ta tenue du jour.": "Sign in to find your wardrobe and your outfit of the day.",

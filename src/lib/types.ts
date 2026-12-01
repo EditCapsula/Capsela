@@ -352,6 +352,11 @@ export interface AppState {
   /** Écran d'où l'on est entré dans Premium — on y revient en fermant. */
   premiumReturn: Screen;
   /**
+   * L'écran d'avant « Se connecter » (01/12/2026, signalé : depuis la présentation, le retour menait à la création de compte) : la
+   * présentation ou l'écran de bienvenue y reviennent ; d'ailleurs, la création de compte, comme avant.
+   */
+  loginRetour: Screen;
+  /**
    * Fonctionnalité qui a conduit à l'écran Premium, ou null quand on y est
    * venu de soi-même (la pastille ✦ de l'accueil).
    *

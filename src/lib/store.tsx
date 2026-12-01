@@ -198,6 +198,7 @@ function buildInitialState(): AppState {
     notificationsRetour: "home",
     legalDoc: null,
     premiumReturn: "home",
+    loginRetour: "auth",
     premiumOrigine: null,
     profileSetupStep: "genre",
     profileSetupFromEdit: false,
@@ -430,6 +431,8 @@ export interface Actions {
   supprimerAvisEnregistre: (id: string) => Promise<boolean>;
   backFromLegal: () => void;
   goLogin: () => void;
+  /** Le retour de « Se connecter » : l'écran d'où l'on venait (loginRetour). */
+  quitterConnexion: () => void;
   /**
    * Ouvre le questionnaire profil à une étape donnée, identifiée par sa clé
    * (ex. "taille") plutôt qu'un index numérique — le nombre et l'ordre des
@@ -2408,7 +2411,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     backFromLegal: () => setState((s) => ({ ...s, screen: s.legalReturn || "profile" })),
     openLegalDoc: (slug) => setState((s) => ({ ...s, legalDoc: slug })),
     closeLegalDoc: () => setState((s) => ({ ...s, legalDoc: null })),
-    goLogin: () => go("login"),
+    goLogin: () =>
+      setState((s) => ({ ...s, loginRetour: s.screen === "onboarding" || s.screen === "welcome" ? s.screen : "auth", screen: "login" })),
+    quitterConnexion: () => setState((s) => ({ ...s, screen: s.loginRetour })),
     goProfileSetup: (stepKey = "genre", fromEdit = false) =>
       setState((s) => ({
         ...s,
