@@ -53,6 +53,7 @@ import {
   position,
   selectionDeDepart,
   selectionDepuisTenue,
+  silhouetteComplete,
   type CleEmplacement,
   type EntreeCapsule,
   type FiltresExplorer,
@@ -350,11 +351,16 @@ export default function CapsuleScreen() {
     );
     return r.ids.length ? r.ids : null;
   }, [entrees, weather, capsuleSeason, tirage, cleComposition, state.occasion, state.workMode, state.dateContext, profile]);
+  // La silhouette complète à l'affichage (01/12/2026, silhouetteComplete) : jamais un haut sans bas, même quand une robe gardée a
+  // disparu de la capsule recalculée.
   const selection = useMemo<SelectionComposer>(
     () =>
-      composition && composition.cle === cleComposition
-        ? composition.sel
-        : ((tenueDuMoteur && selectionDepuisTenue(groupes, tenueDuMoteur)) ?? selectionDeDepart(groupes, capsuleSeason)),
+      silhouetteComplete(
+        groupes,
+        composition && composition.cle === cleComposition
+          ? composition.sel
+          : ((tenueDuMoteur && selectionDepuisTenue(groupes, tenueDuMoteur)) ?? selectionDeDepart(groupes, capsuleSeason))
+      ),
     [composition, cleComposition, groupes, capsuleSeason, tenueDuMoteur]
   );
   /** « Autre tenue » : le tirage suivant du moteur ; la retouche manuelle en cours est oubliée. */
