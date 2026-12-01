@@ -3557,6 +3557,8 @@ const NOMS_DE_PIECE: Record<string, NounInfo> = {
   besace: { gender: "f" }, chaussures: { gender: "f", plural: true }, derbies: { gender: "m", plural: true },
   tongs: { gender: "f", plural: true }, mules: { gender: "f", plural: true }, sabots: { gender: "m", plural: true },
   bonnet: { gender: "m" }, gants: { gender: "m", plural: true }, "béret": { gender: "m" }, cravate: { gender: "f" },
+  // 01/12/2026 (signalé : « Comment la porter » sous un cabas) : les sacs du catalogue.
+  cabas: { gender: "m" }, panier: { gender: "m" }, pochette: { gender: "f" }, cuissardes: { gender: "f", plural: true },
 };
 
 export function nounInfoDuNom(nom: string): NounInfo | null {

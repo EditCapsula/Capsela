@@ -8,6 +8,7 @@ import BottomSheet from "@/components/BottomSheet";
 import { FlatLayCapsela } from "@/components/FlatLayCapsela";
 import Vignette from "@/components/VignettePiece";
 import { clePieces } from "@/lib/outfitFeedback";
+import { pronomCommentPorter } from "@/lib/ideesLooks";
 import type { EtatSuggestion } from "@/lib/votesSuggestions";
 import type { Item } from "@/lib/types";
 
@@ -156,7 +157,7 @@ export default function FicheSuggestion({
               Ajoutée à ta sélection !
             </div>
             <button type="button" onClick={onVoirTenues} className="mt-[10px] w-full min-h-[48px] rounded-full bg-terracotta-deep text-on-terracotta t-bouton cursor-pointer">
-              Voir comment la porter
+              Voir comment {pronomCommentPorter(piece)} porter
             </button>
             <div className="grid grid-cols-2 gap-[8px] mt-[8px]">
               <button type="button" disabled={occupe} onClick={onAimer} className="min-h-[44px] rounded-full border border-border text-ink text-[12.5px] cursor-pointer disabled:opacity-60">
@@ -313,7 +314,7 @@ export default function FicheSuggestion({
       {/* COMMENT LE PORTER ? Des idées du moteur de la pièce (calculerIdeesTenues), jamais un second moteur ; aucune : pas de section. */}
       {associations.length > 0 && (
         <div className="mt-[22px]">
-          <div className="t-surtitre text-muted">Comment la porter</div>
+          <div className="t-surtitre text-muted">Comment {pronomCommentPorter(piece)} porter</div>
           <div className="scrollarea -mx-6 px-6 flex gap-[10px] overflow-x-auto snap-x snap-mandatory mt-[10px] pb-[4px]">
             {associations.map((a, i) => (
               <button
@@ -345,7 +346,7 @@ export default function FicheSuggestion({
           onClick={onVoirTenues}
           className="mt-[14px] w-full min-h-[44px] rounded-full border border-border text-terracotta t-bouton cursor-pointer"
         >
-          Voir comment la porter
+          Voir comment {pronomCommentPorter(piece)} porter
         </button>
       )}
     </BottomSheet>
