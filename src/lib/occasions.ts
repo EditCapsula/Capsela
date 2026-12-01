@@ -55,7 +55,9 @@ export function normaliserOccasions(brut: readonly string[] | null | undefined):
  * Sans contexte — la tenue du jour, une valise —, la soirée reste polyvalente (formalité 3, comme l'ancienne « Sortie / Soirée »).
  * Un événement particulier (mariage, baptême) reste l'occasion « Événement / Cérémonie », à sa propre formalité.
  */
-export function soireeHabillee(contexte: { typeLieu?: string | null; humeur?: string | null } | undefined): boolean {
+export function soireeHabillee(contexte: { typeLieu?: string | null; humeur?: string | readonly string[] | null } | undefined): boolean {
   if (!contexte) return false;
-  return contexte.typeLieu === "Bar / Rooftop" || contexte.humeur === "elegant" || contexte.humeur === "audacieux";
+  // Plusieurs envies depuis le 01/12/2026 : l'une d'elles suffit.
+  const envies: readonly string[] = contexte.humeur == null ? [] : typeof contexte.humeur === "string" ? [contexte.humeur] : contexte.humeur;
+  return contexte.typeLieu === "Bar / Rooftop" || envies.includes("elegant") || envies.includes("audacieux");
 }

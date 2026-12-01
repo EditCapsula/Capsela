@@ -37,7 +37,11 @@ export interface TenuePlanifiee {
    * « Une dernière préférence ? » (07/10/2026) : lue et écrite À PART (colonne `mood_style`, migration 0048), jamais
    * dans la requête principale — tant que la colonne n'existe pas, les tenues se chargent et s'enregistrent comme avant.
    */
-  humeur?: Humeur | null;
+  /**
+   * Plusieurs envies depuis le 01/12/2026 (colonne `mood_styles`, migration 0069). Avant la migration, seule la première est gardée
+   * (`mood_style`) ; un plan ancien n'en a qu'une. Absent ou vide : aucune.
+   */
+  humeurs?: Humeur[];
   /**
    * « Je porterai cette tenue » (04/11/2026, colonne `confirme`, migration 0057) : la personne prévoit de porter ce look. Pas « portée » :
    * le Journal ne l'enregistre que le jour même. Lue et écrite À PART, comme `mood_style` : avant la migration, rien ne casse.
@@ -101,7 +105,7 @@ export async function fetchTenuesPlanifiees(userId: string): Promise<TenuePlanif
     const [humeurs, confirmes, secondaires] = await Promise.all([fetchHumeursPlans(userId), fetchConfirmationsPlans(userId), fetchOccasionsSecondaires(userId)]);
     return tenues.map((t) => ({
       ...t,
-      ...(humeurs[t.id] ? { humeur: humeurs[t.id] } : null),
+      ...(humeurs[t.id]?.length ? { humeurs: humeurs[t.id] } : null),
       ...(confirmes.has(t.id) ? { confirme: true } : null),
       ...(secondaires[t.id]?.length ? { occasionsSecondaires: secondaires[t.id] } : null),
     }));
@@ -113,14 +117,29 @@ export async function fetchTenuesPlanifiees(userId: string): Promise<TenuePlanif
 
 const CLES_HUMEUR: readonly string[] = HUMEURS.map((h) => h.key);
 
-/** Les préférences enregistrées, par id de tenue. {} si la colonne n'existe pas encore ou en cas d'échec : jamais bloquant. */
-async function fetchHumeursPlans(userId: string): Promise<Record<string, Humeur>> {
+const humeursConnues = (l: readonly (string | null | undefined)[]): Humeur[] =>
+  [...new Set(l.filter((h): h is string => !!h && CLES_HUMEUR.includes(h)))] as Humeur[];
+
+/**
+ * Les préférences enregistrées, par id de tenue. `mood_styles` (plusieurs, migration 0069) d'abord ; sans cette colonne, `mood_style`
+ * (une seule, migration 0048). {} si aucune n'existe ou en cas d'échec : jamais bloquant.
+ */
+async function fetchHumeursPlans(userId: string): Promise<Record<string, Humeur[]>> {
+  const out: Record<string, Humeur[]> = {};
   try {
-    const { data, error } = await getSupabase().from("planned_outfits").select("id, mood_style").eq("user_id", userId);
-    if (error || !data) return {};
-    const out: Record<string, Humeur> = {};
-    for (const r of data as { id: number | string; mood_style: string | null }[]) {
-      if (r.mood_style && CLES_HUMEUR.includes(r.mood_style)) out[String(r.id)] = r.mood_style as Humeur;
+    const multi = await getSupabase().from("planned_outfits").select("id, mood_style, mood_styles").eq("user_id", userId);
+    if (!multi.error && multi.data) {
+      for (const r of multi.data as { id: number | string; mood_style: string | null; mood_styles: string[] | null }[]) {
+        const l = humeursConnues(r.mood_styles?.length ? r.mood_styles : [r.mood_style]);
+        if (l.length) out[String(r.id)] = l;
+      }
+      return out;
+    }
+    const simple = await getSupabase().from("planned_outfits").select("id, mood_style").eq("user_id", userId);
+    if (simple.error || !simple.data) return {};
+    for (const r of simple.data as { id: number | string; mood_style: string | null }[]) {
+      const l = humeursConnues([r.mood_style]);
+      if (l.length) out[String(r.id)] = l;
     }
     return out;
   } catch {
@@ -184,14 +203,21 @@ export async function enregistrerConfirmationPlan(id: string, confirme: boolean)
   }
 }
 
-/** Écrit la préférence d'une tenue planifiée. false si la colonne n'existe pas encore (migration non passée) ou en cas d'échec. */
-export async function enregistrerHumeurPlan(id: string, humeur: Humeur): Promise<boolean> {
+/**
+ * Écrit les préférences d'une tenue planifiée : toutes dans `mood_styles` (migration 0069), la première aussi dans `mood_style`, que les
+ * versions précédentes de l'app lisent. Avant la migration 0069, seule la première s'écrit. true seulement si TOUTES sont gardées :
+ * plusieurs envies réduites à une, ou un échec, se signalent à l'écran.
+ */
+export async function enregistrerHumeursPlan(id: string, humeurs: readonly Humeur[]): Promise<boolean> {
+  if (!humeurs.length) return true;
   try {
-    const { error } = await getSupabase().from("planned_outfits").update({ mood_style: humeur }).eq("id", id);
-    if (error) console.error("[planifier] échec enregistrerHumeurPlan", error);
-    return !error;
+    const multi = await getSupabase().from("planned_outfits").update({ mood_style: humeurs[0], mood_styles: [...humeurs] }).eq("id", id);
+    if (!multi.error) return true;
+    const simple = await getSupabase().from("planned_outfits").update({ mood_style: humeurs[0] }).eq("id", id);
+    if (simple.error) console.error("[planifier] échec enregistrerHumeursPlan", simple.error);
+    return !simple.error && humeurs.length === 1;
   } catch (err) {
-    console.error("[planifier] échec enregistrerHumeurPlan", err);
+    console.error("[planifier] échec enregistrerHumeursPlan", err);
     return false;
   }
 }

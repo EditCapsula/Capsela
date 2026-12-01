@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BONUS_HUMEUR_MAX, affiniteHumeur, choisirParHumeur, HUMEURS, humeursProposees, libelleHumeur } from "../humeur";
+import { BONUS_HUMEUR_MAX, affiniteHumeur, affiniteHumeurs, basculerEnvie, choisirParHumeur, envieBloquee, enviesRetenues, HUMEURS, humeursProposees, libelleHumeur } from "../humeur";
+import { soireeHabillee } from "../occasions";
 import { MARGE_PERTINENCE } from "../diversite";
 import type { CategoryKey, Item } from "../types";
 
@@ -84,5 +85,44 @@ describe("« Léger et ventilé » par le froid (23/11/2026)", () => {
     expect(envieRetenue("leger", null)).toBe("leger");
     expect(envieRetenue("elegant", 5)).toBe("elegant");
     expect(envieRetenue(null, 5)).toBeNull();
+  });
+});
+
+// PLUSIEURS ENVIES (01/12/2026, demandé) ; « Plus habillé » et « Décontracté » s'excluent (arbitré le 01/12/2026 par la propriétaire).
+describe("plusieurs envies", () => {
+  it("Plus habillé bloque Décontracté, et inversement ; les autres restent libres", () => {
+    expect(envieBloquee("decontracte", ["elegant"])).toBe(true);
+    expect(envieBloquee("elegant", ["decontracte"])).toBe(true);
+    expect(envieBloquee("confortable", ["elegant"])).toBe(false);
+    expect(envieBloquee("leger", ["decontracte", "confortable"])).toBe(false);
+  });
+  it("cocher, décocher ; une envie bloquée ne s'ajoute pas tant que sa contraire est cochée", () => {
+    expect(basculerEnvie([], "confortable")).toEqual(["confortable"]);
+    expect(basculerEnvie(["confortable"], "leger")).toEqual(["confortable", "leger"]);
+    expect(basculerEnvie(["confortable", "leger"], "confortable")).toEqual(["leger"]);
+    expect(basculerEnvie(["elegant"], "decontracte")).toEqual(["elegant"]);
+    expect(basculerEnvie(basculerEnvie(["elegant"], "elegant"), "decontracte")).toEqual(["decontracte"]);
+  });
+  it("l'affinité de plusieurs envies est leur moyenne : jamais plus de poids qu'une seule", () => {
+    const pieces = [piece(1, "robe"), piece(2, "chaussures", { shoeType: "Baskets" })];
+    const une = affiniteHumeur(pieces, "feminin");
+    const deux = affiniteHumeurs(pieces, ["feminin", "confortable"]);
+    expect(deux).toBeCloseTo((une + affiniteHumeur(pieces, "confortable")) / 2);
+    expect(deux).toBeLessThanOrEqual(1);
+    expect(affiniteHumeurs(pieces, [])).toBe(0);
+  });
+  it("choisirParHumeur accepte une liste, et une liste d'une envie vaut l'envie seule", () => {
+    const pool = [piece(1, "jean"), piece(2, "robe")];
+    const candidats = [{ ids: [1], score: 50 }, { ids: [2], score: 50 }];
+    expect(choisirParHumeur(candidats, pool, ["feminin"])).toBe(choisirParHumeur(candidats, pool, "feminin"));
+  });
+  it("les envies retenues par le froid : « Léger et ventilé » retiré sous 15°, les autres gardées", () => {
+    expect(enviesRetenues(["confortable", "leger"], 8)).toEqual(["confortable"]);
+    expect(enviesRetenues(["confortable", "leger"], 22)).toEqual(["confortable", "leger"]);
+    expect(enviesRetenues(null, 22)).toEqual([]);
+  });
+  it("une soirée est habillée si l'une des envies le demande", () => {
+    expect(soireeHabillee({ humeur: ["confortable", "elegant"] })).toBe(true);
+    expect(soireeHabillee({ humeur: ["confortable", "leger"] })).toBe(false);
   });
 });

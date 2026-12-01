@@ -55,6 +55,39 @@ export function envieRetenue(h: Humeur | null | undefined, temp: number | null |
   return h === "leger" && typeof temp === "number" && Number.isFinite(temp) && temp < SEUIL_ENVIE_LEGERE ? null : h;
 }
 
+/** Les envies retenues d'une liste (envieRetenue appliquée à chacune). */
+export function enviesRetenues(hs: readonly Humeur[] | null | undefined, temp: number | null | undefined): Humeur[] {
+  return (hs ?? []).map((h) => envieRetenue(h, temp)).filter((h): h is Humeur => h !== null);
+}
+
+/**
+ * PLUSIEURS ENVIES (01/12/2026, demandé : « est-il possible de choisir plusieurs préférences ? »). Elles se cumulent : la tenue retenue est
+ * celle qui répond le mieux à leur ensemble (la moyenne de leurs affinités, affiniteHumeurs), sous le même plafond BONUS_HUMEUR_MAX —
+ * plusieurs envies ne pèsent jamais plus qu'une seule.
+ *
+ * DEUX ENVIES CONTRAIRES (arbitré le 01/12/2026 par la propriétaire : « Si plus habillé est sélectionné, décontracté peut être non
+ * sélectionnable ? Et inversement. Il faudra désélectionner l'un pour pouvoir sélectionner l'autre ») : « Plus habillé » (formalité 3 et
+ * plus) et « Décontracté » (formalité 1 et moins) s'annuleraient. L'une choisie, l'autre n'est pas sélectionnable.
+ */
+export const ENVIES_CONTRAIRES: readonly (readonly [Humeur, Humeur])[] = [["elegant", "decontracte"]];
+
+/** L'envie `h` est-elle bloquée par une envie contraire déjà choisie ? */
+export function envieBloquee(h: Humeur, choisies: readonly Humeur[]): boolean {
+  return ENVIES_CONTRAIRES.some(([a, b]) => (h === a && choisies.includes(b)) || (h === b && choisies.includes(a)));
+}
+
+/** Choisir ou retirer une envie. Une envie bloquée ne s'ajoute pas : il faut d'abord retirer sa contraire. L'ordre du choix est gardé. */
+export function basculerEnvie(choisies: readonly Humeur[], h: Humeur): Humeur[] {
+  if (choisies.includes(h)) return choisies.filter((x) => x !== h);
+  if (envieBloquee(h, choisies)) return [...choisies];
+  return [...choisies, h];
+}
+
+/** Les envies, nommées et jointes pour l'affichage (« Confort · Léger et ventilé »). */
+export function libelleEnvies(hs: readonly Humeur[], gender: "femme" | "homme" | null | undefined): string {
+  return hs.map((h) => libelleHumeur(h, gender)).join(" · ");
+}
+
 export const LIBELLE_HUMEUR: Record<Humeur, string> = Object.fromEntries(HUMEURS.map((h) => [h.key, h.label])) as Record<Humeur, string>;
 
 /**
@@ -140,6 +173,12 @@ export function affiniteHumeur(pieces: Item[], h: Humeur): number {
   return cles.filter((p) => convient(p, h)).length / cles.length;
 }
 
+/** L'affinité moyenne d'une tenue avec plusieurs envies, de 0 à 1 (aucune envie : 0). */
+export function affiniteHumeurs(pieces: Item[], hs: readonly Humeur[]): number {
+  if (!hs.length) return 0;
+  return hs.reduce((somme, h) => somme + affiniteHumeur(pieces, h), 0) / hs.length;
+}
+
 export interface CandidatHumeur {
   ids: number[];
   score: number;
@@ -149,15 +188,16 @@ export interface CandidatHumeur {
  * Parmi des tenues déjà compatibles, l'index de celle qui maximise score + bonus d'humeur, entre les assez pertinentes
  * (à `MARGE_PERTINENCE` du meilleur score). Égalité : la première générée — sans signal, le tirage d'origine.
  */
-export function choisirParHumeur(candidats: CandidatHumeur[], pool: Item[], humeur: Humeur): number {
+export function choisirParHumeur(candidats: CandidatHumeur[], pool: Item[], humeur: Humeur | readonly Humeur[]): number {
   if (!candidats.length) return -1;
+  const envies: readonly Humeur[] = typeof humeur === "string" ? [humeur] : humeur;
   const meilleur = Math.max(...candidats.map((c) => c.score));
   let index = 0;
   let final = -Infinity;
   candidats.forEach((c, i) => {
     if (c.score < meilleur - MARGE_PERTINENCE) return;
     const pieces = c.ids.map((id) => pool.find((x) => x.id === id)).filter((x): x is Item => Boolean(x));
-    const f = c.score + BONUS_HUMEUR_MAX * affiniteHumeur(pieces, humeur);
+    const f = c.score + BONUS_HUMEUR_MAX * affiniteHumeurs(pieces, envies);
     if (f > final) {
       final = f;
       index = i;
@@ -178,7 +218,8 @@ export interface ParametresHumeur {
   colorimetrie?: ColorimetrieMoteur | null;
   /** Les coupes préférées du profil (16/11/2026, R-S31, coupesPieces.ts) : sans effet tant que la règle n'est pas allumée. */
   coupesPreferees?: readonly CoupePreferee[] | null;
-  humeur: Humeur | null;
+  /** Les envies choisies (plusieurs depuis le 01/12/2026) ; vide : aucune. */
+  humeurs: readonly Humeur[];
   /** Soirée habillée (soireeHabillee, occasions.ts) : le palier 4 de l'occasion « soiree ». Sans effet pour les autres occasions. */
   soireeHabillee?: boolean;
 }
@@ -188,7 +229,7 @@ export function genererTenueHumeur(p: ParametresHumeur): GeneratedOutfitWithFall
   const tirer = () =>
     generateOutfitWithFallback(p.pool, p.weather, p.occasion, p.workMode, p.dateContext, p.preferredHexes, p.gender, undefined, undefined, p.colorimetrie, p.soireeHabillee);
   // Sans humeur, un tirage — ou, pour une silhouette ronde, le meilleur de quelques tirages (meilleurTirageMorphologique, 15/11/2026).
-  if (!p.humeur) return meilleurTirageMorphologique(tirer, p.pool, p.morphology, undefined, undefined, p.coupesPreferees);
+  if (!p.humeurs.length) return meilleurTirageMorphologique(tirer, p.pool, p.morphology, undefined, undefined, p.coupesPreferees);
   const premier = tirer();
   if (premier.noCompleteOutfit) return premier;
   const resultats: GeneratedOutfitWithFallback[] = [premier];
@@ -201,5 +242,5 @@ export function genererTenueHumeur(p: ParametresHumeur): GeneratedOutfitWithFall
     const { score } = computeLookScore(pieces, p.occasion, p.preferredHexes, p.morphology, new Set(), p.weather, p.workMode, p.dateContext, p.pool, p.colorimetrie, undefined, undefined, p.coupesPreferees);
     return { ids: r.ids, score };
   });
-  return resultats[Math.max(0, choisirParHumeur(notes, p.pool, p.humeur))];
+  return resultats[Math.max(0, choisirParHumeur(notes, p.pool, p.humeurs))];
 }
