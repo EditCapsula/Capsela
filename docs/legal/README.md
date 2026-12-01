@@ -66,9 +66,14 @@ Relevés en écrivant, par ordre d'importance. État au 01/10/2026.
    `compressDressingPhoto` refuse (`PhotoNonPreparee`) une photo qu'elle ne sait
    pas ré-encoder, et envoie toujours le JPEG ré-encodé. L'arbitrage du
    10/09 (« ne jamais bloquer l'ajout ») cède devant celui-ci.
-3. **Liens « Acheter »** : **vérifié le 15/10/2026** — aucune pièce du
-   catalogue n'a de `lien_affiliation` (0 ligne). Si des liens sont ajoutés,
-   ils devront être signalés comme liens commerciaux.
+3. **Liens « Acheter »** : **traité le 01/12/2026.** Premiers liens
+   d'affiliation (MacAlyster, via Awin) préparés pour 13 sacs du catalogue.
+   Chaque bouton « Acheter » est suivi de la mention « Lien partenaire »
+   (`MentionPartenaire.tsx`) et porte `rel="sponsored"`. CGU (« Liens
+   partenaires »), Politique de confidentialité (section 4) et Cookies mis à
+   jour. Le moteur reste neutre : un lien ne favorise pas une pièce. Reste à
+   vérifier dans les conditions du programme : l'usage des photos de la marque
+   (`affiliate_image_url`), non utilisé tant que ce n'est pas confirmé.
 4. **Inscription** : **traité.** Depuis le 24/11/2026, une TRANCHE D'ÂGE
    obligatoire (huit tranches, `ageMinimum.ts`) remplace la date de naissance :
    minimisation, mesure agrégée de l'âge, et publicités non personnalisées pour

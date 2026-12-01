@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { colorimetrieMoteur } from "@/lib/colorimetrieMoteur";
 import { paletteHexes } from "@/lib/profile";
 import { alternativesClassees, estSuggestion, justificationRemplacement, lienAffiliationValide, poolDeRemplacement, type ContexteLook } from "@/lib/remplacementPiece";
+import MentionPartenaire, { REL_PARTENAIRE } from "@/components/MentionPartenaire";
 import { useCapsela } from "@/lib/store";
 import type { Item } from "@/lib/types";
 
@@ -245,7 +246,7 @@ export function VuePiece({ piece, onFermer, onVoir, onRemplacer }: { piece: Item
               <a
                 href={lien}
                 target="_blank"
-                rel="noopener noreferrer sponsored"
+                rel={REL_PARTENAIRE}
                 className="flex items-center justify-center gap-[8px] rounded-full border border-border text-terracotta t-bouton cursor-pointer"
                 style={{ minHeight: 52 }}
               >
@@ -253,6 +254,7 @@ export function VuePiece({ piece, onFermer, onVoir, onRemplacer }: { piece: Item
                 Acheter cette pièce
               </a>
             )}
+            {lien && <MentionPartenaire className="text-center" />}
           </div>
         </>
       )}
