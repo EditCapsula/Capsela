@@ -323,6 +323,21 @@ function basAccorde(groupes: Record<CleEmplacement, EntreeCapsule[]>, sel: Selec
 }
 
 /** Les pièces posées sur la planche, dans l'ordre des emplacements. Une robe choisie remplace le haut et le bas. */
+/**
+ * LA SILHOUETTE TOUJOURS COMPLÈTE À L'AFFICHAGE (01/12/2026, signalé sur Capsule › Composer : un haut, une maille, des chaussures,
+ * aucun bas). La règle « un haut n'est jamais posé sans bas » (19/11/2026, exclusivite) ne jouait qu'au toucher d'un emplacement ;
+ * une sélection gardée avec une robe (tenue du moteur : le bas à « Sans ») perdait sa robe quand la capsule se recalculait (météo,
+ * saison : la liste des robes change), et le haut s'affichait seul. Sans robe posée : le haut revient s'il n'est pas facultatif, et le
+ * bas revient (celui qui s'accorde au haut, basAccorde). Sans aucun bas dans la capsule, rien n'est inventé. Pure.
+ */
+export function silhouetteComplete(groupes: Record<CleEmplacement, EntreeCapsule[]>, sel: SelectionComposer): SelectionComposer {
+  if (position(sel, "robe", groupes.robe.length) >= 0) return sel;
+  let out = sel;
+  if (position(out, "haut", groupes.haut.length) < 0 && groupes.haut.length > 0 && !emplacementFacultatif("haut", groupes, out)) out = { ...out, haut: 0 };
+  if (position(out, "bas", groupes.bas.length) < 0 && groupes.bas.length > 0) out = { ...out, bas: basAccorde(groupes, out) };
+  return out;
+}
+
 export function piecesComposees(groupes: Record<CleEmplacement, EntreeCapsule[]>, sel: SelectionComposer): EntreeCapsule[] {
   const robe = position(sel, "robe", groupes.robe.length) >= 0;
   const out: EntreeCapsule[] = [];

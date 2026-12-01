@@ -1,6 +1,7 @@
 "use client";
 
 import { lienAffiliationValide } from "@/lib/remplacementPiece";
+import MentionPartenaire, { REL_PARTENAIRE } from "@/components/MentionPartenaire";
 import { useState } from "react";
 import { BoutonRond, CarteGlissante, FlecheParcours, IconeCoeur, IconeCroix } from "@/components/ParcoursVote";
 import BottomSheet from "@/components/BottomSheet";
@@ -293,22 +294,19 @@ export default function FicheSuggestion({
         </CarteGlissante>
       </div>
 
-      {/* Le lien marchand, quand il existe (aucun au 02/11/2026) : discret, la recommandation passe avant la vente. */}
+      {/* Le lien marchand, quand il existe (premiers liens le 01/12/2026, MacAlyster) : discret, la recommandation passe avant la vente. */}
       {lienAffiliationValide(piece.affLink) && (
         <div className="text-center mt-[14px]">
           <a
             href={lienAffiliationValide(piece.affLink)!}
             target="_blank"
-            rel="noopener noreferrer sponsored"
+            rel={REL_PARTENAIRE}
             onClick={onClicAffilie}
             className="inline-block text-[13px] text-terracotta underline underline-offset-4 py-[6px]"
           >
             Acheter cette pièce
           </a>
-          <div className="text-[11px] text-muted">
-            Lien partenaire : Capsela peut percevoir une commission, sans
-            surcoût pour toi.
-          </div>
+          <MentionPartenaire />
         </div>
       )}
 

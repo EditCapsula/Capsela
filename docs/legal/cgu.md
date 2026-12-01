@@ -64,6 +64,20 @@ ton corps et n'en tire aucune conséquence.
 
 Les prévisions météo proviennent d'un service tiers et ne sont pas garanties.
 
+### Liens partenaires
+
+Certaines pièces du catalogue proposent un bouton « Acheter cette pièce ».
+C'est un lien d'affiliation, signalé comme tel (« Lien partenaire ») : si tu
+achètes après l'avoir suivi, Capsela peut percevoir une commission de la
+marque, sans surcoût pour toi. Le lien passe par la plateforme d'affiliation
+Awin, puis ouvre le site de la marque ; l'achat se fait chez elle, à ses
+conditions, et Capsela n'y est pas partie.
+
+Ces liens ne changent pas les suggestions : une pièce qui en a un n'est pas
+proposée plus souvent qu'une autre. Le produit vendu peut différer du
+visuel du catalogue (couleur, matière, détails) : la fiche de la marque fait
+foi. Sa disponibilité et son prix sont ceux du site de la marque.
+
 ## 6. Tes contenus
 
 Les photos et informations que tu ajoutes (tes « contenus ») restent les tiens.

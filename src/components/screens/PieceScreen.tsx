@@ -1,6 +1,7 @@
 "use client";
 
 import { lienAffiliationValide } from "@/lib/remplacementPiece";
+import MentionPartenaire, { REL_PARTENAIRE } from "@/components/MentionPartenaire";
 import { MISE_A_PLAT_DISPONIBLE, ouvrirSiPermis } from "@/lib/miseAPlat";
 import { fetchMisesAPlatUtilisees } from "@/lib/premium";
 import { useAuth } from "@/lib/auth";
@@ -296,14 +297,17 @@ export default function PieceScreen({ onFermer }: { onFermer?: () => void } = {}
             Je possède déjà cette pièce
           </Button>
           {lienAffiliationValide(active.affLink) && (
-            <a
-              href={lienAffiliationValide(active.affLink)!}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-[10px] block w-full text-center border border-border text-terracotta rounded-full py-[13px] text-[12px] cursor-pointer"
-            >
-              Acheter cette pièce
-            </a>
+            <>
+              <a
+                href={lienAffiliationValide(active.affLink)!}
+                target="_blank"
+                rel={REL_PARTENAIRE}
+                className="mt-[10px] block w-full text-center border border-border text-terracotta rounded-full py-[13px] text-[12px] cursor-pointer"
+              >
+                Acheter cette pièce
+              </a>
+              <MentionPartenaire className="text-center mt-[6px]" />
+            </>
           )}
         </div>
       ) : (

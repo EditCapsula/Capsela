@@ -1,5 +1,7 @@
 "use client";
 
+import MentionPartenaire, { REL_PARTENAIRE } from "@/components/MentionPartenaire";
+import { lienAffiliationValide } from "@/lib/remplacementPiece";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FlatLayCapsela } from "@/components/FlatLayCapsela";
 import { SlideIdeeLook } from "@/components/CarteIdeeLook";
@@ -276,11 +278,11 @@ export default function ItemOutfitsScreen() {
               >
                 J&apos;ai déjà
               </button>
-              {pivot.affLink && (
+              {lienAffiliationValide(pivot.affLink) && (
                 <a
-                  href={pivot.affLink}
+                  href={lienAffiliationValide(pivot.affLink)!}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel={REL_PARTENAIRE}
                   className="inline-block border border-border text-terracotta rounded-full py-[7px] px-[13px] text-[12px] cursor-pointer whitespace-nowrap"
                 >
                   Acheter ↗
@@ -288,6 +290,7 @@ export default function ItemOutfitsScreen() {
               )}
             </div>
           )}
+          {!alreadyOwned && lienAffiliationValide(pivot.affLink) && <MentionPartenaire className="mt-[6px]" />}
         </div>
       </section>
       {/* La saison des idées, dite quand ce n'est pas celle en cours : sans elle, des sandales proposées en automne sembleraient une erreur. */}

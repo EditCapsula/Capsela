@@ -28,7 +28,8 @@ import { useCapsela } from "@/lib/store";
 import { autresManteaux, manteauxPourLaCouche, separerCoucheExterieure, temperatureEstMinimale, temperatureReelle } from "@/lib/coucheExterieure";
 import PourLExterieur, { ConseilManteauPlusLong } from "@/components/PourLExterieur";
 import { RailPiecesTenue } from "@/components/HeroTenue";
-import { alternativesClassees, poolDeRemplacement } from "@/lib/remplacementPiece";
+import { alternativesClassees, lienAffiliationValide, poolDeRemplacement } from "@/lib/remplacementPiece";
+import MentionPartenaire, { REL_PARTENAIRE } from "@/components/MentionPartenaire";
 import { momentDeLaCouche, phraseManteauTropLeger } from "@/lib/plafondManteau";
 import VariantesTenue, { type ArchitectureTenue, type BlocsTenue, type TraitementComposition, type VarianteTenue } from "@/components/maquettes/VariantesTenue";
 import { candidatsDeRemplacement, categoriesManquantes, clePrincipale, computeLookScore, estContexteMaison, fraicheurDuSoir, isCompleteOutfit, SEUIL_MANTEAU, violatesOuterwearRule } from "@/lib/logic";
@@ -1288,17 +1289,18 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                               <PlusIcon />
                               {t("Ajouter à la tenue")}
                             </button>
-                            {suggereeDuCatalogue && suggested.affLink && (
+                            {suggereeDuCatalogue && lienAffiliationValide(suggested.affLink) && (
                               <a
-                                href={suggested.affLink}
+                                href={lienAffiliationValide(suggested.affLink)!}
                                 target="_blank"
-                                rel="noopener noreferrer"
+                                rel={REL_PARTENAIRE}
                                 className="inline-flex items-center justify-center gap-[6px] border border-border text-terracotta rounded-full py-[10px] text-[12px] cursor-pointer"
                               >
                                 <BagIcon />
                                 <span className="underline underline-offset-2">{t("Acheter cette pièce")}</span>
                               </a>
                             )}
+                            {suggereeDuCatalogue && lienAffiliationValide(suggested.affLink) && <MentionPartenaire className="text-center" />}
                           </div>
                         </div>
                       </div>

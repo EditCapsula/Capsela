@@ -61,6 +61,9 @@ publicitaires ».
 ## Ce que nous n'utilisons pas
 
 - aucun cookie publicitaire sur le site web, aucun traceur de réseau social ;
+- aucun traceur d'affiliation déposé par Capsela : ceux d'Awin et de la
+  marque ne s'installent qu'après que tu as suivi un lien « Acheter cette
+  pièce », sur leurs sites et sous leur responsabilité ;
 - les rapports d'erreur (Sentry) ne déposent aucun cookie ;
 - les polices de caractères sont servies par Capsela elle-même, sans appel à
   un service tiers.

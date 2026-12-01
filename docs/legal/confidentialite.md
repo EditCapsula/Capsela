@@ -215,6 +215,17 @@ durée de conservation résiduelle selon les conditions d'OpenAI.]
 Photoroom déclare effacer les images après chaque traitement. [À VÉRIFIER —
 contrat de traitement des données et durée de conservation réelle.]
 
+Quand tu suis un lien « Acheter cette pièce » (lien partenaire), tu quittes
+Capsela : le lien passe par la plateforme d'affiliation Awin (AWIN AG
+[À VÉRIFIER — entité et adresse]) puis ouvre le site de la marque. Capsela
+ne leur transmet aucune donnée te concernant : le lien ne contient que
+l'identifiant de Capsela chez Awin et celui du produit. Awin et la marque
+traitent ensuite, sous leur propre responsabilité et selon leurs propres
+politiques, les données de ta visite et de ton éventuel achat (dont les
+traceurs qu'ils déposent dans ton navigateur). Si tu as accepté la mesure
+d'audience, Capsela peut compter le clic sur ce lien (depuis la fiche d'une
+pièce de ta capsule), sans savoir s'il a été suivi d'un achat.
+
 Quand tu partages une tenue avec un proche (« Demander l'avis d'un proche »),
 c'est toi qui l'envoies, depuis ton téléphone et avec l'application de ton
 choix : le message ne passe pas par nos serveurs.

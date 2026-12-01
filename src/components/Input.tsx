@@ -22,11 +22,23 @@ export default function Input({ className = "", ...props }: InputHTMLAttributes<
   return <input {...props} className={CHAMP + largeur(className) + (className ? " " + className : "")} />;
 }
 
+/**
+ * LA LISTE (01/12/2026, signalé : le chevron de la tranche d'âge n'était pas aligné sur l'œil du mot de passe, juste au-dessus). La
+ * flèche du système (placée par Android ou iOS, chacun à sa façon) est retirée (`appearance-none`) ; un chevron dessiné prend la place
+ * de l'œil de ChampMotDePasse — même cible de 44 px à 2 px du bord, même taille, même couleur —, et le texte garde le retrait des champs.
+ */
 export function Select({ className = "", children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select {...props} className={CHAMP + largeur(className) + (className ? " " + className : "")}>
-      {children}
-    </select>
+    <div className={"relative" + largeur(className)}>
+      <select {...props} className={CHAMP + " w-full appearance-none pr-[48px] cursor-pointer" + (className ? " " + className : "")}>
+        {children}
+      </select>
+      <span aria-hidden="true" className="pointer-events-none absolute right-[2px] top-1/2 -translate-y-1/2 w-[44px] h-[44px] flex items-center justify-center text-muted">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </span>
+    </div>
   );
 }
 
