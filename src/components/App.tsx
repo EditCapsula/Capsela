@@ -68,6 +68,7 @@ import LookDetailScreen from "./screens/LookDetailScreen";
 import ItemOutfitsScreen from "./screens/ItemOutfitsScreen";
 import IdeeLookScreen from "./screens/IdeeLookScreen";
 import NotificationsScreen from "./screens/NotificationsScreen";
+import AdminCatalogueScreen from "./screens/AdminCatalogueScreen";
 import TabBar from "./TabBar";
 import MenuActions from "./MenuActions";
 import CookieBanner from "./CookieBanner";
@@ -365,6 +366,7 @@ function Screens() {
         {state.screen === "itemOutfits" && <ItemOutfitsScreen />}
         {state.screen === "ideeLook" && <IdeeLookScreen />}
         {state.screen === "notifications" && <NotificationsScreen />}
+        {state.screen === "adminCatalogue" && <AdminCatalogueScreen />}
       </main>
       {showTabbar && <TabBar />}
       {/* Le menu d'actions flottant (12/11/2026, menuActions.ts) : un seul, pour toutes les pages principales. */}

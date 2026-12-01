@@ -3,6 +3,7 @@ import {
   authentifier,
   consommerQuota,
   estAppelantAdmin,
+  estCompteAdministrateur,
   jetonDepuisEntete,
   limiteDepuisEnv,
   urlPhotoAutorisee,
@@ -114,5 +115,27 @@ describe("consommerQuota", () => {
   });
   it("accepte une ligne seule, sans tableau", async () => {
     expect(await consommerQuota(faux({ rpc: { data: { consomme: true, utilisees: 2 }, error: null } }), "u1", "f", 5)).toBe("ok");
+  });
+});
+
+// Un COMPTE administrateur (01/12/2026, migration 0070) : inscrit dans `administrateurs`, sinon une utilisatrice ordinaire.
+describe("estCompteAdministrateur", () => {
+  const client = (reponse: { data: unknown; error: unknown } | "jette") => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () => (reponse === "jette" ? Promise.reject(new Error("réseau")) : Promise.resolve(reponse)),
+        }),
+      }),
+    }),
+  });
+  it("vrai seulement si la ligne existe", async () => {
+    expect(await estCompteAdministrateur(client({ data: { user_id: "u1" }, error: null }), "u1")).toBe(true);
+    expect(await estCompteAdministrateur(client({ data: null, error: null }), "u1")).toBe(false);
+  });
+  it("table absente, erreur ou id vide : faux", async () => {
+    expect(await estCompteAdministrateur(client({ data: null, error: { code: "42P01" } }), "u1")).toBe(false);
+    expect(await estCompteAdministrateur(client("jette"), "u1")).toBe(false);
+    expect(await estCompteAdministrateur(client({ data: { user_id: "" }, error: null }), "")).toBe(false);
   });
 });

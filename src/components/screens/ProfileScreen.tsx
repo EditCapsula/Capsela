@@ -1,7 +1,8 @@
 "use client";
 
 import { libelleCoupes, libelleMiseEnValeur } from "@/lib/preferencesSilhouette";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { estAdministrateur } from "@/lib/adminCatalogue";
 import AppHeader from "@/components/AppHeader";
 import {
   GenderModal,
@@ -79,6 +80,18 @@ export default function ProfileScreen() {
   const membreDepuis = libelleMembreDepuis(inscritLe);
   const { state, actions, etatPremium } = useCapsela();
   const [genreOuvert, setGenreOuvert] = useState(false);
+  // Le compte est-il administrateur (migration 0070) ? Faux par défaut, en mode démo et avant la migration : l'entrée reste cachée.
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    if (demoMode) return;
+    let annule = false;
+    void estAdministrateur().then((ok) => {
+      if (!annule) setAdmin(ok);
+    });
+    return () => {
+      annule = true;
+    };
+  }, [demoMode, email]);
   const [aRevalider, setARevalider] = useState<GenderDependentField | null>(null);
 
   const initial = (profile.displayName || email || "C").trim().charAt(0).toUpperCase() || "C";
@@ -210,6 +223,20 @@ export default function ProfileScreen() {
           onClick={() => actions.goPremium()}
         />
       </Card>
+
+      {/* L'ADMINISTRATION DU CATALOGUE (01/12/2026) : pour un compte inscrit dans `administrateurs` (migration 0070), et lui seul. Les
+          autres comptes ne voient rien ; avant la migration, personne. */}
+      {admin && (
+        <Card className="overflow-hidden mt-3">
+          <LigneProfil
+            icone={I_REGLAGES}
+            titre="Administration"
+            valeur={<span className="text-muted-3">Catalogue et versions publiées</span>}
+            renseigne
+            onClick={() => actions.goAdminCatalogue()}
+          />
+        </Card>
+      )}
 
       {toRevalidate && (
         <button

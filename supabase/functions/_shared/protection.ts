@@ -116,3 +116,27 @@ export async function consommerQuota(admin: ClientAdmin, userId: string, fonctio
     return "indisponible";
   }
 }
+
+/** Ce que estCompteAdministrateur demande à un client Supabase (clé privilégiée) — de quoi le simuler dans un test. */
+export interface ClientTable {
+  from(table: string): {
+    select(colonnes: string): {
+      eq(colonne: string, valeur: string): { maybeSingle(): PromiseLike<{ data: unknown; error: unknown }> };
+    };
+  };
+}
+
+/**
+ * Le compte connecté est-il ADMINISTRATEUR (01/12/2026, page Administration du catalogue, migration 0070) ? Vrai seulement s'il
+ * figure dans la table `administrateurs`, ajouté à la main par la propriétaire. Table absente (migration non exécutée), erreur ou
+ * réponse inattendue : faux — l'appelant reste une utilisatrice ordinaire, avec son quota.
+ */
+export async function estCompteAdministrateur(admin: ClientTable, userId: string): Promise<boolean> {
+  if (!userId) return false;
+  try {
+    const { data, error } = await admin.from("administrateurs").select("user_id").eq("user_id", userId).maybeSingle();
+    return !error && Boolean(data);
+  } catch {
+    return false;
+  }
+}

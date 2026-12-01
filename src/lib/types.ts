@@ -715,4 +715,6 @@ export type Screen =
   // Tous les avis enregistrés (« Voir tout » de « Mes avis de styliste »).
   | "avisTous"
   // Le centre de notifications (12/11/2026), ouvert par la cloche de l'accueil.
-  | "notifications";
+  | "notifications"
+  // L'administration du catalogue (01/12/2026), ouverte depuis le Profil par un compte administrateur (migration 0070).
+  | "adminCatalogue";
