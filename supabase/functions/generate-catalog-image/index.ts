@@ -4,7 +4,8 @@
 // Entrée : { item_id: number, force_regenerate?: boolean } — item_id est
 // l'id BRUT de la ligne vestiaire_universel (pas l'id décalé de
 // VESTIAIRE_ID_OFFSET côté app, cf. src/lib/vestiaire.ts). force_regenerate
-// réservé à un usage admin futur, jamais envoyé par le client actuel.
+// réservé à l'administration : la clé privilégiée, ou un compte inscrit dans
+// `administrateurs` (page Administration du catalogue, 01/12/2026).
 //
 // Ordre impératif avant tout appel API (objectif économique central : un
 // visuel générique généré une seule fois, réutilisé indéfiniment) :
@@ -37,7 +38,7 @@ import { computeVisualKey, normalizeVisualColor, normalizeVisualSubtype } from "
 import { signatureDesDetails } from "../_shared/detailsDuNom.ts";
 import { toWebp } from "../_shared/webp.ts";
 import { ADMIN_KEY_MISSING, getAdminKey } from "../_shared/adminKey.ts";
-import { authentifier, consommerQuota, estAppelantAdmin, jetonDepuisEntete, limiteDepuisEnv } from "../_shared/protection.ts";
+import { authentifier, consommerQuota, estAppelantAdmin, estCompteAdministrateur, jetonDepuisEntete, limiteDepuisEnv } from "../_shared/protection.ts";
 
 // Plafond de demandes par compte et par jour (01/10/2026). Un visuel déjà prêt
 // est rendu sans coût, mais un seul compte ne doit pas pouvoir épuiser, par ses
@@ -126,13 +127,19 @@ Deno.serve(async (req) => {
   // L'administration (la clé privilégiée : workflows GitHub, scripts de
   // maintenance) passe sans quota, et SEULE elle peut forcer une régénération.
   const estAdmin = estAppelantAdmin(req.headers.get("Authorization"), req.headers.get("apikey"), serviceRoleKey);
+  // Un COMPTE administrateur (01/12/2026, page Administration du catalogue, migration 0070) : connecté, et inscrit dans la table
+  // `administrateurs`. Comme la clé privilégiée, il passe sans quota et peut forcer une régénération ; il reste identifié.
+  let compteAdmin = false;
   if (!estAdmin) {
     const utilisatrice = await authentifier(supabase, jetonDepuisEntete(req.headers.get("Authorization")));
     if (!utilisatrice) return jsonError("Non authentifié.", 401);
-    const limite = limiteDepuisEnv(Deno.env.get("MAX_CATALOG_IMAGE_REQUESTS_PER_USER_PER_DAY"), DEFAULT_DAILY_REQUESTS_PER_USER);
-    const quota = await consommerQuota(supabase, utilisatrice.id, "generate-catalog-image", limite);
-    if (quota === "limite") return jsonError("Limite quotidienne de demandes atteinte.", 429);
-    if (quota === "indisponible") return jsonError("Service momentanément indisponible.", 503);
+    compteAdmin = await estCompteAdministrateur(supabase, utilisatrice.id);
+    if (!compteAdmin) {
+      const limite = limiteDepuisEnv(Deno.env.get("MAX_CATALOG_IMAGE_REQUESTS_PER_USER_PER_DAY"), DEFAULT_DAILY_REQUESTS_PER_USER);
+      const quota = await consommerQuota(supabase, utilisatrice.id, "generate-catalog-image", limite);
+      if (quota === "limite") return jsonError("Limite quotidienne de demandes atteinte.", 429);
+      if (quota === "indisponible") return jsonError("Service momentanément indisponible.", 503);
+    }
   }
 
   let itemId: number;
@@ -142,7 +149,7 @@ Deno.serve(async (req) => {
     itemId = Number(body.item_id);
     // Seule l'administration peut forcer : « réservé à un usage admin futur »
     // jusqu'ici, mais rien ne l'empêchait pour un appelant quelconque.
-    forceRegenerate = body.force_regenerate === true && estAdmin;
+    forceRegenerate = body.force_regenerate === true && (estAdmin || compteAdmin);
     if (!Number.isFinite(itemId)) throw new Error("item_id invalide");
   } catch {
     return jsonError("item_id manquant ou invalide.", 400);

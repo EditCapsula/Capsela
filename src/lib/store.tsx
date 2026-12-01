@@ -167,7 +167,7 @@ export interface SessionAvisStyliste {
 }
 
 /** Écrans qui s'ouvrent depuis le profil : jamais retenus comme « retour » du profil. */
-const SOUS_ECRANS_PROFIL = new Set<Screen>(["profile", "profileSetup", "preferences", "legal"]);
+const SOUS_ECRANS_PROFIL = new Set<Screen>(["profile", "profileSetup", "preferences", "legal", "adminCatalogue"]);
 
 /** Occasion par défaut suggérée en arrivant sur "Tenue du jour" sans choix explicite (recette 13/08/2026) — toujours modifiable manuellement ensuite. */
 // La règle vit dans jourConsulte.ts depuis le 27/09/2026 (occasionParDefaut),
@@ -355,6 +355,8 @@ export interface Actions {
   goLegal: () => void;
   /** Le centre de notifications (12/11/2026), en mémorisant d'où l'on vient ; son retour y ramène. */
   goNotifications: () => void;
+  /** L'administration du catalogue (01/12/2026), depuis le Profil ; son Retour ramène au Profil. */
+  goAdminCatalogue: () => void;
   quitterNotifications: () => void;
   /** Ouvre un texte légal par-dessus l'écran courant (01/10/2026) — sans quitter l'app ni perdre la saisie en cours. */
   openLegalDoc: (slug: string) => void;
@@ -2213,6 +2215,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
         screen: "preferences",
       })),
     goLegal: () => setState((s) => ({ ...s, legalReturn: s.screen === "legal" ? s.legalReturn : s.screen, screen: "legal" })),
+    goAdminCatalogue: () => setState((s) => ({ ...s, screen: "adminCatalogue" })),
     goNotifications: () =>
       setState((s) => ({ ...s, notificationsRetour: s.screen === "notifications" ? s.notificationsRetour : s.screen, screen: "notifications" })),
     quitterNotifications: () => setState((s) => ({ ...s, screen: s.notificationsRetour || "home" })),
