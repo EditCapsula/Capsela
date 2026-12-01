@@ -18,7 +18,7 @@ Réglages ramène au Profil ; le retour d'une sous-page ramène à Réglages. R�
 | Notifications | Réglages → Notifications | — |
 | Jours travaillés, congés | Réglages → Mon quotidien | — |
 | Ville, géolocalisation, météo de la position | Réglages → Météo et localisation | ligne météo de l'Accueil et de Tenue ; « Mon lieu et ma météo » du Profil (consultation) |
-| Langue, unités, réinitialisation | Réglages → Préférences de l'application | — |
+| Langue, unités, réinitialisation | Réglages → Mon expérience (depuis le 01/12/2026 ; « Préférences de l'application » avant) | — |
 | E-mail, mot de passe | Réglages → Compte et sécurité | « Gérer mon compte » du Profil |
 | Statistiques, choix publicitaires, téléchargement des données, légal, suppression du compte | Réglages → Confidentialité et données | — |
 | Visites guidées, FAQ, contact | Réglages → Aide & Support | — |

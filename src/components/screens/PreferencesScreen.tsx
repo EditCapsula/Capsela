@@ -14,7 +14,6 @@ import {
   I_GLOBE,
   I_LIVRE,
   I_QUESTION,
-  I_REGLAGES,
   I_REPERE,
   I_THERMOMETRE,
   I_ETINCELLE,
@@ -44,10 +43,11 @@ import { VERSION_APP } from "@/lib/versionApp";
 /*
  * RÉGLAGES CAPSELA (05/11/2026, maquette « Réglages Capsela », docs/reglages.md). Ouverte par l'engrenage du Profil. Elle
  * centralise le fonctionnement de l'app, le compte et l'assistance ; le Profil garde ce qui caractérise la personne (identité,
- * profil stylistique, tailles) et l'abonnement. Quatre sections :
+ * profil stylistique, tailles) et l'abonnement. Trois sections :
  *
- *   Mon expérience               Notifications, Mon quotidien, Météo et localisation (sous-pages)
- *   Préférences de l'application Langue, Unités (feuilles), Réinitialiser les préférences
+ *   Mon expérience               Notifications, Mon quotidien, Météo et localisation (sous-pages), Langue, Unités (feuilles),
+ *                                Réinitialiser les préférences — l'ancienne section « Préférences de l'application », fondue ici
+ *                                le 01/12/2026 (demandé)
  *   Mon compte                   Compte et sécurité, Confidentialité et données (sous-pages, ReglagesCompte.tsx)
  *   Aide & Support               Tutoriel, Centre d'aide (une fois validé, centreAide.ts), Contacter Capsela
  *
@@ -370,11 +370,9 @@ export default function PreferencesScreen() {
               renseigne
               onClick={() => actions.goPreferences("localisation")}
             />
-          </Section>
-
-          {/* La langue se choisit une fois l'anglais ouvert (05/11/2026, langue.ts) ; avant, elle est affichée seulement — un
-              chevron promettrait un choix qui n'existe pas. */}
-          <Section titre="Préférences de l'application" icone={I_REGLAGES}>
+            {/* « Préférences de l'application » fondue dans « Mon expérience » (01/12/2026, demandé : « Dans mon expérience intègre tous
+                les choix de préférence de l'application »). La langue se choisit une fois l'anglais ouvert (05/11/2026, langue.ts) ;
+                avant, elle est affichée seulement — un chevron promettrait un choix qui n'existe pas. */}
             <LigneProfil
               icone={I_GLOBE}
               titre={t("Langue")}
