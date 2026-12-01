@@ -31,7 +31,7 @@ import { CATS, DATE_CONTEXTS, OCCASIONS, WORK_MODES, occasionShortLabel, type We
 import { sansTenueCopy } from "@/lib/emptyStateCopy";
 import { decisionAcces, premiumRequis } from "@/lib/autorisations";
 import { estContexteMaison } from "@/lib/logic";
-import { envieRetenue, humeursProposees, libelleHumeur, genererTenueHumeur, type Humeur } from "@/lib/humeur";
+import { basculerEnvie, envieBloquee, envieRetenue, enviesRetenues, humeursProposees, libelleEnvies, genererTenueHumeur, type Humeur } from "@/lib/humeur";
 import { soireeHabillee } from "@/lib/occasions";
 import { clePieces, jourLocal } from "@/lib/outfitFeedback";
 import { alerteMeteoPlan, previsionAChange } from "@/lib/planDuJour";
@@ -44,7 +44,7 @@ import { meteoPourLaDate } from "@/lib/meteoPlan";
 import { fetchClimat, previsionGardee, type Climat, type VilleSuggeree } from "@/lib/weather";
 import { notifPieceRemplaceePlan } from "@/lib/centreNotifications";
 import { noterNotifications } from "@/lib/notificationsStore";
-import { deleteTenuePlanifiee, fetchTenuesPlanifiees, enregistrerConfirmationPlan, enregistrerHumeurPlan, enregistrerOccasionsSecondaires, upsertTenuePlanifiee, villeDuLieu, type TenuePlanifiee } from "@/lib/planifier";
+import { deleteTenuePlanifiee, fetchTenuesPlanifiees, enregistrerConfirmationPlan, enregistrerHumeursPlan, enregistrerOccasionsSecondaires, upsertTenuePlanifiee, villeDuLieu, type TenuePlanifiee } from "@/lib/planifier";
 import { repartirPlanifications, type ValiseGardee } from "@/lib/valises";
 import { VISUEL_SEJOUR } from "@/lib/valise";
 import { libelleStyles, paletteHexes } from "@/lib/profile";
@@ -468,7 +468,7 @@ function composerTenuePlan(e: {
   workMode: WorkMode;
   dateContext: DateContext;
   profile: ReturnType<typeof useAuth>["profile"];
-  humeur: Humeur | null;
+  humeurs: readonly Humeur[];
   typeLieu: string | null;
   /** Les autres occasions cochées (tenue polyvalente, tenuePolyvalente.ts) : `occ` est l'occasion principale. */
   secondaires: OccasionKey[];
@@ -488,8 +488,8 @@ function composerTenuePlan(e: {
       morphology: e.profile.morphology,
       colorimetrie: colorimetrieMoteur(e.profile.colorimetrie),
       coupesPreferees: e.profile.preferencesSilhouette?.coupes ?? null,
-      humeur: e.humeur,
-      soireeHabillee: occ === "soiree" && soireeHabillee({ typeLieu: e.typeLieu, humeur: e.humeur }),
+      humeurs: e.humeurs,
+      soireeHabillee: occ === "soiree" && soireeHabillee({ typeLieu: e.typeLieu, humeur: e.humeurs }),
     });
   // Plusieurs occasions : le moteur compose pour la principale, puis on retient le tirage qui convient aussi aux autres (04/11/2026).
   const { tenue, polyvalente } = tirerPolyvalente(
@@ -515,7 +515,7 @@ interface ResultatGarde {
   lieu: string;
   ville: VilleSuggeree | null;
   typeLieu: string | null;
-  humeur: Humeur | null;
+  humeurs: Humeur[];
   dressingSeul: boolean;
   ids: number[];
   prevision: Prevision | null;
@@ -531,8 +531,8 @@ interface ContextePlanifier {
 }
 
 /** La clé des critères d'une tenue : une alternative choisie ne vaut que pour eux. */
-const cleDesCriteres = (c: Pick<ResultatGarde, "choisies" | "dressingSeul" | "humeur" | "typeLieu" | "jour" | "moment" | "workMode" | "dateContext">) =>
-  `${c.choisies.join(",")}|${c.dressingSeul}|${c.humeur}|${c.typeLieu}|${c.jour}|${c.moment}|${c.workMode}|${c.dateContext}`;
+const cleDesCriteres = (c: Pick<ResultatGarde, "choisies" | "dressingSeul" | "humeurs" | "typeLieu" | "jour" | "moment" | "workMode" | "dateContext">) =>
+  `${c.choisies.join(",")}|${c.dressingSeul}|${c.humeurs.join("+")}|${c.typeLieu}|${c.jour}|${c.moment}|${c.workMode}|${c.dateContext}`;
 
 export default function PlanifierScreen() {
   const { state, weather, defaultCapsule, vestiairePool, wardrobePool, etatPremium, actions } = useCapsela();
@@ -687,7 +687,8 @@ export default function PlanifierScreen() {
    * « Une dernière préférence ? » (07/10/2026) : facultative, jamais mémorisée dans le profil. Elle ne fait que départager
    * des tenues déjà compatibles (humeur.ts). Une composition imposée (photo d'un avis) n'a pas cette étape : sa tenue est faite.
    */
-  const [humeur, setHumeur] = useState<Humeur | null>(() => (instant ? instant.humeur : (state.planAAdapter?.plan.humeur ?? null)));
+  // Plusieurs envies depuis le 01/12/2026 (humeur.ts : basculerEnvie, « Plus habillé » et « Décontracté » s'excluent).
+  const [humeurs, setHumeurs] = useState<Humeur[]>(() => (instant ? instant.humeurs : (state.planAAdapter?.plan.humeurs ?? [])));
   /** La préférence posée par la barre « Décris ton occasion » (SaisieOccasion, 22/11/2026), pour la distinguer d'un choix à la main. */
   const humeurDeLaBarre = useRef<Humeur | null>(null);
   /**
@@ -851,7 +852,9 @@ export default function PlanifierScreen() {
   const climat = cleClimat && climatBrut?.cle === cleClimat ? climatBrut.c : null;
   const meteoUtilisee = meteoPourLaDate({ date: dateChoisie, creneau: meteoMoment, aujourdhui: weather, auDela, climat });
   /** L'envie que la météo permet (23/11/2026, humeur.ts) : « Léger et ventilé » n'est plus retenu sous 15°. Celle choisie reste dans l'état. */
-  const humeurRetenue = envieRetenue(humeur, meteoUtilisee.temp);
+  const humeursRetenues = enviesRetenues(humeurs, meteoUtilisee.temp);
+  /** Les envies en texte, pour les dépendances : la liste est recréée à chaque rendu. */
+  const cleHumeurs = humeursRetenues.join("+");
   /** Les envies proposées : la date déjà connue (plan rouvert), « Léger et ventilé » n'est pas proposé quand il fait trop froid. */
   const enviesProposees = humeursProposees(profile.gender).filter((h) => !dateChoisie || envieRetenue(h.key, meteoUtilisee.temp) === h.key);
   /**
@@ -901,7 +904,7 @@ export default function PlanifierScreen() {
     workMode,
     dateContext,
     profile,
-    humeur: humeurRetenue,
+    humeurs: humeursRetenues,
     typeLieu,
     secondaires,
   };
@@ -909,10 +912,10 @@ export default function PlanifierScreen() {
   const tenue = useMemo(
     () => composerTenuePlan(entreesMoteur),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cleOccasions, dressingSeul, state.items, capsuleDeLaDate, meteoUtilisee, workMode, dateContext, profile, humeurRetenue, typeLieu]
+    [cleOccasions, dressingSeul, state.items, capsuleDeLaDate, meteoUtilisee, workMode, dateContext, profile, cleHumeurs, typeLieu]
   );
   /** La tenue choisie par « Autre tenue » : valable tant que les critères qui l'ont produite ne changent pas. */
-  const cleParams = cleDesCriteres({ choisies, dressingSeul, humeur, typeLieu, jour, moment, workMode, dateContext });
+  const cleParams = cleDesCriteres({ choisies, dressingSeul, humeurs, typeLieu, jour, moment, workMode, dateContext });
   // Au retour d'un résultat gardé, la tenue qui était affichée, et non un nouveau tirage.
   const [choixBrut, setChoixBrut] = useState<{ cle: string; ids: number[] } | null>(() => (instant ? { cle: cleDesCriteres(instant), ids: instant.ids } : null));
   const choisie = choixBrut?.cle === cleParams ? choixBrut.ids : null;
@@ -948,7 +951,7 @@ export default function PlanifierScreen() {
     try {
       const ligne = await upsertTenuePlanifiee(userId, { ...sansId, pieceIds: remplacerDansIds(plan.pieceIds, a, n) });
       // La ligne relue garde ce que l'upsert n'écrit pas (humeur, autres occasions) : repris du plan.
-      const majPlan: TenuePlanifiee = { ...plan, ...ligne, humeur: plan.humeur, occasionsSecondaires: plan.occasionsSecondaires };
+      const majPlan: TenuePlanifiee = { ...plan, ...ligne, humeurs: plan.humeurs, occasionsSecondaires: plan.occasionsSecondaires };
       setPlans((l) => l.map((x) => (x.id === plan.id ? majPlan : x)));
       setPlanOuvert((o) => (o && o.id === plan.id ? majPlan : o));
       // Une tenue ENREGISTRÉE a changé (centre de notifications, 12/11/2026) : utile à retrouver le jour venu.
@@ -1029,7 +1032,7 @@ export default function PlanifierScreen() {
       onglet,
       etatAgenda,
       ...(vue === "resultat" && !composition && !depuisPlan && !sansTenue && idsAffiches.length
-        ? { resultat: { choisies, workMode, dateContext, jour, moment, lieu, ville, typeLieu, humeur, dressingSeul, ids: idsAffiches, prevision, climatBrut } }
+        ? { resultat: { choisies, workMode, dateContext, jour, moment, lieu, ville, typeLieu, humeurs, dressingSeul, ids: idsAffiches, prevision, climatBrut } }
         : {}),
     })
   );
@@ -1288,16 +1291,16 @@ export default function PlanifierScreen() {
         temp: meteoMoment ? meteoMoment.temp : null,
         weatherLabel: meteoMoment ? meteoMoment.label : null,
       });
-      // La préférence s'écrit à part (colonne mood_style, migration 0048) : tant que la migration n'est pas passée,
-      // la tenue est gardée sans elle et l'échec est dit, jamais tu.
-      const humeurGardee = humeurRetenue && !composition ? await enregistrerHumeurPlan(ligne.id, humeurRetenue) : true;
+      // Les préférences s'écrivent à part (colonnes mood_style, migration 0048, et mood_styles, migration 0069) : tant que la migration
+      // n'est pas passée, la tenue est gardée sans elles (ou avec la première seulement) et l'échec est dit, jamais tu.
+      const humeurGardee = humeursRetenues.length && !composition ? await enregistrerHumeursPlan(ligne.id, humeursRetenues) : true;
       // « PORTER CETTE TENUE » (04/11/2026) : la tenue est associée à sa date, « Planifiée » — pas « Confirmée » (arbitré le même jour par la
       // propriétaire : la confirmation reste « Je porterai cette tenue », sur la page Look planifié). Les autres occasions d'une tenue
       // polyvalente s'écrivent à part (migration 0058) : avant la migration, la tenue est gardée sans elles et l'échec est dit.
       const secondairesGardees = secondaires.length ? await enregistrerOccasionsSecondaires(ligne.id, secondaires) : true;
       const gardeeComplete: TenuePlanifiee = {
         ...ligne,
-        ...(humeurRetenue && !composition && humeurGardee ? { humeur: humeurRetenue } : null),
+        ...(humeursRetenues.length && !composition && humeurGardee ? { humeurs: humeursRetenues } : null),
         ...(secondaires.length && secondairesGardees ? { occasionsSecondaires: secondaires } : null),
       };
       setPlans((l) => [...l.filter((x) => x.id !== ligne.id), gardeeComplete]);
@@ -1326,7 +1329,9 @@ export default function PlanifierScreen() {
         !ancienRetire
           ? "La nouvelle date est gardée. L'ancienne n'a pas pu être retirée : supprime-la depuis ta liste."
           : !humeurGardee
-            ? "Tenue enregistrée. Ta préférence n'a pas pu l'être : elle ne sera pas rappelée à l'ouverture."
+            ? humeursRetenues.length > 1
+              ? "Tenue enregistrée. Tes préférences n'ont pas toutes pu l'être : elles ne seront pas toutes rappelées à l'ouverture."
+              : "Tenue enregistrée. Ta préférence n'a pas pu l'être : elle ne sera pas rappelée à l'ouverture."
             : !secondairesGardees
               ? `Tenue enregistrée pour ${occasionShortLabel(occ)}. Les autres occasions n'ont pas pu l'être : elles ne seront pas rappelées.`
               : "Tenue enregistrée. Tu la retrouveras dans ton planning le jour venu."
@@ -1366,7 +1371,7 @@ export default function PlanifierScreen() {
     setLieu("");
     setVille(null);
     setTypeLieu(null);
-    setHumeur(null);
+    setHumeurs([]);
     setDressingSeul(false);
     setPrevision(null);
     setPrevisionEtat("vide");
@@ -1428,7 +1433,7 @@ export default function PlanifierScreen() {
     setLieu(t.lieu);
     setVille(null);
     setTypeLieu(t.typeLieu);
-    setHumeur(t.humeur ?? null);
+    setHumeurs(t.humeurs ?? []);
     setDressingSeul(t.dressingSeul);
     setPrevision(null);
     setPrevisionEtat("vide");
@@ -1847,7 +1852,7 @@ export default function PlanifierScreen() {
                   [
                     choisies.map((o) => occasionShortLabel(o)).join(" et "),
                     meteoMoment && villeAffichee ? `${villeAffichee} · ${degres(meteoMoment.temp)}` : villeAffichee || lieu.trim() || "",
-                    humeurRetenue ? libelleHumeur(humeurRetenue, profile.gender) : "",
+                    libelleEnvies(humeursRetenues, profile.gender),
                   ]
                     .filter(Boolean)
                     .join(" · "),
@@ -1934,10 +1939,14 @@ export default function PlanifierScreen() {
                     else if (!permis || (typeLieu !== TYPE_LIEU_AUTRE && !permis.includes(typeLieu ?? ""))) setTypeLieu(null);
                     // La nuance lue préremplit l'envie, sous les tuiles ; une nuance posée par une lecture précédente de la barre (et
                     // non choisie à la main) s'efface quand la nouvelle saisie n'en dit pas.
+                    // Plusieurs envies (01/12/2026) : celle de la barre remplace la précédente de la barre, sans toucher à celles choisies à
+                    // la main ; bloquée par une envie contraire choisie à la main, elle n'est pas posée.
                     const proposee = c.humeur && enviesProposees.some((h) => h.key === c.humeur) ? c.humeur : null;
-                    if (proposee) setHumeur(proposee);
-                    else if (humeur && humeur === humeurDeLaBarre.current) setHumeur(null);
-                    humeurDeLaBarre.current = proposee;
+                    const precedente = humeurDeLaBarre.current;
+                    const base = precedente ? humeurs.filter((h) => h !== precedente) : humeurs;
+                    const posee = proposee !== null && !base.includes(proposee) && !envieBloquee(proposee, base);
+                    setHumeurs(posee ? [...base, proposee] : base);
+                    humeurDeLaBarre.current = posee ? proposee : null;
                   }}
                 />
                 <div className="grid grid-cols-2 gap-x-3 gap-y-4 mt-3">
@@ -2000,24 +2009,34 @@ export default function PlanifierScreen() {
                     Pas pour une composition imposée : sa tenue est faite, il n'y a rien à départager (elle n'avait pas cette étape). */}
                 {!composition && occ && (
                   <div className="mt-6">
-                    <Surtitre>Ton envie · Facultatif</Surtitre>
-                    <div className="flex flex-wrap gap-2 mt-3" role="radiogroup" aria-label="Préférence pour cet événement">
+                    <Surtitre>Tes envies · Facultatif</Surtitre>
+                    {/* PLUSIEURS ENVIES (01/12/2026, demandé) : chaque pastille se coche et se décoche. « Plus habillé » et « Décontracté »
+                        s'excluent (arbitré le 01/12/2026 : « il faudra désélectionner l'un pour pouvoir sélectionner l'autre ») : l'une
+                        cochée, l'autre est grisée et ne se coche pas (envieBloquee, humeur.ts). */}
+                    <div className="flex flex-wrap gap-2 mt-3" role="group" aria-label="Préférences pour cet événement">
                       {enviesProposees.map((h) => {
-                        const on = humeur === h.key;
+                        const on = humeurs.includes(h.key);
+                        const bloquee = !on && envieBloquee(h.key, humeurs);
                         return (
                           <button
                             key={h.key}
                             type="button"
-                            role="radio"
-                            aria-checked={on}
-                            onClick={() => setHumeur(on ? null : h.key)}
+                            aria-pressed={on}
+                            disabled={bloquee}
+                            aria-describedby={bloquee ? `envie-bloquee-${h.key}` : undefined}
+                            onClick={() => setHumeurs((l) => basculerEnvie(l, h.key))}
                             className={
-                              "inline-flex items-center rounded-full px-[14px] text-[12.5px] cursor-pointer border transition-colors " +
+                              "inline-flex items-center rounded-full px-[14px] text-[12.5px] cursor-pointer border transition-colors disabled:cursor-not-allowed disabled:opacity-45 " +
                               (on ? "bg-terracotta border-terracotta text-cream font-semibold" : "bg-card border-sand-border text-ink")
                             }
                             style={{ minHeight: 40 }}
                           >
                             {h.label}
+                            {bloquee && (
+                              <span id={`envie-bloquee-${h.key}`} className="sr-only">
+                                {" "}: indisponible avec une envie contraire déjà choisie
+                              </span>
+                            )}
                           </button>
                         );
                       })}
@@ -2107,7 +2126,7 @@ export default function PlanifierScreen() {
             <div className="text-[13px] text-ink mt-[8px]">
               {/* L'envie à côté de l'occasion (23/11/2026, demandé : « mariage à la campagne » doit afficher Cérémonie · Décontracté). */}
               {choisies.map((o) => occasionShortLabel(o)).join(" · ") || occLabel}
-              {humeurRetenue && !composition ? ` · ${libelleHumeur(humeurRetenue, profile.gender)}` : ""} · {dateLongue}
+              {humeursRetenues.length && !composition ? ` · ${libelleEnvies(humeursRetenues, profile.gender)}` : ""} · {dateLongue}
               {moment ? ` · ${moment}` : ""}
             </div>
             <div className="text-[12px] text-muted mt-[2px]">
@@ -2201,7 +2220,15 @@ export default function PlanifierScreen() {
                       ...(!composition && !dressingSeul && nbCapsule > 0 && profile.styles.length
                         ? [["elegant", "Ton style", `Une base de ta capsule ${libelleStyles(profile.styles, profile.gender)}.`] as [IconePlanifier, string, string]]
                         : []),
-                      ...(humeurRetenue && !composition ? [["confortable", "Ton envie", `« ${libelleHumeur(humeurRetenue, profile.gender)} » a départagé des tenues proches.`] as [IconePlanifier, string, string]] : []),
+                      ...(humeursRetenues.length && !composition
+                        ? [[
+                            "confortable",
+                            humeursRetenues.length > 1 ? "Tes envies" : "Ton envie",
+                            humeursRetenues.length > 1
+                              ? `${humeursRetenues.map((h) => `« ${libelleEnvies([h], profile.gender)} »`).join(" et ")} ont départagé des tenues proches.`
+                              : `« ${libelleEnvies(humeursRetenues, profile.gender)} » a départagé des tenues proches.`,
+                          ] as [IconePlanifier, string, string]]
+                        : []),
                       ["cintre", composition ? "Ta tenue" : "Ton dressing", provenance],
                     ] as [IconePlanifier, string, string][]).map(([icone, titre, texte]) => (
                       <li key={titre} className="flex gap-3 items-start py-3 border-b border-border last:border-b-0">

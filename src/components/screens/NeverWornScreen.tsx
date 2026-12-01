@@ -1,5 +1,6 @@
 "use client";
 
+import { pronomCommentPorter } from "@/lib/ideesLooks";
 import { useMemo } from "react";
 import { CATLABEL } from "@/lib/data";
 import { suggestName } from "@/lib/attributes";
@@ -136,7 +137,7 @@ function CartePiece({
               <span aria-hidden="true" className="text-terracotta text-[12px]">
                 ✦
               </span>
-              {idees.length} {idees.length > 1 ? "façons de la porter" : "façon de la porter"}
+              {idees.length} {idees.length > 1 ? "façons" : "façon"} de {pronomCommentPorter(item)} porter
               {idees.every(toutDansLeDressing) ? " avec ton dressing" : ""}
             </div>
             {!idees.every(toutDansLeDressing) && idees.some(toutDansLeDressing) && (

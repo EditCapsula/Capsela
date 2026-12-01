@@ -1,3 +1,4 @@
+import { basCourt, estCuissarde } from "./forme";
 import { chaussureAvecSport, tenueDeSport, vaAvecLeSport, huesHarmonious, isNeutralColor, isStatement, rolePieceOf, vetementDeSport } from "./attributes";
 import { silhouetteOrienteLaCapsule, styleFit, temperatureDeSaison } from "./capsule";
 import { CATS } from "./data";
@@ -118,7 +119,7 @@ export function selectionDeDepart(groupes: Record<CleEmplacement, EntreeCapsule[
   const pull = maillePosee(groupes, sel);
   if (pull && isColRoule(pull) && (sel.haut ?? -1) >= 0) sel.haut = -1;
   // La première pièce de chaque emplacement peut être une brassière : la composition de départ reste en pièces de ville (R-S30).
-  return coherenceSport(sel, null, groupes);
+  return cuissardesEtBas(coherenceSport(sel, null, groupes), null, groupes);
 }
 
 /**
@@ -192,7 +193,7 @@ export function choisir(sel: SelectionComposer, cle: CleEmplacement, index: numb
  */
 function exclusivite(sel: SelectionComposer, touche: CleEmplacement, groupes: Record<CleEmplacement, EntreeCapsule[]>): SelectionComposer {
   let out = sel;
-  if (touche === "robe" && (out.robe ?? -1) >= 0) return out;
+  if (touche === "robe" && (out.robe ?? -1) >= 0) return cuissardesEtBas(out, touche, groupes);
   if ((touche === "haut" || touche === "bas") && (out.robe ?? -1) >= 0) out = { ...out, robe: -1 };
   const pull = maillePosee(groupes, out);
   const hautPose = (out.haut ?? -1) >= 0;
@@ -218,6 +219,7 @@ function exclusivite(sel: SelectionComposer, touche: CleEmplacement, groupes: Re
   // la composition reste telle quelle : la personne compose, rien n'est inventé.
   out = coherenceSport(out, touche, groupes);
   out = sportEtBaskets(out, touche, groupes);
+  out = cuissardesEtBas(out, touche, groupes);
   return out;
 }
 
@@ -302,6 +304,27 @@ function sportEtBaskets(sel: SelectionComposer, touche: CleEmplacement, groupes:
   }
   const baskets = groupes.chaussures.findIndex((e) => estBasket(e.item));
   return baskets >= 0 ? { ...sel, chaussures: baskets } : sel;
+}
+
+/**
+ * DES CUISSARDES AVEC UN BAS COURT SEULEMENT (01/12/2026, R-S32 du moteur : « Les cuissardes ne sont pas compatibles avec des pantalons !
+ * Que des shorts ou jupes ou robes courtes »). Ce que l'on vient de toucher est gardé : poser des cuissardes fait passer le bas (ou la
+ * robe) à une pièce courte, s'il y en a une ; sinon, ou quand on touche une autre pièce, les cuissardes laissent place à une autre paire.
+ * Sans autre paire, la composition reste telle quelle : la personne compose, rien n'est inventé.
+ */
+function cuissardesEtBas(sel: SelectionComposer, touche: CleEmplacement | null, groupes: Record<CleEmplacement, EntreeCapsule[]>): SelectionComposer {
+  const pc = position(sel, "chaussures", groupes.chaussures.length);
+  if (pc < 0 || !estCuissarde(groupes.chaussures[pc].item)) return sel;
+  const robe = position(sel, "robe", groupes.robe.length) >= 0;
+  const jambe: CleEmplacement = robe ? "robe" : "bas";
+  const pj = position(sel, jambe, groupes[jambe].length);
+  if (pj >= 0 && basCourt(groupes[jambe][pj].item)) return sel;
+  if (touche === "chaussures") {
+    const court = groupes[jambe].findIndex((e) => basCourt(e.item));
+    if (court >= 0) return { ...sel, [jambe]: court };
+  }
+  const autre = groupes.chaussures.findIndex((e) => !estCuissarde(e.item));
+  return autre >= 0 ? { ...sel, chaussures: autre } : sel;
 }
 
 /**

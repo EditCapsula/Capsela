@@ -79,7 +79,7 @@ export function useCalculAdaptation() {
       saisonDuPlan,
       moteur: {
         ...sousChoixDuPlan(plan),
-        soireeHabillee: plan.occasion === "soiree" && soireeHabillee({ typeLieu: plan.typeLieu, humeur: plan.humeur ?? null }),
+        soireeHabillee: plan.occasion === "soiree" && soireeHabillee({ typeLieu: plan.typeLieu, humeur: plan.humeurs ?? null }),
         paletteHexes: paletteHexes(profile),
         morphology: profile.morphology,
         colorimetrie: colorimetrieMoteur(profile.colorimetrie),

@@ -7,7 +7,7 @@ import { detectSacType } from "./attributes";
 import { BONUS_SILHOUETTE_RONDE_EN_PRODUCTION, bonusSilhouetteRonde, type Corpulence } from "./silhouetteRonde";
 import { BONUS_COUPES_PREFEREES_EN_PRODUCTION, bonusCoupesPreferees } from "./coupesPieces";
 import type { CoupePreferee } from "./preferencesSilhouette";
-import { vestePlusLongueQueLeManteau } from "./forme";
+import { basCourt, couvreLesJambes, cuissardesPossibles, estCuissarde, vestePlusLongueQueLeManteau } from "./forme";
 import { manteauTropLeger, manteauxParChaleur } from "./plafondManteau";
 import { isCatalogId } from "./catalog";
 import { contexteCapsule, currentSeasonKey, estDeSaison } from "./capsule";
@@ -456,6 +456,8 @@ export interface LeviersMesure {
   sansChaussuresHabilleesEnSoiree?: boolean;
   /** Reproduit le comportement d'AVANT le 20/11/2026 : un vêtement de sport pouvait partir avec des chaussures autres que des baskets (R-S29). */
   chaussuresLibresAvecSport?: boolean;
+  /** Reproduit le comportement d'AVANT le 01/12/2026 : des cuissardes pouvaient partir avec un pantalon, un jean ou une jupe longue (R-S32). */
+  cuissardesAvecToutBas?: boolean;
   /** Reproduit le comportement d'AVANT le 20/11/2026 : une tenue de sport (brassière, legging…) pouvait recevoir des pièces non sport (R-S30). */
   sportAvecNonSport?: boolean;
   /** Reproduit le comportement d'AVANT le 01/11/2026 : une veste ou un manteau de sport peut se poser sur une robe (R-B24). */
@@ -1970,6 +1972,10 @@ export function generateOutfit(
       shoePool = shoePool.filter(chaussureAvecSport);
       if (!shoePool.length) basketsManquantes = true;
     }
+    // R-S32 (01/12/2026, signalé : « Les cuissardes ne sont pas compatibles avec des pantalons ! Que des shorts ou jupes ou robes
+    // courtes ») — des cuissardes (estCuissarde) ne partent qu'avec un bas court : short, jupe ou robe courte, combishort
+    // (cuissardesPossibles, forme.ts). Dure, comme R-S29 : jamais relâchée ; les autres paires restent.
+    if (!leviers?.cuissardesAvecToutBas && !cuissardesPossibles(chosen)) shoePool = shoePool.filter((i) => !estCuissarde(i));
     // R-S28 — en Rendez-vous · Activité, des chaussures décontractées d'abord (baskets, ballerines, mocassins…, jamais l'escarpin). Molle.
     if (decontracteEnActivite) {
       const decontractees = shoePool.filter((i) => formalityOf(i) <= 1);
@@ -2382,6 +2388,10 @@ export function candidatsDeRemplacement(
   if (chaussuresGardees.length && !chaussuresGardees.some(estBasket)) {
     candidates = candidates.filter((i) => !pieceDeSport(i));
   }
+  // R-S32 (01/12/2026) — symétrique du tirage : des cuissardes ne sont proposées que si la tenue garde un bas court ; et une tenue qui
+  // garde des cuissardes ne reçoit, à la place de son bas, de sa jupe ou de sa robe, qu'une pièce courte.
+  if (cat === "chaussures" && !cuissardesPossibles(sansPiece)) candidates = candidates.filter((i) => !estCuissarde(i));
+  if (sansPiece.some(estCuissarde)) candidates = candidates.filter((i) => !couvreLesJambes(i) || basCourt(i));
   // R-B23 — symétrique du filtre appliqué dans generateOutfit, jamais relâchée.
   if (OCCASIONS_SANS_SAC_A_DOS.includes(occasion)) {
     candidates = candidates.filter((i) => !estSacADos(i));
@@ -3547,6 +3557,8 @@ const NOMS_DE_PIECE: Record<string, NounInfo> = {
   besace: { gender: "f" }, chaussures: { gender: "f", plural: true }, derbies: { gender: "m", plural: true },
   tongs: { gender: "f", plural: true }, mules: { gender: "f", plural: true }, sabots: { gender: "m", plural: true },
   bonnet: { gender: "m" }, gants: { gender: "m", plural: true }, "béret": { gender: "m" }, cravate: { gender: "f" },
+  // 01/12/2026 (signalé : « Comment la porter » sous un cabas) : les sacs du catalogue.
+  cabas: { gender: "m" }, panier: { gender: "m" }, pochette: { gender: "f" }, cuissardes: { gender: "f", plural: true },
 };
 
 export function nounInfoDuNom(nom: string): NounInfo | null {

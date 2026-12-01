@@ -172,4 +172,13 @@ describe("pronomCommentPorter", () => {
     expect(pronomCommentPorter(piece("Baskets blanches"))).toBe("les");
     expect(pronomCommentPorter(piece("Zorglub"))).toBe("la");
   });
+  // 01/12/2026 (signalé : « C'est comment LE porter » sous un cabas).
+  it("les sacs du catalogue, et le genre de la catégorie quand le nom n'est pas reconnu", () => {
+    const de = (name: string, cat: string) => ({ id: 1, name, cat }) as unknown as Item;
+    expect(pronomCommentPorter(de("Cabas en cuir clair / foncé", "sac"))).toBe("le");
+    expect(pronomCommentPorter(de("Pochette de soirée", "sac"))).toBe("la");
+    expect(pronomCommentPorter(de("Cuissardes noires", "chaussures"))).toBe("les");
+    expect(pronomCommentPorter(de("Modèle Odalia", "sac"))).toBe("le");
+    expect(pronomCommentPorter(de("Modèle Elena", "chaussures"))).toBe("les");
+  });
 });

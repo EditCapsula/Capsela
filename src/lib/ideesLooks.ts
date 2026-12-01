@@ -1,6 +1,7 @@
 import { contexteCapsule, estDeSaison, representativeWeatherFor } from "./capsule";
 import type { ColorimetrieMoteur } from "./colorimetrieMoteur";
 import { OCCASIONS } from "./data";
+import { CAT_GENDER } from "./attributes";
 import { describeOutfitVariation, getOutfitsForItem, nounInfoDuNom, outfitFormality, type ItemOutfitVariation, type OutfitStyleInsight } from "./logic";
 import type { CapsuleSeason, Item, OccasionKey } from "./types";
 
@@ -166,7 +167,8 @@ export function titreCommentPorter(piece: Item, possedee: boolean): string {
  * baskets ; sans nom reconnu, « la » (cette pièce).
  */
 export function pronomCommentPorter(piece: Item): "le" | "la" | "les" {
-  const info = nounInfoDuNom(piece.name);
+  // Nom non reconnu : le genre de la catégorie (01/12/2026, signalé : « C'est comment LE porter » sous un cabas), sinon « la » (cette pièce).
+  const info = nounInfoDuNom(piece.name) ?? CAT_GENDER[piece.cat];
   if (!info) return "la";
   return info.plural ? "les" : info.gender === "m" ? "le" : "la";
 }
