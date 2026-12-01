@@ -87,3 +87,40 @@ export function longueurDepuisLeNom(cat: CategoryKey, ...textes: (string | null 
   });
   return trouvees.size === 1 ? [...trouvees][0] : null;
 }
+
+/**
+ * LES CUISSARDES (R-S32, 01/12/2026, signalé en capture : des cuissardes avec un pantalon noir — « Les cuissardes ne sont pas compatibles
+ * avec des pantalons ! Que des shorts ou jupes ou robes courtes »). Une botte qui monte au-dessus du genou ne part qu'avec un bas COURT :
+ * un short, une jupe ou une robe courte, un combishort. Jamais avec un pantalon ni un jean, ni avec une jupe ou une robe midi ou longue.
+ *
+ * Reconnue par son nom ou son type (« cuissardes », « over the knee », « thigh high ») : le moteur n'a pas de type de chaussure à part,
+ * ce sont des « Bottes ». Une jupe ou une robe dont la longueur n'est ni renseignée ni lisible dans le nom ne compte pas comme courte :
+ * la règle refuse plutôt que de deviner.
+ */
+const MOTS_CUISSARDES = /cuissard|over[\s-]?the[\s-]?knee|thigh[\s-]?high|au[\s-]dessus du genou/;
+const sansAccents = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+export function estCuissarde(it: Pick<Item, "cat" | "name" | "subtype">): boolean {
+  return it.cat === "chaussures" && MOTS_CUISSARDES.test(sansAccents(`${it.name ?? ""} ${it.subtype ?? ""}`));
+}
+
+/** Un bas court au sens de R-S32 : short, jupe ou robe courte (longueur renseignée, sinon lue dans le nom), combishort. */
+export function basCourt(it: Pick<Item, "cat" | "name" | "subtype" | "longueur">): boolean {
+  if (it.cat === "short") return true;
+  if (it.cat === "jupe" || it.cat === "robe") return (it.longueur ?? longueurDepuisLeNom(it.cat, it.name, it.subtype)) === "courte";
+  if (it.cat === "combinaison") return /combi[\s-]?short|playsuit/.test(sansAccents(`${it.name ?? ""} ${it.subtype ?? ""}`));
+  return false;
+}
+
+/** Les pièces qui couvrent les jambes : un bas, une jupe, une robe, une combinaison. */
+const COUVRE_LES_JAMBES: readonly CategoryKey[] = ["pantalon", "jean", "short", "jupe", "robe", "combinaison"];
+export const couvreLesJambes = (it: Pick<Item, "cat">): boolean => COUVRE_LES_JAMBES.includes(it.cat);
+
+/**
+ * Des cuissardes peuvent-elles aller avec ces pièces ? Oui seulement si au moins une pièce couvre les jambes et que TOUTES sont courtes.
+ * Sans bas encore choisi, non : le moteur tire le bas avant les chaussures, une tenue sans bas n'a pas à recevoir de cuissardes.
+ */
+export function cuissardesPossibles(pieces: readonly Pick<Item, "cat" | "name" | "subtype" | "longueur">[]): boolean {
+  const jambes = pieces.filter(couvreLesJambes);
+  return jambes.length > 0 && jambes.every(basCourt);
+}

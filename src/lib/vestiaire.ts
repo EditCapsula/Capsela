@@ -339,6 +339,7 @@ const SHOE_TYPE_MAP: Record<string, ShoeType> = {
   "desert boots": "Bottines",
   bottes: "Bottes",
   "bottes hautes": "Bottes",
+  cuissardes: "Bottes",
   "boots lacées": "Bottes",
   "boots habillées lacées": "Bottes",
   richelieus: "Derbies",
