@@ -231,7 +231,7 @@ export function VuePiece({ piece, onFermer, onVoir, onRemplacer }: { piece: Item
             </h2>
           </div>
           {/* LES ACTIONS (13/11/2026, planche « Feuille courte ») : empilées, pleine largeur ; « Voir » en action principale, « Remplacer »
-              là où la tenue se modifie, « Acheter cette pièce » pour une suggestion au lien valide — en contour, avec leur icône. Les
+              là où la tenue se modifie, « Acheter cette pièce » pour une suggestion au lien valide — en contour, avec leur icône (sans icône pour « Acheter », 02/12/2026, demandé). Les
               libellés courts sont demandés ; les lecteurs d'écran entendent le sens complet. */}
           <div className="flex flex-col gap-[10px] mt-5">
             <Button variante="principal" onClick={() => onVoir(piece)} aria-label={`Voir la fiche complète de ${piece.name}`}>
@@ -250,7 +250,6 @@ export function VuePiece({ piece, onFermer, onVoir, onRemplacer }: { piece: Item
                 className="flex items-center justify-center gap-[8px] rounded-full border border-border text-terracotta t-bouton cursor-pointer"
                 style={{ minHeight: 52 }}
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8zM9 8V6.5a3 3 0 016 0V8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
                 Acheter cette pièce
               </a>
             )}
