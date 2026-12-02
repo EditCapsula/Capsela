@@ -92,3 +92,18 @@ export async function marquerLuesAuCompte(userId: string, cles: readonly string[
     return false;
   }
 }
+
+/**
+ * Retire du compte les notifications de ces clés (02/12/2026, « une seule à la fois » : une notification de profil dont l'information est
+ * renseignée disparaît). La table l'autorise (migration 0063, « Users can delete own notifications »). false en cas d'échec.
+ */
+export async function supprimerAuCompte(userId: string, cles: readonly string[]): Promise<boolean> {
+  if (!isSupabaseConfigured) return false;
+  if (!cles.length) return true;
+  try {
+    const { error } = await getSupabase().from("notifications").delete().eq("user_id", userId).in("dedup_key", [...cles]);
+    return !error;
+  } catch {
+    return false;
+  }
+}

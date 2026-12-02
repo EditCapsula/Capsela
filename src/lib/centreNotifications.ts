@@ -231,15 +231,48 @@ export function notificationsDesValises(valises: readonly ValiseGardee[], aujour
   return sortie;
 }
 
+/**
+ * LES NOTIFICATIONS DU PROFIL, PERSONNALISÉES (02/12/2026, demandé : « il faudrait plus personnaliser les notifs », en capture de cinq
+ * « Ton profil à compléter » identiques ; arbitré : un titre par sujet, une seule à la fois, et ce qu'elle change).
+ *   · Le titre dit le sujet (TITRES_PROFIL) ; une clé inconnue garde « Ton profil à compléter ».
+ *   · Quand l'information oriente la sélection de la capsule en production (couleurs préférées : colorimetrieCapsule « hierarchie » ;
+ *     coupes : coupesPreferees ; silhouette : silhouetteOrienteLaCapsule — STRATEGIE_PRODUCTION, capsule.ts), le message dit sur combien
+ *     de pièces, le nombre réel de la capsule de la personne. Sans capsule connue (0), le message d'origine : aucun chiffre inventé.
+ *   · Une seule à la fois : notificationsDuProfilAPurger, plus bas.
+ */
+const TITRES_PROFIL: Record<string, string> = {
+  genre: "Ton genre",
+  style: "Ton style",
+  morphologie: "Ta silhouette",
+  mise_en_valeur: "Ce que tu aimes mettre en valeur",
+  coupes: "Tes coupes préférées",
+  palette: "Tes couleurs préférées",
+  tailles: "Tes tailles",
+};
+const EFFETS_CAPSULE: Record<string, (n: number) => string> = {
+  palette: (n) => `Choisis tes couleurs préférées : elles orientent le choix des ${n} pièces de ta capsule, et tes tenues.`,
+  coupes: (n) => `Indique les coupes dans lesquelles tu te sens le mieux : elles orientent le choix des ${n} pièces de ta capsule.`,
+  morphologie: (n) => `Renseigne ta silhouette : elle peut orienter les coupes et proportions des ${n} pièces de ta capsule.`,
+};
+
 /** La prochaine information du profil à renseigner (prochaineActionProfil) : une notification par information, notée une fois. */
-export const notifProfilACompleter = (cle: string, message: string): NouvelleNotification => ({
+export const notifProfilACompleter = (cle: string, message: string, nbPiecesCapsule = 0): NouvelleNotification => ({
   cle: `profil:${cle}`,
   type: "profil_a_completer",
   categorie: "conseils",
-  titre: "Ton profil à compléter",
-  message,
+  titre: TITRES_PROFIL[cle] ?? "Ton profil à compléter",
+  message: nbPiecesCapsule > 1 && EFFETS_CAPSULE[cle] ? EFFETS_CAPSULE[cle](nbPiecesCapsule) : message,
   cible: "profil",
 });
+
+/**
+ * UNE SEULE À LA FOIS (02/12/2026, arbitré) : les notifications du profil à retirer — toutes celles dont l'information n'est plus la
+ * prochaine à renseigner (elle l'a été). `cleActuelle` : celle de prochaineActionProfil, ou null quand le profil est complet. Pure.
+ */
+export function notificationsDuProfilAPurger(liste: readonly NotificationCapsela[], cleActuelle: string | null): string[] {
+  const garder = cleActuelle ? `profil:${cleActuelle}` : null;
+  return liste.filter((n) => n.type === "profil_a_completer" && n.cle !== garder).map((n) => n.cle);
+}
 
 /** L'alerte météo d'une tenue planifiée, telle que l'accueil la montre (alerteMeteo.ts) : une par tenue et par cause. */
 export const notifAlerteMeteo = (planId: string, jour: string, cause: string, titre: string, message: string): NouvelleNotification => ({
