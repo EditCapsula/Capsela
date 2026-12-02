@@ -158,6 +158,19 @@ describe("le moteur lit les quatre saisons (capsule.ts)", () => {
     expect(pourLaSaison("Été")).toBe("l'été");
   });
 
+  // 02/12/2026 (signalé : un short en jean printemps-été, ouvert en hiver, sans aucune idée) : la saison retenue est une saison où le
+  // moteur admet la pièce — un short au-dessus de 22° (R-B20), des sandales à partir de 15° (R-B22).
+  it("idées d'une pièce hors saison : une saison où le moteur l'admet", () => {
+    const short = { season: "Printemps / Été" as const, cat: "short" as const, name: "Short en jean" };
+    expect(saisonPourIdees(short, "Hiver")).toBe("Été");
+    expect(saisonPourIdees(short, "Printemps")).toBe("Été");
+    expect(saisonPourIdees(short, "Été")).toBe("Été");
+    const sandales = { season: "Printemps / Été" as const, cat: "chaussures" as const, shoeType: "Sandales" as const, name: "Sandales" };
+    expect(saisonPourIdees(sandales, "Hiver")).toBe("Été");
+    const jupe = { season: "Printemps / Été" as const, cat: "jupe" as const, name: "Jupe midi" };
+    expect(saisonPourIdees(jupe, "Hiver")).toBe("Printemps");
+  });
+
   it("phrase « se porte … »", () => {
     expect(enSaisons(["Printemps", "Été"])).toBe("au printemps et en été");
     expect(enSaisons(["Été"])).toBe("en été");

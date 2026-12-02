@@ -1,4 +1,5 @@
-import { CAPSULE_SEASONS, capsuleSeasonBucket, contexteCapsule, estDeSaison } from "./capsule";
+import { CAPSULE_SEASONS, capsuleSeasonBucket, contexteCapsule, estDeSaison, temperatureDeSaison } from "./capsule";
+import { SEUIL_CHAUSSURES_D_ETE, estChaussureDEte } from "./logic";
 import { saisonParDefaut } from "./data";
 import type { CapsuleSeason, CategoryKey, Item, Season } from "./types";
 
@@ -87,12 +88,31 @@ export function enSaisons(saisons: readonly CapsuleSeason[]): string {
  * pièce de printemps-été ouverte en automne prend l'été, ouverte en hiver le
  * printemps.
  */
-export function saisonPourIdees(pivot: Pick<Item, "season" | "saisons">, courante: CapsuleSeason): CapsuleSeason {
-  if (estDeSaison(pivot, contexteCapsule(courante))) return courante;
+/**
+ * LA PIÈCE ADMISE À LA TEMPÉRATURE DE LA SAISON (02/12/2026, signalé : un short en jean printemps-été, ouvert en hiver, « pas encore
+ * assez de pièces compatibles » — les idées étaient tirées pour le printemps, à 14°, et R-B20 écarte tout short à 22° ou moins : la pièce
+ * était exclue de ses propres idées). Une saison ne convient que si le moteur y admet la pièce : un short au-dessus de 22° (R-B20), des
+ * chaussures d'été à partir de SEUIL_CHAUSSURES_D_ETE (R-B22). Le short est le cas observé ; les chaussures d'été suivent la même cause
+ * (une règle dure de température du moteur), non observée à l'écran.
+ */
+type PieceDeSaison = Pick<Item, "season" | "saisons"> & Partial<Pick<Item, "cat" | "shoeType" | "name">>;
+
+export function admiseALaSaison(pivot: Partial<Pick<Item, "cat" | "shoeType" | "name">>, saison: CapsuleSeason): boolean {
+  if (!pivot.cat) return true;
+  const t = temperatureDeSaison(saison);
+  if (pivot.cat === "short") return t > 22;
+  if (estChaussureDEte({ cat: pivot.cat, shoeType: pivot.shoeType, name: pivot.name ?? "" })) return t >= SEUIL_CHAUSSURES_D_ETE;
+  return true;
+}
+
+export function saisonPourIdees(pivot: PieceDeSaison, courante: CapsuleSeason): CapsuleSeason {
+  if (estDeSaison(pivot, contexteCapsule(courante)) && admiseALaSaison(pivot, courante)) return courante;
   const i = QUATRE_SAISONS.indexOf(courante);
   let meilleure = courante;
   let meilleurEcart = Infinity;
-  for (const s of saisonsDe(pivot)) {
+  // Les saisons de la pièce où le moteur l'admet ; aucune : toutes ses saisons, comme avant (rien n'est inventé).
+  const admises = saisonsDe(pivot).filter((s) => admiseALaSaison(pivot, s));
+  for (const s of admises.length ? admises : saisonsDe(pivot)) {
     const j = QUATRE_SAISONS.indexOf(s);
     const avant = (j - i + 4) % 4;
     const arriere = (i - j + 4) % 4;
