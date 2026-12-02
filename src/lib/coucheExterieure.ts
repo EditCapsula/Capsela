@@ -13,6 +13,7 @@
  * Le moteur, ses scores, la capsule et les règles (style, silhouette, colorimétrie) ne changent pas : seule la présentation change.
  */
 
+import { fermetureMaille } from "./attributes";
 import { vestePlusLongueQueLeManteau } from "./forme";
 import { candidatsDeRemplacement, SEUIL_SANS_EXTERIEUR } from "./logic";
 import type { Weather } from "./data";
@@ -56,6 +57,50 @@ export function manteauxPourLaCouche(
   return manteauxParChaleur(c, temperature);
 }
 
+/**
+ * UNE COUCHE EN PLUS, À LA MAISON (02/12/2026, signalé : en télétravail, sans « Pour l'extérieur », un grand vide sous la tenue ; demandé :
+ * « tu gardes cette strate Extérieur mais on y pousse une couche de superposition, du type surchemise, sweat, gilet, mais pas de veste
+ * blazer car trop sérieux ou pas de veste en jean » ; arbitré le même jour : titre « Une couche en plus », le gilet de la tenue passe dans
+ * la strate, Télétravail et Cocooning). Une couche de superposition : une maille OUVERTE (gilet, cardigan, sweat zippé — fermetureMaille)
+ * ou une surchemise. Jamais un blazer, une veste en jean ni un manteau : ils ne répondent pas à ce test.
+ */
+export function coucheEnPlus(it: Item): boolean {
+  if (it.cat === "pull") return fermetureMaille(it) === "ouverte";
+  if (it.cat === "veste") return /surchemise|sur-chemise|overshirt/.test(`${it.subtype ?? ""} ${it.name ?? ""}`.toLowerCase());
+  return false;
+}
+
+/**
+ * Les couches proposables à la maison, pour une tenue qui n'en a pas : les mailles ouvertes que le moteur admet ici (candidatsDeRemplacement
+ * sur « pull » : saison, occasion, bornes de température), puis les surchemises du pool dont les bornes de température couvrent celle du
+ * jour (le moteur écarte toute veste à la maison, R-B12 : il ne peut pas les admettre lui-même). Le dressing d'abord, dans l'ordre du pool.
+ */
+export function couchesPourLaMaison(
+  tenue: Item[],
+  pool: Item[],
+  occasion: OccasionKey,
+  workMode: WorkMode,
+  dateContext: DateContext,
+  weather: Weather,
+  temperature: number | null | undefined
+): Item[] {
+  if (typeof temperature !== "number" || !Number.isFinite(temperature) || temperature >= SEUIL_SANS_EXTERIEUR) return [];
+  const dans = new Set(tenue.map((p) => p.id));
+  const mailles = candidatsDeRemplacement(tenue, pool, -1, "pull" as CategoryKey, occasion, workMode, dateContext, { ...weather, temp: temperature }).filter(
+    (i) => coucheEnPlus(i) && !dans.has(i.id)
+  );
+  const surchemises = pool.filter(
+    (i) =>
+      i.cat === "veste" &&
+      coucheEnPlus(i) &&
+      !dans.has(i.id) &&
+      (i.meteoMinTemp == null || temperature >= i.meteoMinTemp) &&
+      (i.meteoMaxTemp == null || temperature <= i.meteoMaxTemp)
+  );
+  const vus = new Set<number>();
+  return [...mailles, ...surchemises].filter((i) => !vus.has(i.id) && vus.add(i.id));
+}
+
 export interface TenueSeparee {
   /** Les pièces du look : celles du flat lay, celles que l'on compte. */
   principal: Item[];
@@ -76,6 +121,8 @@ export interface TenueSepareeEtendue extends TenueSeparee {
    * n'en ont un assez long. L'encart conseille un manteau plus long au lieu de montrer le manteau trop court.
    */
   conseilManteauPlusLong: boolean;
+  /** Ce que la strate montre : un manteau (« Pour l'extérieur »), ou une couche de superposition à la maison (« Une couche en plus »). */
+  nature: "manteau" | "couche";
 }
 
 /**
@@ -95,9 +142,11 @@ export function separerCoucheExterieure(
   candidatsCapsule: Item[] = [],
   /**
    * Vrai à la maison (estContexteMaison : Cocooning, Télétravail) — 17/11/2026, arbitré : « tout manteau dans la strate Extérieur, sauf en
-   * Cocooning et en télétravail ». Rien n'y est séparé ni proposé.
+   * Cocooning et en télétravail ». Depuis le 02/12/2026, la strate y montre « Une couche en plus » (coucheEnPlus), jamais un manteau.
    */
-  chezSoi = false
+  chezSoi = false,
+  /** À la maison : les couches proposables (couchesPourLaMaison) quand la tenue n'en a pas. */
+  candidatsCouche: Item[] = []
 ): TenueSepareeEtendue {
   // TOUT MANTEAU À PART SOUS 22 °C (17/11/2026, arbitré par la propriétaire : « ce n'est pas pour toutes les températures, c'est pour
   // en dessous de 22 degrés » ; remplace « par le froid seulement, sous SEUIL_MANTEAU » du 04/11) : météo connue, hors maison et sous
@@ -105,8 +154,18 @@ export function separerCoucheExterieure(
   // moteur admet (candidatsDeRemplacement : ses bornes meteo_max_temp choisissent un trench à 16°). À partir de 22 °C, aucune strate.
   // Jamais de manteau inventé : sans candidat, rien.
   const meteoConnue = typeof temperature === "number" && Number.isFinite(temperature);
-  const rien = { remplace: null, conseilManteauPlusLong: false };
-  if (!meteoConnue || chezSoi || temperature >= SEUIL_SANS_EXTERIEUR) return { principal: pieces, exterieur: null, suggere: false, ...rien };
+  const rien = { remplace: null, conseilManteauPlusLong: false, nature: "manteau" as const };
+  if (!meteoConnue || temperature >= SEUIL_SANS_EXTERIEUR) return { principal: pieces, exterieur: null, suggere: false, ...rien };
+  // À LA MAISON (02/12/2026, coucheEnPlus) : ni manteau à part ni manteau proposé (17/11/2026), mais « Une couche en plus » — la couche
+  // de la tenue (le gilet que le moteur pose, R-S27) passe dans la strate ; sans couche, la première proposable. Jamais inventée.
+  if (chezSoi) {
+    const maison = { remplace: null, conseilManteauPlusLong: false, nature: "couche" as const };
+    const posee = pieces.find(coucheEnPlus) ?? null;
+    if (posee) return { principal: pieces.filter((p) => p.id !== posee.id), exterieur: posee, suggere: false, ...maison };
+    const dans = new Set(pieces.map((p) => p.id));
+    const propose = candidatsCouche.find((c) => coucheEnPlus(c) && !dans.has(c.id)) ?? null;
+    return { principal: pieces, exterieur: propose, suggere: propose !== null, ...maison };
+  }
   const exterieur = pieces.find((p) => p.cat === "manteau") ?? null;
   if (exterieur) {
     const principal = pieces.filter((p) => p.id !== exterieur.id);
@@ -125,15 +184,15 @@ export function separerCoucheExterieure(
         );
       // Un manteau qui DÉCLARE tenir à cette température (meteo_min_temp atteint) n'est pas remplacé.
       const declareAssezChaud = exterieur.meteoMinTemp != null && temperature >= exterieur.meteoMinTemp;
-      if (plusChaud && !declareAssezChaud) return { principal, exterieur: plusChaud, suggere: true, remplace: exterieur, conseilManteauPlusLong: false };
+      if (plusChaud && !declareAssezChaud) return { principal, exterieur: plusChaud, suggere: true, remplace: exterieur, conseilManteauPlusLong: false, nature: "manteau" };
       return { principal, exterieur, suggere: false, ...rien };
     }
     // Un manteau qui COUVRE la veste : sa longueur connue, et aucune veste plus longue — le dressing d'abord, puis la capsule. Une
     // longueur inconnue ne se suppose pas (« aucune donnée inventée ») : elle ne suffit pas à dire qu'il est assez long.
     const couvre = (m: Item) => m.cat === "manteau" && m.longueur != null && !vestes.some((v) => vestePlusLongueQueLeManteau(v, m));
     const propose = autresManteaux([...candidats, ...candidatsCapsule], pieces, null).find(couvre) ?? null;
-    if (propose) return { principal, exterieur: propose, suggere: true, remplace: exterieur, conseilManteauPlusLong: false };
-    return { principal, exterieur: null, suggere: false, remplace: exterieur, conseilManteauPlusLong: true };
+    if (propose) return { principal, exterieur: propose, suggere: true, remplace: exterieur, conseilManteauPlusLong: false, nature: "manteau" };
+    return { principal, exterieur: null, suggere: false, remplace: exterieur, conseilManteauPlusLong: true, nature: "manteau" };
   }
   // Sans manteau adapté dans le dressing, un manteau de la CAPSULE (12/11/2026, demandé : « la recommandation d'ajout de manteau doit
   // être remplacée par l'affichage de la strate Extérieur avec un manteau de la capsule si pas de manteau adapté dans le dressing »).

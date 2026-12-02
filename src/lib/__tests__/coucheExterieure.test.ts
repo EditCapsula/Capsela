@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autresManteaux, separerCoucheExterieure, temperatureReelle } from "../coucheExterieure";
+import { autresManteaux, coucheEnPlus, separerCoucheExterieure, temperatureReelle } from "../coucheExterieure";
 import { SEUIL_MANTEAU } from "../logic";
 import type { CategoryKey, Item } from "../types";
 
@@ -38,7 +38,7 @@ describe("la tenue et sa couche extérieure", () => {
 
   it("5. aucun manteau dans la tenue ni de candidat : aucun bloc", () => {
     const t = [haut, pantalon, ballerines];
-    expect(separerCoucheExterieure(t, 5)).toEqual({ principal: t, exterieur: null, suggere: false, remplace: null, conseilManteauPlusLong: false });
+    expect(separerCoucheExterieure(t, 5)).toEqual({ principal: t, exterieur: null, suggere: false, remplace: null, conseilManteauPlusLong: false, nature: "manteau" });
   });
 
   it("2 bis. tenue sans manteau, manteau disponible par le froid : il est proposé, hors du look", () => {
@@ -137,5 +137,47 @@ describe("la minimale dite à l'écran (24/11/2026)", () => {
     expect(temperatureEstMinimale({ ...ex, minDuJour: null })).toBe(false);
     expect(temperatureEstMinimale({ ...ex, sourceMeteo: "defaut" })).toBe(false);
     expect(temperatureEstMinimale({ ...ex, decalage: 2 })).toBe(true);
+  });
+});
+
+// UNE COUCHE EN PLUS, À LA MAISON (02/12/2026, arbitré : titre « Une couche en plus », le gilet de la tenue passe dans la strate, Télétravail
+// et Cocooning ; surchemise, sweat zippé, gilet — jamais un blazer ni une veste en jean).
+describe("à la maison, une couche en plus", () => {
+  const gilet = { ...piece(20, "pull", "Gilet beige"), subtype: "Gilet" } as Item;
+  const sweatZippe = { ...piece(21, "pull", "Sweat zippé gris"), subtype: "Sweat" } as Item;
+  const pullFerme = { ...piece(22, "pull", "Pull col rond"), subtype: "Pull" } as Item;
+  const surchemise = { ...piece(23, "veste", "Surchemise à carreaux"), subtype: "Surchemise" } as Item;
+  const vesteJean = { ...piece(24, "veste", "Veste en jean"), subtype: "Veste en jean" } as Item;
+
+  it("une couche : maille ouverte ou surchemise ; ni pull fermé, ni blazer, ni veste en jean, ni manteau", () => {
+    expect(coucheEnPlus(gilet)).toBe(true);
+    expect(coucheEnPlus(sweatZippe)).toBe(true);
+    expect(coucheEnPlus(surchemise)).toBe(true);
+    expect(coucheEnPlus(pullFerme)).toBe(false);
+    expect(coucheEnPlus(blazer)).toBe(false);
+    expect(coucheEnPlus(vesteJean)).toBe(false);
+    expect(coucheEnPlus(manteau)).toBe(false);
+  });
+  it("le gilet de la tenue passe dans la strate, sans être compté comme proposé", () => {
+    const r = separerCoucheExterieure([robe, gilet, ballerines], 8, [], [], true);
+    expect(r.nature).toBe("couche");
+    expect(r.exterieur).toBe(gilet);
+    expect(r.suggere).toBe(false);
+    expect(r.principal.map((p) => p.id)).toEqual([1, 3]);
+  });
+  it("sans couche dans la tenue : la première couche proposable, jamais un manteau", () => {
+    const r = separerCoucheExterieure([haut, pantalon], 8, [manteau], [manteau], true, [manteau, surchemise]);
+    expect(r.exterieur).toBe(surchemise);
+    expect(r.suggere).toBe(true);
+    expect(separerCoucheExterieure([haut, pantalon], 8, [manteau], [], true, []).exterieur).toBeNull();
+  });
+  it("à 22° et plus, ou sans météo : pas de strate", () => {
+    expect(separerCoucheExterieure([robe, gilet], 22, [], [], true, [surchemise]).exterieur).toBeNull();
+    expect(separerCoucheExterieure([robe, gilet], null, [], [], true, [surchemise]).exterieur).toBeNull();
+  });
+  it("hors maison, rien ne change : le manteau, jamais la couche", () => {
+    const r = separerCoucheExterieure([robe, gilet, manteau], 8, [], [], false, [surchemise]);
+    expect(r.nature).toBe("manteau");
+    expect(r.exterieur).toBe(manteau);
   });
 });
