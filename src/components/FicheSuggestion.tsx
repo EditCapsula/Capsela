@@ -307,7 +307,7 @@ export default function FicheSuggestion({
           >
             Acheter cette pièce
           </a>
-          <MentionPartenaire />
+          <MentionPartenaire className="mt-[4px]" />
         </div>
       )}
 

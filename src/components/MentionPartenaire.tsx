@@ -1,5 +1,6 @@
 "use client";
 
+import Badge from "@/components/Badge";
 import { t } from "@/lib/langue";
 
 /**
@@ -12,10 +13,13 @@ import { t } from "@/lib/langue";
  */
 export const REL_PARTENAIRE = "noopener noreferrer sponsored";
 
+/** En pastille (02/12/2026, demandé : « que le libellé lien partenaire soit une espèce de tag ») : le Badge neutre, en petite taille. */
 export default function MentionPartenaire({ className = "" }: { className?: string }) {
   return (
-    <p className={"text-[11px] text-muted leading-[1.4] " + className}>
-      {t("Lien partenaire")}
-    </p>
+    <span className={"block " + className}>
+      <Badge tone="neutre" taille="s">
+        {t("Lien partenaire")}
+      </Badge>
+    </span>
   );
 }
