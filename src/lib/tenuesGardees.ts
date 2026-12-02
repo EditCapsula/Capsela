@@ -39,8 +39,14 @@ export interface Gardees {
 
 export const cleGardees = (userId: string | null): string => `capsela.tenuesDuJour.${userId ?? "demo"}`;
 
-/** Le contexte d'une tenue : occasion, et les sous-choix qui changent ce que le moteur compose. */
-export const cleContexte = (c: { occasion: string; workMode: string; dateContext: string }): string => `${c.occasion}|${c.workMode}|${c.dateContext}`;
+/**
+ * Le contexte d'une tenue : occasion, et les sous-choix qui changent ce que le moteur compose. LA VILLE AUSSI (02/12/2026, signalé :
+ * « j'ai indiqué la localisation à Kuala Lumpur où il fait 26, pourquoi me pousse-t-on cette tenue pas adaptée ? » — un manteau de laine,
+ * tiré avec la météo de la ville d'avant et gardé pour la journée). Changer de ville rend une autre tenue ; une variation de température
+ * dans la même ville n'en rend pas (16/11/2026).
+ */
+export const cleContexte = (c: { occasion: string; workMode: string; dateContext: string; ville?: string }): string =>
+  `${c.occasion}|${c.workMode}|${c.dateContext}${c.ville ? `|${c.ville}` : ""}`;
 
 const vide = (jour: string): Gardees => ({ jour, tenues: {}, carrousel: null });
 

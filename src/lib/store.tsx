@@ -1759,7 +1759,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   const restaurerOuRegen = (s: AppState, ...args: Parameters<typeof regen> extends [AppState, ...infer R] ? R : never): AppState => {
     if (s.jourDecalage === 0 && !s.exploredStyleId) {
       const g = lireGardees(userId, jourLocal());
-      const t = g.tenues[cleContexte({ occasion: s.occasion || "all", workMode: s.workMode, dateContext: s.dateContext })];
+      const t = g.tenues[cleContexte({ occasion: s.occasion || "all", workMode: s.workMode, dateContext: s.dateContext, ville: villeMeteo })];
       const resolution = [...s.items, ...vestiaireRef.current];
       if (tenueRestituable(t, (id) => resolution.some((p) => p.id === id))) {
         return {
@@ -1837,6 +1837,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     profile.styles.join("."),
     profile.gender ?? "",
     state.workMode,
+    // LA VILLE (02/12/2026, signalé à Kuala Lumpur : un manteau de laine par 26°, tiré avec la météo de la ville d'avant) : changer de
+    // ville recalcule les cartes ; une variation de température dans la même ville, non (16/11/2026, ci-dessous).
+    villeMeteo,
   ].join("|");
   // LA MÉTÉO N'EST PLUS DANS LA CLÉ (16/11/2026) : un degré de plus à l'instant recalculait toutes les cartes. Les cartes sont tirées
   // une fois la vraie météo connue (l'effet ci-dessous attend la localisation), puis gardées pour la journée (tenuesGardees.ts).
@@ -1906,7 +1909,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   // pièces), la tenue affichée est gardée pour son contexte — c'est elle que rendent un rechargement et une réouverture.
   useEffect(() => {
     if (!ready || !dressingLoaded || !state.outfit.length || state.exploredStyleId || state.jourDecalage !== 0 || state.planAppliqueId) return;
-    garderTenue(userId, jourLocal(), cleContexte({ occasion: state.occasion || "all", workMode: state.workMode, dateContext: state.dateContext }), {
+    garderTenue(userId, jourLocal(), cleContexte({ occasion: state.occasion || "all", workMode: state.workMode, dateContext: state.dateContext, ville: villeMeteo }), {
       ids: state.outfit,
       missingCats: state.outfitMissingCats,
       formalityDowngraded: state.outfitFormalityDowngraded,
@@ -2037,6 +2040,18 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
         if (s.exploredStyleId) return s;
         return regen(s, wardrobePool, weather, capsuleGeneration);
       });
+    }
+  }
+
+  // UNE AUTRE VILLE, UNE AUTRE TENUE DU JOUR (02/12/2026, signalé à Kuala Lumpur : un manteau de laine par 26°). La tenue du jour n'était
+  // composée qu'une fois, puis gardée pour la journée : changer de ville gardait celle de la ville d'avant. Dès que la météo de la nouvelle
+  // ville est connue (geoLoading fini), la tenue est rendue pour cette ville — celle déjà gardée pour elle aujourd'hui, sinon une nouvelle
+  // (restaurerOuRegen, clé de contexte avec la ville). Même ajustement pendant le rendu que pour le style, ci-dessus.
+  const [derniereVilleRegen, setDerniereVilleRegen] = useState(villeMeteo);
+  if (!geoLoading && villeMeteo !== derniereVilleRegen) {
+    setDerniereVilleRegen(villeMeteo);
+    if (ready && dressingLoaded) {
+      setState((s) => (!s.outfit.length || s.exploredStyleId || s.jourDecalage !== 0 ? s : restaurerOuRegen(s, wardrobePool, weather, capsuleGeneration)));
     }
   }
 
