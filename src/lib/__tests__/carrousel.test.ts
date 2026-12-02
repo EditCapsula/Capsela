@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { composerSlides, slideDeLOccasion, slidesDuJour, slidesDuSejour, typeDeJour } from "../carrousel";
+import { composerSlides, slideDeLOccasion, slidesDuJour, slidesDuSejour, surtitreDeSlide, typeDeJour } from "../carrousel";
 
 const propositions = { travail: [1, 2, 3], quotidien: [4, 5, 6], soiree: [7, 8, 9] };
 
@@ -137,5 +137,16 @@ describe("vacances (06/11/2026)", () => {
 
   it("sans tenue du jour, pas de carrousel", () => {
     expect(slidesDuSejour({ tenueDuJour: [], occasion: "quotidien", looks: [{ ids: [1], occasion: "quotidien" }] })).toEqual([]);
+  });
+});
+
+// 02/12/2026 (signalé : une tenue de télétravail titrée « Pour le travail », sans manteau ni chaussures) : le titre dit le télétravail.
+describe("surtitreDeSlide", () => {
+  const travail = { occasion: "travail_formel" as const, surtitre: "Pour le travail" };
+  it("le télétravail est nommé ; le bureau et les autres occasions gardent leur titre", () => {
+    expect(surtitreDeSlide(travail, "Télétravail")).toBe("Pour le télétravail");
+    expect(surtitreDeSlide(travail, "Présentiel")).toBe("Pour le travail");
+    expect(surtitreDeSlide(travail, null)).toBe("Pour le travail");
+    expect(surtitreDeSlide({ occasion: "quotidien", surtitre: "Pour ton quotidien" }, "Télétravail")).toBe("Pour ton quotidien");
   });
 });

@@ -18,6 +18,7 @@ export default function PourLExterieur({
   forme = "ligne",
   note = null,
   minimale = false,
+  nature = "manteau",
 }: {
   piece: Item;
   temperature: number;
@@ -34,12 +35,21 @@ export default function PourLExterieur({
   note?: string | null;
   /** La température est la minimale du jour (temperatureEstMinimale, 24/11/2026) : l'écran le dit, pour ne pas la confondre avec celle d'en haut. */
   minimale?: boolean;
+  /**
+   * « couche » (02/12/2026, coucheEnPlus) : à la maison, la strate s'appelle « Une couche en plus » et propose une couche de superposition
+   * (gilet, sweat zippé, surchemise) — pas « à ajouter selon la météo » : on ne sort pas.
+   */
+  nature?: "manteau" | "couche";
 }) {
   const t = Math.round(temperature);
   const pastille = minimale ? `min ${degres(t)}` : degres(t);
-  const phrase = minimale
-    ? `${piece.name}, à ajouter selon la météo (minimale ${quand === "aujourd'hui" ? "d'aujourd'hui" : "prévue"} : ${degres(t)}).`
-    : `${piece.name}, à ajouter selon la météo (${degres(t)} ${quand}).`;
+  const titre = nature === "couche" ? "Une couche en plus" : "Pour l'extérieur";
+  const phrase =
+    nature === "couche"
+      ? `${piece.name}, à superposer si tu as un peu froid.`
+      : minimale
+        ? `${piece.name}, à ajouter selon la météo (minimale ${quand === "aujourd'hui" ? "d'aujourd'hui" : "prévue"} : ${degres(t)}).`
+        : `${piece.name}, à ajouter selon la météo (${degres(t)} ${quand}).`;
   if (forme === "bandeau") {
     return (
       <button type="button" onClick={onClick} className="w-full flex items-center gap-[10px] text-left rounded-bloc px-[10px] py-[6px] cursor-pointer" style={{ background: "var(--color-warm-bg)" }}>
@@ -47,8 +57,8 @@ export default function PourLExterieur({
           <PhotoPiece piece={piece} ratio={1} rayon={8} />
         </span>
         <span className="flex-1 min-w-0 truncate text-[12.5px] text-ink">
-          <span className="font-semibold">Pour l&apos;extérieur</span>
-          <span className="text-muted-3"> · {pastille} · {piece.name}</span>
+          <span className="font-semibold">{titre}</span>
+          <span className="text-muted-3"> · {nature === "couche" ? "" : `${pastille} · `}{piece.name}</span>
         </span>
         <span aria-hidden="true" className="text-placeholder text-[15px] flex-shrink-0">›</span>
       </button>
@@ -62,10 +72,12 @@ export default function PourLExterieur({
         </span>
         <span className="flex-1 min-w-0 px-4 py-[12px] flex flex-col justify-center">
           <span className="flex items-center justify-between gap-2">
-            <span className="t-titre-carte text-ink">Pour l&apos;extérieur</span>
-            <span className="inline-flex items-center gap-[4px] flex-shrink-0 rounded-full px-[8px] py-[3px] text-[11px] text-ink" style={{ background: "var(--color-warm-bg)" }}>
-              {pastille}
-            </span>
+            <span className="t-titre-carte text-ink">{titre}</span>
+            {nature !== "couche" && (
+              <span className="inline-flex items-center gap-[4px] flex-shrink-0 rounded-full px-[8px] py-[3px] text-[11px] text-ink" style={{ background: "var(--color-warm-bg)" }}>
+                {pastille}
+              </span>
+            )}
           </span>
           <span className="block text-[12px] text-muted-3 leading-[1.4] mt-[4px]" style={{ textWrap: "pretty" }}>
             {phrase}
@@ -92,13 +104,16 @@ export default function PourLExterieur({
       </span>
       <span className="flex-1 min-w-0">
         <span className="flex items-center justify-between gap-2">
-          <span className={"text-ink " + (compact ? "t-titre-vignette" : "t-titre-carte")}>Pour l&apos;extérieur</span>
-          <span className="inline-flex items-center gap-[4px] flex-shrink-0 rounded-full px-[8px] py-[3px] text-[11px] text-ink" style={{ background: "var(--color-warm-bg)" }}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0Z" />
-            </svg>
-            {pastille}
-          </span>
+          <span className={"text-ink " + (compact ? "t-titre-vignette" : "t-titre-carte")}>{titre}</span>
+          {/* À la maison (« Une couche en plus »), pas de température : celle du dehors ne dit rien d'une pièce portée chez soi. */}
+          {nature !== "couche" && (
+            <span className="inline-flex items-center gap-[4px] flex-shrink-0 rounded-full px-[8px] py-[3px] text-[11px] text-ink" style={{ background: "var(--color-warm-bg)" }}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0Z" />
+              </svg>
+              {pastille}
+            </span>
+          )}
         </span>
         <span className={"block text-muted-3 leading-[1.4] mt-[2px] " + (compact ? "text-[11px]" : "text-[12px]")} style={{ textWrap: "pretty" }}>
           {phrase}

@@ -34,9 +34,9 @@ import type { CategoryKey, Item, OccasionKey } from "@/lib/types";
 import Button from "@/components/Button";
 import { CarrouselHero, CarteHero } from "@/components/CarrouselHero";
 import PourLExterieur, { ConseilManteauPlusLong } from "@/components/PourLExterieur";
-import { manteauxPourLaCouche, separerCoucheExterieure, temperatureReelle, temperatureEstMinimale } from "@/lib/coucheExterieure";
+import { couchesPourLaMaison, manteauxPourLaCouche, separerCoucheExterieure, temperatureReelle, temperatureEstMinimale } from "@/lib/coucheExterieure";
 import { momentDeLaCouche, phraseManteauTropLeger } from "@/lib/plafondManteau";
-import { composerSlides, cleTenue as cleSlide, slidesDuSejour, typeDeJour, type SlideCarrousel, type SlideId } from "@/lib/carrousel";
+import { composerSlides, cleTenue as cleSlide, slidesDuSejour, surtitreDeSlide, typeDeJour, type SlideCarrousel, type SlideId } from "@/lib/carrousel";
 import { annoncerTenueSauvegardee } from "@/components/ToastCapsela";
 import { masquerMenuActions } from "@/lib/menuActions";
 
@@ -220,12 +220,21 @@ export default function HomeScreen() {
     tempReelle != null && !estContexteMaison(occasion, state.workMode) && pieces.length
       ? manteauxPourLaCouche(pieces, defaultCapsule, -1, occasion, state.workMode, state.dateContext, meteoDuJour, tempReelle)
       : [];
+  // À la maison (02/12/2026, coucheEnPlus) : les couches proposables quand la tenue n'en a pas — le dressing, puis la capsule.
+  const couchesPour = (pieces: Item[], occasion: OccasionKey) =>
+    tempReelle != null && estContexteMaison(occasion, state.workMode) && pieces.length
+      ? [
+          ...couchesPourLaMaison(pieces, wardrobePool, occasion, state.workMode, state.dateContext, meteoDuJour, tempReelle),
+          ...couchesPourLaMaison(pieces, defaultCapsule, occasion, state.workMode, state.dateContext, meteoDuJour, tempReelle),
+        ]
+      : [];
   const tenueSeparee = separerCoucheExterieure(
     hasOutfit ? piecesResolues : [],
     tempReelle,
     manteauxPour(hasOutfit ? piecesResolues : [], occasionKey),
     manteauxCapsulePour(hasOutfit ? piecesResolues : [], occasionKey),
-    estContexteMaison(occasionKey, state.workMode)
+    estContexteMaison(occasionKey, state.workMode),
+    couchesPour(hasOutfit ? piecesResolues : [], occasionKey)
   );
   const outfitPieces = tenueSeparee.principal;
   const exterieur = tenueSeparee.exterieur;
@@ -242,7 +251,8 @@ export default function HomeScreen() {
           onClick={actions.goTenues}
           compact
           minimale={tempMinimale}
-          note={phraseManteauTropLeger(state.items, tempReelle, momentDeLaCouche({ decalage: jourConsulte.decalage, occasion: occasionKey }))}
+          nature={tenueSeparee.nature}
+          note={tenueSeparee.nature === "couche" ? null : phraseManteauTropLeger(state.items, tempReelle, momentDeLaCouche({ decalage: jourConsulte.decalage, occasion: occasionKey }))}
         />
       </div>
     ) : tenueSeparee.conseilManteauPlusLong ? (
@@ -439,7 +449,8 @@ export default function HomeScreen() {
           tempReelle,
           manteauxPour(piecesDe(slide.ids), slide.occasion),
           manteauxCapsulePour(piecesDe(slide.ids), slide.occasion),
-          estContexteMaison(slide.occasion, state.workMode)
+          estContexteMaison(slide.occasion, state.workMode),
+          couchesPour(piecesDe(slide.ids), slide.occasion)
         );
     const pieces = sepSlide.principal;
     const exterieurSlide = sepSlide.exterieur;
@@ -455,7 +466,8 @@ export default function HomeScreen() {
             onClick={() => (duJour ? actions.goTenues() : actions.consulterTenue(slide.ids, slide.occasion, null))}
             compact
             minimale={tempMinimale}
-            note={phraseManteauTropLeger(state.items, tempReelle, momentDeLaCouche({ decalage: jourConsulte.decalage, occasion: slide.occasion }))}
+            nature={sepSlide.nature}
+            note={sepSlide.nature === "couche" ? null : phraseManteauTropLeger(state.items, tempReelle, momentDeLaCouche({ decalage: jourConsulte.decalage, occasion: slide.occasion }))}
           />
         </div>
       ) : sepSlide.conseilManteauPlusLong ? (
@@ -468,7 +480,7 @@ export default function HomeScreen() {
     const sousTitre = slide.source === "plan" && texteHero ? texteHero.sousTitre : texteSlide.phrase;
     // Le libellé d'une tenue planifiée est contextuel (« Look du jour », « Look planifié »…) ; les autres disent leur occasion.
     // L'en-tête de la carte dit déjà le jour (17/11/2026) : le surtitre ne le redit pas (« Aujourd'hui · Quotidien » → « Quotidien »).
-    const surtitre = sansLeJour(slide.source === "plan" && texteHero ? texteHero.surtitre : slide.surtitre);
+    const surtitre = sansLeJour(slide.source === "plan" && texteHero ? texteHero.surtitre : surtitreDeSlide(slide, state.workMode));
     return (
       <CarteHero
         key={slide.id}
@@ -616,7 +628,7 @@ export default function HomeScreen() {
             enveloppe={(piste) => carteDuJour(piste)}
             fleches={{ hauteur: "46%" }}
             slides={slides.map(carteSlide)}
-            libelles={slides.map((sl) => sl.surtitre)}
+            libelles={slides.map((sl) => surtitreDeSlide(sl, state.workMode))}
             onAvantDerniere={actions.etendreCarrousel}
           />
         </div>

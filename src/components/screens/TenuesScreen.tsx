@@ -25,7 +25,7 @@ import { ecrireRetourDuCompte, envoyerRetoursAuCompte, lireRetoursDuCompte } fro
 import CarteAccordSaison from "@/components/CarteAccordSaison";
 import { useAuth } from "@/lib/auth";
 import { useCapsela } from "@/lib/store";
-import { autresManteaux, manteauxPourLaCouche, separerCoucheExterieure, temperatureEstMinimale, temperatureReelle } from "@/lib/coucheExterieure";
+import { autresManteaux, couchesPourLaMaison, manteauxPourLaCouche, separerCoucheExterieure, temperatureEstMinimale, temperatureReelle } from "@/lib/coucheExterieure";
 import PourLExterieur, { ConseilManteauPlusLong } from "@/components/PourLExterieur";
 import { RailPiecesTenue } from "@/components/HeroTenue";
 import { alternativesClassees, lienAffiliationValide, poolDeRemplacement } from "@/lib/remplacementPiece";
@@ -411,13 +411,27 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
     return choisi ? [choisi, ...c.filter((i) => i.id !== choisi.id)] : c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tempReelle, chezSoi, state.outfit, defaultCapsule, state.occasion, state.workMode, state.dateContext, meteoDuJour, manteauChoisi]);
+  // À LA MAISON, UNE COUCHE EN PLUS (02/12/2026, coucheEnPlus) : les couches proposables quand la tenue n'en a pas — le dressing, puis la
+  // capsule ; « Voir une autre proposition » fait passer la choisie devant, comme pour un manteau.
+  const candidatsCouche = useMemo(() => {
+    if (tempReelle == null || !chezSoi) return [];
+    const occ = state.occasion || "all";
+    const c = [
+      ...couchesPourLaMaison(outfitPieces, displayPool, occ, state.workMode, state.dateContext, meteoDuJour, tempReelle),
+      ...couchesPourLaMaison(outfitPieces, defaultCapsule, occ, state.workMode, state.dateContext, meteoDuJour, tempReelle),
+    ];
+    const choisi = c.find((i) => i.id === manteauChoisi);
+    return choisi ? [choisi, ...c.filter((i) => i.id !== choisi.id)] : c;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tempReelle, chezSoi, state.outfit, displayPool, defaultCapsule, state.occasion, state.workMode, state.dateContext, meteoDuJour, manteauChoisi]);
   const {
     principal: piecesDuLook,
     exterieur,
     suggere: exterieurSuggere,
     remplace: manteauRemplace,
     conseilManteauPlusLong,
-  } = separerCoucheExterieure(outfitPieces, tempReelle, candidatsManteau, candidatsCapsule, chezSoi);
+    nature: natureExterieur,
+  } = separerCoucheExterieure(outfitPieces, tempReelle, candidatsManteau, candidatsCapsule, chezSoi, candidatsCouche);
   const [exterieurOuvert, setExterieurOuvert] = useState(false);
   // « Je le porte aussi » : le manteau n'est compté comme porté que si on le choisit. Revient à non à chaque nouveau manteau.
   const [porterPour, setPorterPour] = useState<number | null>(null);
@@ -427,7 +441,12 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
   const saufIds = [...(exterieur && !exterieurSuggere && !porterExterieur ? [exterieur.id] : []), ...(manteauRemplace ? [manteauRemplace.id] : [])];
   const sauf = saufIds.length ? saufIds : undefined;
   // Une proposition qui remplace un manteau trop court n'a pas d'autre proposition : les autres candidats n'ont pas de longueur connue.
-  const autresExterieurs = exterieur && !manteauRemplace
+  const autresExterieurs = exterieur && natureExterieur === "couche"
+    ? (exterieurSuggere
+        ? candidatsCouche
+        : couchesPourLaMaison(piecesDuLook, [...displayPool, ...defaultCapsule], state.occasion || "all", state.workMode, state.dateContext, meteoDuJour, tempReelle)
+      ).filter((c) => c.id !== exterieur.id && !outfitPieces.some((p) => p.id === c.id))
+    : exterieur && !manteauRemplace
     ? autresManteaux(
         exterieurSuggere
           ? [...candidatsManteau, ...candidatsCapsule]
@@ -929,7 +948,7 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                 (12/11/2026, demandé : « la formulation doit rester la même pour toute l'application »). */}
             {exterieur && tempReelle != null && (
               <div className={forme === "ligne" ? "mb-[6px]" : ""}>
-                <PourLExterieur piece={exterieur} temperature={tempReelle} quand={decalage === 0 ? "aujourd'hui" : "prévus"} onClick={() => setExterieurOuvert(true)} forme={forme} minimale={tempMinimale} note={phraseManteauTropLeger(state.items, tempReelle, momentDeLaCouche({ decalage, occasion: state.occasion }))} />
+                <PourLExterieur piece={exterieur} temperature={tempReelle} quand={decalage === 0 ? "aujourd'hui" : "prévus"} onClick={() => setExterieurOuvert(true)} forme={forme} minimale={tempMinimale} nature={natureExterieur} note={natureExterieur === "couche" ? null : phraseManteauTropLeger(state.items, tempReelle, momentDeLaCouche({ decalage, occasion: state.occasion }))} />
               </div>
             )}
             {!exterieur && conseilManteauPlusLong && (
@@ -1558,7 +1577,7 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
 
       {/* LE MANTEAU À PART, EN DÉTAIL (04/11/2026) : la pièce, sa fiche, une autre proposition s'il y en a (candidatsDeRemplacement :
           toutes les règles du moteur), et le choix de le compter comme porté — jamais imposé. */}
-      <BottomSheet title={t("Pour l'extérieur")} open={exterieurOuvert && exterieur != null} onClose={() => setExterieurOuvert(false)}>
+      <BottomSheet title={natureExterieur === "couche" ? t("Une couche en plus") : t("Pour l'extérieur")} open={exterieurOuvert && exterieur != null} onClose={() => setExterieurOuvert(false)}>
         {exterieur && (
           <div className="flex flex-col">
             <div className="flex items-center gap-[14px]">
@@ -1568,10 +1587,14 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
               <div className="flex-1 min-w-0">
                 <div className="text-[14px] font-medium text-ink">{exterieur.name}</div>
                 <div className="text-[12px] text-muted mt-[2px]">{isCatalogId(exterieur.id) ? t("De ta capsule") : t("De ton dressing")}</div>
-                {tempReelle != null && (
-                  <div className="text-[12px] text-muted-3 mt-[6px] leading-[1.4]">
-                    {t("À ajouter par-dessus ta tenue : {temperature} {quand}.", { temperature: degres(tempReelle), quand: decalage === 0 ? t("aujourd'hui") : t("prévus") })}
-                  </div>
+                {natureExterieur === "couche" ? (
+                  <div className="text-[12px] text-muted-3 mt-[6px] leading-[1.4]">{t("À superposer à ta tenue si tu as un peu froid.")}</div>
+                ) : (
+                  tempReelle != null && (
+                    <div className="text-[12px] text-muted-3 mt-[6px] leading-[1.4]">
+                      {t("À ajouter par-dessus ta tenue : {temperature} {quand}.", { temperature: degres(tempReelle), quand: decalage === 0 ? t("aujourd'hui") : t("prévus") })}
+                    </div>
+                  )
                 )}
               </div>
             </div>

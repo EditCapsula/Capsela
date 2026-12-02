@@ -1,5 +1,5 @@
 import { aTraduire } from "./langue";
-import type { OccasionKey } from "./types";
+import type { OccasionKey, WorkMode } from "./types";
 
 /*
  * LE CARROUSEL DE L'ACCUEIL (14/10/2026) — une proposition par occasion à la place d'une tenue unique, dans l'ordre du
@@ -26,6 +26,17 @@ export const SLIDES: readonly { id: SlideId; occasion: OccasionKey; surtitre: st
   { id: "cocooning", occasion: "cocooning", surtitre: aTraduire("Pour ton cocooning") },
   { id: "ceremonie", occasion: "evenement_perso", surtitre: aTraduire("Pour une cérémonie") },
 ];
+
+/**
+ * LE TITRE D'UNE SLIDE (02/12/2026, signalé : une tenue « Pour le travail » sans manteau ni chaussures, à 8° — c'était une journée en
+ * télétravail, où le moteur ne pose ni manteau ni veste et ne prend que des chaussures d'intérieur ; arbitré : « il faut mentionner
+ * télétravail dans le titre de la tenue »). La slide du travail dit « Pour le télétravail » quand le mode de travail du jour l'est.
+ */
+export function surtitreDeSlide(slide: { occasion: OccasionKey; surtitre: string }, workMode: WorkMode | null | undefined): string {
+  if (slide.occasion === "travail_formel" && workMode === "Télétravail") return SURTITRE_TELETRAVAIL;
+  return slide.surtitre;
+}
+export const SURTITRE_TELETRAVAIL = aTraduire("Pour le télétravail");
 
 export type TypeDeJour = "travail" | "repos" | "conges";
 

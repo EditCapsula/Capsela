@@ -23,7 +23,7 @@ if (typeof document !== "undefined" && Capacitor.getPlatform() === "ios") {
 import { arreterPublicite, demarrerPublicite } from "@/lib/publicite";
 import { ecouterToucherNotification, synchroniserNotifications } from "@/lib/notifications";
 import { notificationsDesValises, notifMiseAJour, notifProfilACompleter } from "@/lib/centreNotifications";
-import { demarrerNotifications, noterNotifications } from "@/lib/notificationsStore";
+import { actualiserNotificationsDuProfil, demarrerNotifications, noterNotifications } from "@/lib/notificationsStore";
 import { prochaineActionProfil } from "@/lib/profile";
 import { jourLocal } from "@/lib/outfitFeedback";
 import { AuthProvider, useAuth } from "@/lib/auth";
@@ -105,7 +105,7 @@ const NO_TABBAR_SCREENS = new Set(["welcome", "onboarding", "auth", "login", "pr
 const FLOW_SCREENS = new Set(["planifier", "premium", "valise", "add", "importerTenue"]);
 
 function Screens() {
-  const { state, actions, etatPremium } = useCapsela();
+  const { state, actions, etatPremium, defaultCapsule } = useCapsela();
   const auth = useAuth();
   // Les températures s'affichent dans l'unité du profil (unites.ts) : posée ici, avant le rendu des écrans.
   definirSystemeUnites(auth.profile.prefs.unitSystem);
@@ -136,11 +136,20 @@ function Screens() {
   const actionProfil = profilCompletPub ? prochaineActionProfil(auth.profile) : null;
   const cleActionProfil = actionProfil?.cle ?? null;
   const messageActionProfil = actionProfil?.message ?? "";
+  // Le nombre réel de pièces de la capsule, dit par la notification du profil quand l'information l'oriente (02/12/2026). Noté une fois :
+  // la clé de l'événement ne change pas si la capsule bouge ensuite.
+  // Attendue avant de noter : la notification n'est écrite qu'une fois (sa clé ne change pas), elle doit porter le bon nombre.
+  const nbPiecesCapsule = defaultCapsule.length;
+  const capsuleConnue = nbPiecesCapsule > 0;
   useEffect(() => {
     if (!connecte || !profilCompletPub) return;
     noterNotifications(notificationsDesValises(valisesNotif, jourLocal()));
-    if (cleActionProfil) noterNotifications(notifProfilACompleter(cleActionProfil, messageActionProfil));
-  }, [connecte, profilCompletPub, valisesNotif, cleActionProfil, messageActionProfil]);
+    // Une seule notification du profil (02/12/2026) : celle de la prochaine information ; les autres sont retirées.
+    actualiserNotificationsDuProfil(cleActionProfil);
+    if (cleActionProfil && capsuleConnue) noterNotifications(notifProfilACompleter(cleActionProfil, messageActionProfil, nbPiecesCapsule));
+    // nbPiecesCapsule hors dépendances : la capsule peut bouger ensuite (météo, saison), la notification déjà notée ne change pas.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connecte, profilCompletPub, valisesNotif, cleActionProfil, messageActionProfil, capsuleConnue]);
 
   // LA MISE À JOUR DE L'APP (17/11/2026, miseAJour.ts) : dans l'app seulement, une fois connecté ; une version plus récente dans le
   // store devient une notification (une par version) qui ouvre la fiche du store. Sans donnée (avant la migration 0065) : rien.

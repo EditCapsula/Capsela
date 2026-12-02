@@ -7,6 +7,7 @@ import { detectSacType } from "./attributes";
 import { BONUS_SILHOUETTE_RONDE_EN_PRODUCTION, bonusSilhouetteRonde, type Corpulence } from "./silhouetteRonde";
 import { BONUS_COUPES_PREFEREES_EN_PRODUCTION, bonusCoupesPreferees } from "./coupesPieces";
 import type { CoupePreferee } from "./preferencesSilhouette";
+import { brasNus } from "./manches";
 import { basCourt, couvreLesJambes, cuissardesPossibles, estCuissarde, vestePlusLongueQueLeManteau } from "./forme";
 import { manteauTropLeger, manteauxParChaleur } from "./plafondManteau";
 import { isCatalogId } from "./catalog";
@@ -434,6 +435,8 @@ export interface LeviersMesure {
    * ne reste que là où le pool n'a aucune veste de saison à offrir.
    */
   vesteFraicheFacultative?: boolean;
+  /** Reproduit le comportement d'AVANT le 02/12/2026 : une robe qui laisse les bras nus ne recevait une veste par temps frais qu'au hasard. */
+  robeBrasNusSansVeste?: boolean;
   /**
    * Reproduit le comportement d'AVANT le 01/10/2026 : en automne, les
    * sandales à talons n'étaient jamais de saison, même pour une cérémonie ou
@@ -779,6 +782,10 @@ export function declaredOccasionOk(it: Item, occ: OccasionKey): boolean {
   // Des baskets pour un trajet (14/10/2026, demandé : « pour le voyage on privilégie des baskets ») : éligibles en Voyage quelles que
   // soient les occasions déclarées — l'app leur pré-suggérait « Quotidien » et « Sport » seulement, et les écartait de tous les trajets.
   if (occ === "voyage" && it.cat === "chaussures" && (it.shoeType === "Baskets" || formalityOf(it) === 0)) return true;
+  // Des chaussons pour le télétravail (02/12/2026, signalé : « pourquoi j'ai bien les chaussons dans cocooning et pas dans télétravail ? ») :
+  // des chaussures d'intérieur qui ne déclarent que « Cocooning » étaient écartées de l'occasion Travail, donc du télétravail, seul cas où
+  // elles y vont. Éligibles pour le travail quelles que soient les occasions déclarées : au bureau, R-B13 les écarte de toute façon.
+  if (occ === "travail_formel" && it.cat === "chaussures" && it.shoeType === "Chaussures d'intérieur") return true;
   return !it.occasion || !it.occasion.length || it.occasion.includes(occ);
 }
 
@@ -1702,11 +1709,15 @@ export function generateOutfit(
     occasion !== "cocooning" &&
     occasion !== "sport" &&
     weather.temp <= SEUIL_SOIREE_FRAICHE &&
-    primaryTop?.cat === "haut" &&
-    // Longueur des manches (01/10/2026) : un haut à manches longues ne
-    // l'exige pas — la veste y reste un tirage à part. Inconnue (aucune
-    // donnée), le comportement est celui d'avant : la veste est forcée.
-    (leviers?.manchesIgnorees || primaryTop.manches !== "longues");
+    ((primaryTop?.cat === "haut" &&
+      // Longueur des manches (01/10/2026) : un haut à manches longues ne
+      // l'exige pas — la veste y reste un tirage à part. Inconnue (aucune
+      // donnée), le comportement est celui d'avant : la veste est forcée.
+      (leviers?.manchesIgnorees || primaryTop.manches !== "longues")) ||
+      // UNE ROBE QUI LAISSE LES BRAS NUS (02/12/2026, demandé à propos de la robe noire à bretelles : « au printemps on met une veste
+      // dessus ») : sans manches ou à manches courtes, elle part elle aussi avec sa veste par temps frais. Limité à ces robes : une robe à
+      // manches longues, ou dont les manches sont inconnues, garde la règle d'avant (aucune veste imposée — 30/09/2026).
+      (!leviers?.robeBrasNusSansVeste && primaryTop?.cat === "robe" && brasNus(primaryTop)));
   let hasVeste = !!compensatingVeste;
   if (!hasVeste && (forceEntretienVeste || vesteFraicheRequise || Math.random() < vesteProbability(occasion, workMode))) {
     const v = pick(["veste"], forceEntretienVeste);

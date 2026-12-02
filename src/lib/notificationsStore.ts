@@ -6,10 +6,11 @@ import {
   aEnvoyer,
   fusionnerNotifications,
   nombreNonLues,
+  notificationsDuProfilAPurger,
   type NotificationCapsela,
   type NouvelleNotification,
 } from "./centreNotifications";
-import { PAGE_NOTIFICATIONS, ecrireNotificationsAuCompte, lireNotificationsDuCompte, marquerLuesAuCompte } from "./notificationsCompte";
+import { PAGE_NOTIFICATIONS, ecrireNotificationsAuCompte, lireNotificationsDuCompte, marquerLuesAuCompte, supprimerAuCompte } from "./notificationsCompte";
 
 /**
  * L'ÉTAT DU CENTRE DE NOTIFICATIONS (12/11/2026). Un petit magasin externe (useSyncExternalStore, comme menuActions.ts) plutôt qu'un
@@ -83,6 +84,27 @@ export async function demarrerNotifications(userId: string | null): Promise<void
   garderLocales(liste);
   if (nouvelles.length) await ecrireNotificationsAuCompte(userId, nouvelles);
   if (lues.length) await marquerLuesAuCompte(userId, lues);
+  // Le compte peut rapporter des notifications du profil déjà dépassées : la règle « une seule à la fois » leur est appliquée aussi.
+  if (profilActuel !== undefined) actualiserNotificationsDuProfil(profilActuel);
+}
+
+/** La dernière clé du profil connue (prochaineActionProfil) ; undefined tant que l'app ne l'a pas dite. */
+let profilActuel: string | null | undefined = undefined;
+
+/**
+ * UNE SEULE NOTIFICATION DU PROFIL (02/12/2026, arbitré : « une seule à la fois », et elle disparaît quand l'information est renseignée).
+ * Appelé par App.tsx avec la prochaine information à renseigner (null : profil complet) : les autres notifications du profil sont
+ * retirées de l'appareil et du compte.
+ */
+export function actualiserNotificationsDuProfil(cleActuelle: string | null): void {
+  profilActuel = cleActuelle;
+  const cles = notificationsDuProfilAPurger(etat.liste, cleActuelle);
+  if (!cles.length) return;
+  const retirees = new Set(cles);
+  const suivante = etat.liste.filter((n) => !retirees.has(n.cle));
+  publier({ liste: suivante });
+  garderLocales(suivante);
+  if (utilisateur && etat.compte !== "indisponible") void supprimerAuCompte(utilisateur, cles);
 }
 
 /**
