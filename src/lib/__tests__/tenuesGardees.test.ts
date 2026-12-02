@@ -26,3 +26,14 @@ describe("tenues du jour gardées (16/11/2026)", () => {
     expect(tenueRestituable({ ...t, ids: [] }, () => true)).toBe(false);
   });
 });
+
+// 02/12/2026 (signalé à Kuala Lumpur : un manteau de laine par 26°, tiré avec la météo de la ville d'avant) : la ville fait partie du
+// contexte d'une tenue gardée ; sans ville, la clé d'avant.
+describe("cleContexte avec la ville", () => {
+  it("deux villes, deux tenues gardées ; sans ville, la clé d'avant", () => {
+    const base = { occasion: "date", workMode: "Présentiel", dateContext: "Verre" };
+    expect(cleContexte({ ...base, ville: "Paris" })).not.toBe(cleContexte({ ...base, ville: "Kuala Lumpur" }));
+    expect(cleContexte(base)).toBe("date|Présentiel|Verre");
+    expect(cleContexte({ ...base, ville: "" })).toBe("date|Présentiel|Verre");
+  });
+});
