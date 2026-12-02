@@ -39,13 +39,42 @@ if (!PISTES.has(piste)) arreter(`Piste inconnue : « ${piste} ».`);
 if (!STATUTS.has(statut)) arreter(`Statut inconnu : « ${statut} ».`);
 if (!env.AAB || !existsSync(env.AAB)) arreter(`Fichier .aab introuvable : ${env.AAB}`);
 
-let compte;
-try {
-  compte = JSON.parse(env.CLE_PLAY);
-} catch {
-  arreter("La clé du compte de service n'est pas un JSON valide : colle le contenu entier du fichier .json téléchargé chez Google.");
+/**
+ * LA CLÉ COLLÉE DANS LE SECRET (02/12/2026, signalé : « n'est pas un JSON valide » au premier essai). Les accidents de copier-coller les
+ * plus courants sont réparés : espaces et marque d'ordre d'octets autour, guillemets qui entourent tout, guillemets typographiques
+ * (“ ” ‘ ’) d'une app de notes, fichier encodé en base64. Sinon, le message dit ce qui ne va pas — longueur, premier et dernier
+ * caractère attendus, présence des champs — sans jamais afficher la clé.
+ */
+function lireCle(brut) {
+  let t = brut.replace(/^\uFEFF/, "").trim();
+  if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"') && !t.startsWith('"{'))) t = t.slice(1, -1).trim();
+  if (!t.startsWith("{") && /^[A-Za-z0-9+/=\s]+$/.test(t)) {
+    try {
+      const decode = Buffer.from(t, "base64").toString("utf8").trim();
+      if (decode.startsWith("{")) t = decode;
+    } catch {
+      // pas du base64 : on garde le texte tel quel
+    }
+  }
+  t = t.replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"').replace(/[\u2018\u2019]/g, "'");
+  try {
+    return JSON.parse(t);
+  } catch {
+    const constats = [
+      `${t.length} caractères (une clé fait environ 2 300 caractères)`,
+      t.startsWith("{") ? "commence bien par {" : "ne commence pas par {",
+      t.endsWith("}") ? "finit bien par }" : "ne finit pas par }",
+      t.includes("private_key") ? "contient private_key" : "ne contient pas private_key",
+      t.includes("client_email") ? "contient client_email" : "ne contient pas client_email",
+    ];
+    arreter(
+      `La clé du compte de service n'est pas un JSON valide : ${constats.join(", ")}. Colle le contenu ENTIER du fichier .json téléchargé chez Google, ouvert dans un éditeur de texte brut (docs/publication-android.md).`
+    );
+  }
 }
-if (!compte.client_email || !compte.private_key) arreter("La clé du compte de service n'a pas de client_email ou de private_key.");
+
+const compte = lireCle(env.CLE_PLAY);
+if (!compte.client_email || !compte.private_key) arreter("La clé du compte de service n'a pas de client_email ou de private_key : ce n'est pas le fichier de clé d'un compte de service.");
 
 const b64url = (b) => Buffer.from(b).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 
