@@ -779,6 +779,10 @@ export function declaredOccasionOk(it: Item, occ: OccasionKey): boolean {
   // Des baskets pour un trajet (14/10/2026, demandé : « pour le voyage on privilégie des baskets ») : éligibles en Voyage quelles que
   // soient les occasions déclarées — l'app leur pré-suggérait « Quotidien » et « Sport » seulement, et les écartait de tous les trajets.
   if (occ === "voyage" && it.cat === "chaussures" && (it.shoeType === "Baskets" || formalityOf(it) === 0)) return true;
+  // Des chaussons pour le télétravail (02/12/2026, signalé : « pourquoi j'ai bien les chaussons dans cocooning et pas dans télétravail ? ») :
+  // des chaussures d'intérieur qui ne déclarent que « Cocooning » étaient écartées de l'occasion Travail, donc du télétravail, seul cas où
+  // elles y vont. Éligibles pour le travail quelles que soient les occasions déclarées : au bureau, R-B13 les écarte de toute façon.
+  if (occ === "travail_formel" && it.cat === "chaussures" && it.shoeType === "Chaussures d'intérieur") return true;
   return !it.occasion || !it.occasion.length || it.occasion.includes(occ);
 }
 
