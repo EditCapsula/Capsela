@@ -6,6 +6,13 @@ name: Android — construire l'app pour Google Play
 #
 # Secrets : ANDROID_KEYSTORE_BASE64 et ANDROID_KEYSTORE_PASSWORD (créés avec « Android — créer la clé d'envoi ») ;
 # NEXT_PUBLIC_SUPABASE_ANON_KEY (la même clé publique que sur Vercel), sinon SUPABASE_PUBLISHABLE_KEY.
+#
+# ENVOI DIRECT DANS LA PLAY CONSOLE (02/12/2026, demandé : être autonome sur les mises à jour, sans télécharger ni déposer le .aab à
+# la main). Avec le secret GOOGLE_PLAY_SERVICE_ACCOUNT_JSON (la clé JSON d'un compte de service invité dans la Play Console, droit
+# « Publier des versions de test » ; docs/publication-android.md), le .aab est envoyé sur la piste choisie au lancement. « Brouillon » :
+# la release attend dans la Play Console, où « Examiner la release » la publie ; « Publier » : elle part directement en examen chez
+# Google. La production n'est pas proposée ici : elle reste une décision prise dans la Play Console. Sans le secret, ou avec la piste
+# « Aucune », rien n'est envoyé : le .aab reste à télécharger comme avant.
 
 on:
   workflow_dispatch:
@@ -14,6 +21,26 @@ on:
         description: "Nom de version affiché (ex. 1.0)"
         required: true
         default: "1.0"
+      piste:
+        description: "Envoyer dans la Play Console, sur la piste"
+        type: choice
+        default: "Test ouvert"
+        options:
+          - "Test ouvert"
+          - "Test fermé"
+          - "Test interne"
+          - "Aucune (fichier à télécharger)"
+      statut:
+        description: "Dans la Play Console, la release est"
+        type: choice
+        default: "Brouillon (à publier dans la Play Console)"
+        options:
+          - "Brouillon (à publier dans la Play Console)"
+          - "Publiée (part en examen chez Google)"
+      nouveautes:
+        description: "Nouveautés de la version, en français (facultatif, 500 caractères au plus)"
+        required: false
+        default: ""
   # Sur une pull request qui touche au projet Android : la même construction, NON SIGNÉE, pour vérifier que l'app compile
   # (personne n'a Android Studio : c'est la seule compilation native du projet).
   pull_request:
@@ -119,3 +146,53 @@ jobs:
             android/app/build/outputs/bundle/release/app-release.aab
             android/app/build/outputs/mapping/release/mapping.txt
           retention-days: 30
+
+      # L'ENVOI DANS LA PLAY CONSOLE (02/12/2026, en tête de fichier). La piste et le statut viennent des choix du lancement ; les
+      # nouveautés, du champ libre. Sans le secret, l'étape le dit et s'arrête sans échec : le .aab reste
+      # téléchargeable dans les artefacts (étape ci-dessus).
+      - name: Préparer l'envoi dans la Play Console
+        id: envoi
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CLE_PLAY: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          PISTE: ${{ inputs.piste }}
+          STATUT: ${{ inputs.statut }}
+        run: |
+          case "$PISTE" in
+            "Test ouvert") piste=beta ;;
+            "Test fermé") piste=alpha ;;
+            "Test interne") piste=internal ;;
+            *) piste="" ;;
+          esac
+          if [ -z "$piste" ]; then
+            echo "Piste « Aucune » : rien n'est envoyé, le .aab est à télécharger dans les artefacts."
+            echo "envoyer=non" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$CLE_PLAY" ]; then
+            echo "::warning::Secret GOOGLE_PLAY_SERVICE_ACCOUNT_JSON absent : le .aab n'est pas envoyé dans la Play Console (docs/publication-android.md). Il reste à télécharger dans les artefacts."
+            echo "envoyer=non" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          case "$STATUT" in
+            Publi*) statut=completed ;;
+            *) statut=draft ;;
+          esac
+          echo "piste=$piste" >> "$GITHUB_OUTPUT"
+          echo "statut=$statut" >> "$GITHUB_OUTPUT"
+          echo "envoyer=oui" >> "$GITHUB_OUTPUT"
+
+      # Un script à nous (scripts/publier-play.mjs), sans dépendance, plutôt qu'une action tierce : la clé qui permet de publier l'app ne
+      # passe par aucun code extérieur. Après l'archivage du .aab, ci-dessus : un envoi raté laisse le fichier téléchargeable.
+      - name: Envoyer le .aab dans la Play Console
+        if: github.event_name == 'workflow_dispatch' && steps.envoi.outputs.envoyer == 'oui'
+        env:
+          CLE_PLAY: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          PAQUET: app.capsela
+          AAB: android/app/build/outputs/bundle/release/app-release.aab
+          MAPPING: android/app/build/outputs/mapping/release/mapping.txt
+          PISTE: ${{ steps.envoi.outputs.piste }}
+          STATUT: ${{ steps.envoi.outputs.statut }}
+          NOM_RELEASE: ${{ inputs.version }} (${{ github.run_number }})
+          NOUVEAUTES: ${{ inputs.nouveautes }}
+        run: node scripts/publier-play.mjs
