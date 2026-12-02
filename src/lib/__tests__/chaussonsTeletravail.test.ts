@@ -7,14 +7,15 @@ import { at, item } from "./fixtures";
  * que « Cocooning » restent éligibles pour le travail — donc en télétravail —, jamais au bureau (R-B13).
  */
 const T = "Automne, Hiver";
-const chaussons = { ...item({ id: 1, category: "chaussures", name: "Chaussons en laine", sous_type: "Chaussures d'intérieur", couleur_dominante: "Beige", saison_capsule: T }), occasion: ["cocooning"] };
+const chaussons = item({ id: 1, category: "chaussures", name: "Chaussons en laine", sous_type: "Chaussures d'intérieur", couleur_dominante: "Beige", saison_capsule: T, occasions: "cocooning" });
 const haut = item({ id: 2, category: "hauts", name: "T-shirt blanc", sous_type: "T-shirt", couleur_dominante: "Blanc", saison_capsule: T, niveau_formalite: "decontracte" });
 const bas = item({ id: 3, category: "pantalon", name: "Pantalon large noir", sous_type: "Pantalon", couleur_dominante: "Noir", saison_capsule: T, niveau_formalite: "decontracte" });
 const mocassins = item({ id: 4, category: "chaussures", name: "Mocassins noirs", sous_type: "Mocassins", couleur_dominante: "Noir", saison_capsule: T });
 
 describe("des chaussons en télétravail", () => {
-  it("les chaussures d'intérieur passent le filtre des occasions déclarées pour le travail", () => {
+  it("des chaussons qui ne déclarent que Cocooning passent le filtre des occasions déclarées pour le travail", () => {
     expect(chaussons.shoeType).toBe("Chaussures d'intérieur");
+    expect(chaussons.occasion).toEqual(["cocooning"]);
     expect(declaredOccasionOk(chaussons, "travail_formel")).toBe(true);
     expect(declaredOccasionOk(chaussons, "soiree")).toBe(false);
   });
