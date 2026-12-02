@@ -521,6 +521,7 @@ export const EN: Record<string, string> = {
   "Bijou": "Jewellery",
   "Accessoire": "Accessory",
   "Pour le travail": "For work",
+  "Pour le télétravail": "For working from home",
   "Pour ton quotidien": "For your everyday",
   "Pour ton sport": "For your workout",
   "Pour ta soirée": "For your evening",

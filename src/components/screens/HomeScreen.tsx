@@ -36,7 +36,7 @@ import { CarrouselHero, CarteHero } from "@/components/CarrouselHero";
 import PourLExterieur, { ConseilManteauPlusLong } from "@/components/PourLExterieur";
 import { manteauxPourLaCouche, separerCoucheExterieure, temperatureReelle, temperatureEstMinimale } from "@/lib/coucheExterieure";
 import { momentDeLaCouche, phraseManteauTropLeger } from "@/lib/plafondManteau";
-import { composerSlides, cleTenue as cleSlide, slidesDuSejour, typeDeJour, type SlideCarrousel, type SlideId } from "@/lib/carrousel";
+import { composerSlides, cleTenue as cleSlide, slidesDuSejour, surtitreDeSlide, typeDeJour, type SlideCarrousel, type SlideId } from "@/lib/carrousel";
 import { annoncerTenueSauvegardee } from "@/components/ToastCapsela";
 import { masquerMenuActions } from "@/lib/menuActions";
 
@@ -468,7 +468,7 @@ export default function HomeScreen() {
     const sousTitre = slide.source === "plan" && texteHero ? texteHero.sousTitre : texteSlide.phrase;
     // Le libellé d'une tenue planifiée est contextuel (« Look du jour », « Look planifié »…) ; les autres disent leur occasion.
     // L'en-tête de la carte dit déjà le jour (17/11/2026) : le surtitre ne le redit pas (« Aujourd'hui · Quotidien » → « Quotidien »).
-    const surtitre = sansLeJour(slide.source === "plan" && texteHero ? texteHero.surtitre : slide.surtitre);
+    const surtitre = sansLeJour(slide.source === "plan" && texteHero ? texteHero.surtitre : surtitreDeSlide(slide, state.workMode));
     return (
       <CarteHero
         key={slide.id}
@@ -616,7 +616,7 @@ export default function HomeScreen() {
             enveloppe={(piste) => carteDuJour(piste)}
             fleches={{ hauteur: "46%" }}
             slides={slides.map(carteSlide)}
-            libelles={slides.map((sl) => sl.surtitre)}
+            libelles={slides.map((sl) => surtitreDeSlide(sl, state.workMode))}
             onAvantDerniere={actions.etendreCarrousel}
           />
         </div>
