@@ -158,14 +158,6 @@ function VignetteChoix({
     </div>
   );
 }
-function BagIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 8h12l-1 12H7L6 8z" />
-      <path d="M9 8V6a3 3 0 016 0v2" />
-    </svg>
-  );
-}
 
 /**
  * Card style "Explorer d'autres styles" (recette 24/08/2026, direction adaptée
@@ -1315,7 +1307,6 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                                 rel={REL_PARTENAIRE}
                                 className="inline-flex items-center justify-center gap-[6px] border border-border text-terracotta rounded-full py-[10px] text-[12px] cursor-pointer"
                               >
-                                <BagIcon />
                                 <span className="underline underline-offset-2">{t("Acheter cette pièce")}</span>
                               </a>
                             )}
