@@ -299,7 +299,7 @@ export const EN: Record<string, string> = {
 
   // --- Accueil, carrousel et Ma tenue du jour (12/11/2026) ---
   "Acheter cette pièce": "Buy this piece",
-  "Lien partenaire : Capsela peut percevoir une commission, sans surcoût pour toi.": "Partner link: Capsela may earn a commission, at no extra cost to you.",
+  "Lien partenaire": "Partner link",
   "Ajoute au moins 2 pièces à cette tenue pour l'enregistrer.": "Add at least 2 pieces to this outfit to save it.",
   "Ajoute et gère tes pièces": "Add and manage your pieces",
   "Ajoute quelques pièces à ton dressing, et on compose ta tenue du jour.": "Add a few pieces to your wardrobe, and we'll put together your outfit of the day.",
