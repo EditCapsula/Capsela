@@ -99,7 +99,7 @@ export function useRemplacementPiece(): {
         onFermer={fermer}
         onVoir={(p) => {
           fermer();
-          actions.openItem(p.id, estSuggestion(p));
+          actions.openItem(p.id, estSuggestion(p), true);
         }}
         onRemplacer={ouvrirRemplacement}
       />

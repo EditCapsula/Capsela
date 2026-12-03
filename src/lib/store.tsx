@@ -464,7 +464,8 @@ export interface Actions {
   onbPasser: () => void;
   /** Ouvre un écran précis de l'introduction (points de progression cliquables, 04/11/2026). */
   onbAller: (etape: number) => void;
-  openItem: (id: number, suggested?: boolean) => void;
+  /** `depuisFeuille` : ouverte depuis une feuille, la fiche est toujours la page entière (jamais une feuille sur une feuille). */
+  openItem: (id: number, suggested?: boolean, depuisFeuille?: boolean) => void;
   /**
    * Ouvre le module "Comment porter cette pièce ?" — pour une pièce de la
    * capsule (suggested = true, valeur par défaut, comportement historique)
@@ -2526,9 +2527,12 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     // complète, en PAGE depuis le 13/11/2026 (mission « Harmonisation du système de fiches », arbitré : « une vraie page ») — avant, une
     // feuille presque plein écran (FicheEnFeuille, 15/10/2026). Son retour ramène à l'écran d'origine, à sa position (memoireEcrans).
     // Depuis la fiche d'une pièce (enchaînement), l'écran de retour reste celui d'origine.
-    openItem: (id, suggested = false) =>
+    // DEPUIS UNE FEUILLE, UNE PAGE (03/12/2026, signalé : « On s'était dit qu'un clic depuis une feuille ouvrait une page entière ») : « Voir
+    // la pièce » dans la feuille d'une pièce (VuePiece) ouvrait, pour une suggestion, la fiche de suggestion — une seconde feuille, contre
+    // l'arbitrage du 13/11/2026 (une feuille courte, puis une vraie page). Elle ouvre désormais la page de la pièce, en mode suggestion.
+    openItem: (id, suggested = false, depuisFeuille = false) =>
       setState((s) =>
-        suggested && s.screen !== "piece"
+        suggested && !depuisFeuille && s.screen !== "piece"
           ? { ...s, ficheSuggestion: { id, ecran: s.screen } }
           : { ...s, activeId: id, activeSuggested: suggested, pieceReturn: s.screen === "piece" ? s.pieceReturn : s.screen, screen: "piece" }
       ),
