@@ -8,7 +8,7 @@ import { useAuth } from "./auth";
 import { isSupabaseConfigured } from "./supabase";
 import { CATALOG, type CatalogItem } from "./catalog";
 import type { Humeur } from "./humeur";
-import { computeDefaultCapsule, currentSeasonKey, saisonCalendairePour, saisonCapsuleDuJour, CHALEUR_HORS_SAISON, weatherForDay } from "./capsule";
+import { computeDefaultCapsule, currentSeasonKey, saisonCalendairePour, saisonCapsuleDuJour, CHALEUR_HORS_SAISON, temperatureDeSaison, weatherForDay } from "./capsule";
 import { borneJour, dateDuJour, occasionParDefaut } from "./jourConsulte";
 import { estPlanValise, loinDeLaValise, looksValiseDuJour, lookSuivantConforme, piecesDeLaValisePourLeJour, selonLaMeteo, valisePeutHabiller, valiseDuJour, PREFIXE_PLAN_VALISE, type ValiseDuJourConsulte } from "./valiseDuJour";
 import { previsionPour, type MeteoMoment, type MomentJournee, type Prevision } from "./prevision";
@@ -1163,13 +1163,17 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     // 4 s au plus : la tenue attend cette réponse quand aucune position
     // n'est disponible (cf. geoLoading) — un service lent ne doit pas la
     // bloquer. Passé ce délai, repli annoncé comme tel à l'écran.
-    Promise.race([
-      fetchWeatherByCity(profile.city),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
-    ]).then((w) => {
+    // LA RÉPONSE TARDIVE N'EST PLUS PERDUE (03/12/2026, signalé : « pourquoi lorsque je me connecte j'ai 24 degrés à Paris », max 10° et
+    // min 6° affichés dessous). À la connexion, la fonction météo répondait après les 4 s : la réponse était jetée et la journée restait
+    // sur les valeurs par défaut. Elle remplace désormais le repli dès qu'elle arrive ; la tenue est alors recomposée (villeTenue).
+    const demande = fetchWeatherByCity(profile.city);
+    Promise.race([demande, new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000))]).then((w) => {
       if (cancelled) return;
       setMeteoVille(w);
       setVilleStatus("done");
+    });
+    void demande.then((w) => {
+      if (!cancelled && w) setMeteoVille(w);
     });
     return () => {
       cancelled = true;
@@ -1189,6 +1193,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     geoActive: profile.prefs.geoConsent && profile.prefs.weatherFromGeo,
     villeProfil: profile.city,
     defauts: CITIES,
+    tempDeSaison: temperatureDeSaison(currentSeasonKey()),
   });
   // La capsule par défaut (defaultCapsule ci-dessous) est composée pour la
   // saison CALENDAIRE courante (currentSeasonKey(), ex. "Été" en août),
@@ -1221,6 +1226,12 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
    */
   const dateConsultee = useMemo(() => dateDuJour(state.jourDecalage), [state.jourDecalage]);
   const villeMeteo = geoCity.city;
+  /*
+   * LA VILLE DE LA TENUE (03/12/2026) : une tenue composée sur la météo PAR DÉFAUT (fonction météo sans réponse) est rangée à part de
+   * celle de la même ville composée sur la vraie météo. Quand la vraie arrive, la clé change : la tenue est recomposée (même mécanisme
+   * qu'un changement de ville, 02/12/2026), et la tenue du repli n'est jamais restaurée à sa place.
+   */
+  const villeTenue = sourceMeteo === "defaut" ? `${villeMeteo}~defaut` : villeMeteo;
   const [previsionJour, setPrevisionJour] = useState<{ ville: string; prevision: Prevision | null } | null>(null);
   useEffect(() => {
     if (geoLoading) return;
@@ -1760,7 +1771,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   const restaurerOuRegen = (s: AppState, ...args: Parameters<typeof regen> extends [AppState, ...infer R] ? R : never): AppState => {
     if (s.jourDecalage === 0 && !s.exploredStyleId) {
       const g = lireGardees(userId, jourLocal());
-      const t = g.tenues[cleContexte({ occasion: s.occasion || "all", workMode: s.workMode, dateContext: s.dateContext, ville: villeMeteo })];
+      const t = g.tenues[cleContexte({ occasion: s.occasion || "all", workMode: s.workMode, dateContext: s.dateContext, ville: villeTenue })];
       const resolution = [...s.items, ...vestiaireRef.current];
       if (tenueRestituable(t, (id) => resolution.some((p) => p.id === id))) {
         return {
@@ -1839,8 +1850,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     profile.gender ?? "",
     state.workMode,
     // LA VILLE (02/12/2026, signalé à Kuala Lumpur : un manteau de laine par 26°, tiré avec la météo de la ville d'avant) : changer de
-    // ville recalcule les cartes ; une variation de température dans la même ville, non (16/11/2026, ci-dessous).
-    villeMeteo,
+    // ville recalcule les cartes ; une variation de température dans la même ville, non (16/11/2026, ci-dessous). La vraie météo qui
+    // remplace celle par défaut aussi (villeTenue, 03/12/2026).
+    villeTenue,
   ].join("|");
   // LA MÉTÉO N'EST PLUS DANS LA CLÉ (16/11/2026) : un degré de plus à l'instant recalculait toutes les cartes. Les cartes sont tirées
   // une fois la vraie météo connue (l'effet ci-dessous attend la localisation), puis gardées pour la journée (tenuesGardees.ts).
@@ -1910,7 +1922,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   // pièces), la tenue affichée est gardée pour son contexte — c'est elle que rendent un rechargement et une réouverture.
   useEffect(() => {
     if (!ready || !dressingLoaded || !state.outfit.length || state.exploredStyleId || state.jourDecalage !== 0 || state.planAppliqueId) return;
-    garderTenue(userId, jourLocal(), cleContexte({ occasion: state.occasion || "all", workMode: state.workMode, dateContext: state.dateContext, ville: villeMeteo }), {
+    garderTenue(userId, jourLocal(), cleContexte({ occasion: state.occasion || "all", workMode: state.workMode, dateContext: state.dateContext, ville: villeTenue }), {
       ids: state.outfit,
       missingCats: state.outfitMissingCats,
       formalityDowngraded: state.outfitFormalityDowngraded,
@@ -2048,9 +2060,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   // composée qu'une fois, puis gardée pour la journée : changer de ville gardait celle de la ville d'avant. Dès que la météo de la nouvelle
   // ville est connue (geoLoading fini), la tenue est rendue pour cette ville — celle déjà gardée pour elle aujourd'hui, sinon une nouvelle
   // (restaurerOuRegen, clé de contexte avec la ville). Même ajustement pendant le rendu que pour le style, ci-dessus.
-  const [derniereVilleRegen, setDerniereVilleRegen] = useState(villeMeteo);
-  if (!geoLoading && villeMeteo !== derniereVilleRegen) {
-    setDerniereVilleRegen(villeMeteo);
+  const [derniereVilleRegen, setDerniereVilleRegen] = useState(villeTenue);
+  if (!geoLoading && villeTenue !== derniereVilleRegen) {
+    setDerniereVilleRegen(villeTenue);
     if (ready && dressingLoaded) {
       setState((s) => (!s.outfit.length || s.exploredStyleId || s.jourDecalage !== 0 ? s : restaurerOuRegen(s, wardrobePool, weather, capsuleGeneration)));
     }

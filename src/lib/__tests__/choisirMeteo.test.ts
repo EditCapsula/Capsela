@@ -37,4 +37,11 @@ describe("choisirMeteo — d'où vient la météo", () => {
   it("ville du profil présente dans la liste : ses valeurs par défaut, pas celles de Paris", () => {
     expect(choisirMeteo({ ...base, villeProfil: "Lyon" }).city).toMatchObject({ city: "Lyon", temp: 27 });
   });
+
+  it("repli : la température de la saison, jamais la valeur estivale écrite en dur (03/12/2026)", () => {
+    const r = choisirMeteo({ ...base, tempDeSaison: 7 });
+    expect(r.source).toBe("defaut");
+    expect(r.city).toMatchObject({ temp: 7, label: "Météo indisponible" });
+    expect(choisirMeteo({ ...base, ville: c("Paris", 6), tempDeSaison: 7 }).city.temp).toBe(6);
+  });
 });
