@@ -115,6 +115,8 @@ export interface VestiaireRow {
   couleur_secondaire: string | null;
   metal_dominant: string | null;
   lien_affiliation: string | null;
+  /** Migration 0072 : false quand le marchand n'a plus la pièce (vérification quotidienne du stock) ; absente avant la migration. */
+  affiliation_disponible?: boolean | null;
   necessite_soleil: boolean | null;
   image_source: string | null;
   image_prompt: string | null;
@@ -412,7 +414,9 @@ export function rowToCatalogItem(row: VestiaireRow): CatalogItem | null {
     statement: mapStatement(row.statement),
     metalDominant: mapMetalDominant(row.metal_dominant),
     paletteRole: mapPaletteRole(row.role_couleur_palette),
-    affLink: row.lien_affiliation || undefined,
+    // ÉPUISÉE CHEZ LE MARCHAND, PAS DE « ACHETER » (03/12/2026, migration 0072, scripts/verifier-stock-affiliation.mjs) : seulement quand
+    // la vérification du stock a dit false ; jamais vérifiée (null) ou avant la migration (absente), le lien reste, comme avant.
+    affLink: row.affiliation_disponible === false ? undefined : row.lien_affiliation || undefined,
     necessiteSoleil: mapNecessiteSoleil(row.necessite_soleil),
     resistePluie: row.resiste_pluie ?? undefined,
     occasion: mapOccasions(row.occasions),

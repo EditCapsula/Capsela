@@ -1,5 +1,6 @@
 "use client";
 
+import { signalerAchat } from "@/components/QuestionAchat";
 import MentionPartenaire, { REL_PARTENAIRE } from "@/components/MentionPartenaire";
 import { lienAffiliationValide } from "@/lib/remplacementPiece";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -281,6 +282,7 @@ export default function ItemOutfitsScreen() {
               {lienAffiliationValide(pivot.affLink) && (
                 <a
                   href={lienAffiliationValide(pivot.affLink)!}
+                  onClick={() => signalerAchat(pivot)}
                   target="_blank"
                   rel={REL_PARTENAIRE}
                   className="inline-block border border-border text-terracotta rounded-full py-[7px] px-[13px] text-[12px] cursor-pointer whitespace-nowrap"

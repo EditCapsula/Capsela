@@ -1,5 +1,6 @@
 "use client";
 
+import { signalerAchat } from "@/components/QuestionAchat";
 import { useRef, useState } from "react";
 import BottomSheet from "@/components/BottomSheet";
 import Button from "@/components/Button";
@@ -245,6 +246,11 @@ export function VuePiece({ piece, onFermer, onVoir, onRemplacer }: { piece: Item
             {lien && (
               <a
                 href={lien}
+                onClick={() => {
+                  // La feuille se ferme : la question « As-tu acheté cette pièce ? » ne s'empile jamais sur elle (une seule feuille à la fois).
+                  signalerAchat(piece!);
+                  onFermer();
+                }}
                 target="_blank"
                 rel={REL_PARTENAIRE}
                 className="flex items-center justify-center gap-[8px] rounded-full border border-border text-terracotta t-bouton cursor-pointer"

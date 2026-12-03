@@ -1,5 +1,6 @@
 "use client";
 
+import { signalerAchat } from "@/components/QuestionAchat";
 import { lienAffiliationValide } from "@/lib/remplacementPiece";
 import MentionPartenaire, { REL_PARTENAIRE } from "@/components/MentionPartenaire";
 import { MISE_A_PLAT_DISPONIBLE, ouvrirSiPermis } from "@/lib/miseAPlat";
@@ -300,6 +301,7 @@ export default function PieceScreen({ onFermer }: { onFermer?: () => void } = {}
             <>
               <a
                 href={lienAffiliationValide(active.affLink)!}
+                onClick={() => signalerAchat(active)}
                 target="_blank"
                 rel={REL_PARTENAIRE}
                 className="mt-[10px] block w-full text-center border border-border text-terracotta rounded-full py-[13px] text-[12px] cursor-pointer"

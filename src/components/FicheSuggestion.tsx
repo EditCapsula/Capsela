@@ -1,5 +1,6 @@
 "use client";
 
+import { signalerAchat } from "@/components/QuestionAchat";
 import { lienAffiliationValide } from "@/lib/remplacementPiece";
 import MentionPartenaire, { REL_PARTENAIRE } from "@/components/MentionPartenaire";
 import { useState } from "react";
@@ -302,7 +303,12 @@ export default function FicheSuggestion({
             href={lienAffiliationValide(piece.affLink)!}
             target="_blank"
             rel={REL_PARTENAIRE}
-            onClick={onClicAffilie}
+            onClick={() => {
+              onClicAffilie();
+              // La fiche se ferme : la question « As-tu acheté cette pièce ? » ne s'empile jamais sur elle.
+              signalerAchat(piece);
+              onFermer();
+            }}
             className="inline-block text-[13px] text-terracotta underline underline-offset-4 py-[6px]"
           >
             Acheter cette pièce

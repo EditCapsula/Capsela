@@ -62,6 +62,7 @@ import LoginScreen from "./screens/LoginScreen";
 import OpinionShareScreen from "./screens/OpinionShareScreen";
 import CreateLookScreen from "./screens/CreateLookScreen";
 import FicheSuggestionGlobale from "@/components/FicheSuggestionGlobale";
+import QuestionAchat from "@/components/QuestionAchat";
 import FeuillePieceGlobale from "@/components/FeuillePieceGlobale";
 import ToastCapsela from "@/components/ToastCapsela";
 import LookDetailScreen from "./screens/LookDetailScreen";
@@ -393,6 +394,7 @@ function Screens() {
       <FicheSuggestionGlobale />
       {/* La feuille courte d'une pièce vue dans un look qui ne se modifie pas (13/11/2026). */}
       <FeuillePieceGlobale />
+      <QuestionAchat />
       {/* Le message de confirmation, un seul pour toute l'app (« Pièce remplacée », « Annuler »…), 13/11/2026. */}
       <ToastCapsela />
       {/* Les visites guidées (lib/visites.ts) : un seul composant, le seul qui manipule Driver.js. */}
