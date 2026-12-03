@@ -15,7 +15,9 @@ export default function ChoixTrancheAge({ valeur, onChange, className = "", sans
   return (
     <Select
       aria-label={t("Ta tranche d'âge")}
-      className={(valeur ? "" : "text-muted ") + className}
+      // Rien de choisi : la couleur des textes d'aide des autres champs (--color-placeholder, input.capin::placeholder), comme
+      // « Prénom » ou « Mot de passe » au-dessus (03/12/2026, signalé : « Ta tranche d'âge n'est pas de la même couleur de typo »).
+      className={(valeur ? "" : "!text-placeholder ") + className}
       value={valeur ?? ""}
       onChange={(e) => estTrancheAge(e.target.value) && onChange(e.target.value)}
     >
