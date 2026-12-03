@@ -284,6 +284,7 @@ export const EN: Record<string, string> = {
 
   // --- Écran de chargement : les astuces (05/11/2026) ---
   "Le savais-tu ?": "Did you know?",
+  "Accueil": "Home",
   "J'ai déjà un compte Capsela": "I already have a Capsela account",
   "Tu peux indiquer tes congés dans les Réglages : pendant ces dates, Capsela met les tenues de travail en pause.":
     "You can add your time off in Settings: during those dates, Capsela pauses work outfits.",

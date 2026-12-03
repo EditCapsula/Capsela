@@ -8,18 +8,6 @@ import { aTraduire, t } from "@/lib/langue";
 
 type IconName = "home" | "hanger" | "sparkle" | "capsule" | "journal" | "calendrier";
 
-/**
- * Hauteur de la pastille de sélection — icône 19px + 5px de respiration de
- * part et d'autre. Réservée sur les SIX onglets, pas seulement l'actif :
- * sinon l'onglet actif grandit et pousse son libellé 5px plus bas que ses
- * voisins (mesuré en rendu le 23/09/2026 sur la planche de variantes). La
- * pastille inactive est simplement transparente.
- */
-const PASTILLE_H = 29;
-/** Assez large pour lire comme une forme autour du glyphe, assez étroite
- *  pour que cinq pastilles tiennent à 320px (47px × 5 = 235 sur 304). */
-const PASTILLE_PX = 14;
-
 function TabIcon({ name, actif }: { name: IconName; actif: boolean }) {
   // currentColor partout : la couleur est portée par le bouton, une seule
   // fois, et la transition de couleur s'applique au glyphe comme au libellé.
@@ -83,7 +71,8 @@ function TabIcon({ name, actif }: { name: IconName; actif: boolean }) {
 }
 
 const TABS: { label: string; icon: IconName; screen: Screen; go: (a: ReturnType<typeof useCapsela>["actions"]) => void }[] = [
-  { label: aTraduire("Aujourd’hui"), icon: "home", screen: "home", go: (a) => a.goHome() },
+  // « Accueil » (03/12/2026, barre en pastille) : « Aujourd'hui » ne tenait plus à côté du « + ».
+  { label: aTraduire("Accueil"), icon: "home", screen: "home", go: (a) => a.goHome() },
   { label: aTraduire("Dressing"), icon: "hanger", screen: "wardrobe", go: (a) => a.goWardrobe() },
   { label: aTraduire("Capsule"), icon: "capsule", screen: "capsule", go: (a) => a.goCapsule() },
   /**
@@ -144,7 +133,10 @@ export default function TabBar() {
       // pastille apporte elle-même 5px au-dessus du glyphe, donc l'air
       // au-dessus des icônes passe de 11 à 13 tout en ne rendant la barre
       // que 6px plus haute — « légèrement », pas « plus imposante ».
-      className="absolute left-0 right-0 bottom-0 z-20 bg-cream border-t border-border flex items-center justify-around px-0.5 pt-[8px]"
+      // LA BARRE EN PASTILLE, LE « + » SUR SA LIGNE (03/12/2026, demandé : « le même fonctionnement que Alta », variante B de la planche
+      // « Bouton plus » : libellés gardés). Une pastille flottante qui porte les cinq onglets, et à sa droite la place du « + »
+      // (MenuActions, 60 px) : il ne recouvre plus jamais le contenu. La barre elle-même est transparente, seule la pastille se voit.
+      className="absolute left-0 right-0 bottom-0 z-20 flex items-end gap-[10px] px-3 pointer-events-none"
       // Repère de la visite guidée (VisiteGuidee.tsx) : une cible qui passe dessous est remontée avant d'être mise en évidence.
       data-barre-du-bas
       // pb (correctif 20/08/2026, contenu masqué par la navigation basse) :
@@ -156,8 +148,12 @@ export default function TabBar() {
       // HAUTEUR FIXÉE SUR --bottom-nav-height (01/11/2026, signalé : « il y a toujours quelques pixels entre le bloc du CTA flottant et
       // le menu »). Laissée à son contenu, la barre mesurait 78,5 px au lieu des 80 que tous les éléments flottants supposent (CTA de la
       // Capsule, confirmations, actions de la fiche) : un liseré de fond passait entre eux et elle, plus ou moins large selon les polices.
-      style={{ paddingBottom: "calc(22px + env(safe-area-inset-bottom))", height: "calc(var(--bottom-nav-height) + env(safe-area-inset-bottom))" }}
+      style={{ paddingBottom: "calc(14px + env(safe-area-inset-bottom))", height: "calc(var(--bottom-nav-height) + env(safe-area-inset-bottom))" }}
     >
+      <div
+        className="pointer-events-auto flex-1 min-w-0 h-[60px] rounded-full border border-border flex items-center px-[5px] backdrop-blur-md"
+        style={{ background: "color-mix(in srgb, var(--color-card) 94%, transparent)", boxShadow: "0 6px 18px rgba(29,26,22,.10)" }}
+      >
       {TABS.map((tab) => {
         // Les avis de styliste enregistrés (liste, détail) vivent dans le
         // Journal : l'onglet reste allumé.
@@ -181,7 +177,7 @@ export default function TabBar() {
             key={tab.screen}
             onClick={onClick}
             aria-current={active ? "page" : undefined}
-            className="relative flex flex-col items-center gap-[5px] flex-1 min-w-0 cursor-pointer transition-colors duration-150"
+            className={"relative flex flex-col items-center justify-center gap-[2px] flex-1 min-w-0 h-[50px] rounded-full cursor-pointer transition-colors duration-150 " + (active ? "bg-warm-bg" : "")}
             // Deux jetons existants, aucune couleur nouvelle :
             // --color-terracotta est documenté comme l'accent des icônes
             // actives ; --color-muted est le gris chaud du texte secondaire
@@ -194,20 +190,12 @@ export default function TabBar() {
             // reçoit un filet au bord haut de la barre (ci-dessous). Aucune couleur nouvelle, aucune hauteur ajoutée.
             style={{ color: active ? "var(--color-terracotta)" : "var(--color-muted-3)" }}
           >
-            {/* L'INDICATEUR DE L'ONGLET ACTIF : un filet terracotta posé sur la bordure haute de la barre (-8 px : son padding haut), assez
-                court pour rester une marque, pas un bloc. Il ne prend aucune place : aucun libellé ne bouge. */}
-            {active && (
-              <span
-                aria-hidden="true"
-                className="absolute left-1/2 -translate-x-1/2 rounded-full bg-terracotta"
-                style={{ top: -9, width: 24, height: 2.5 }}
-              />
-            )}
+            {/* L'onglet actif sur un fond beige (03/12/2026, barre en pastille) : plus de filet au bord haut, la barre n'en a plus. */}
             <span
               className="flex items-center justify-center rounded-full transition-colors duration-150"
               style={{
-                height: PASTILLE_H,
-                paddingInline: PASTILLE_PX,
+                height: 22,
+                paddingInline: 0,
                 // Plus de fond sous l'onglet actif (refonte Dressing, 25/09/2026 :
                 // « pas de gros bloc coloré ») : la couleur terracotta, le trait
                 // renforcé de l'icône et le semi-gras portent seuls l'état actif.
@@ -229,14 +217,17 @@ export default function TabBar() {
               // réglage de taille de texte du téléphone suffirait. Avec ce
               // filet, le pire cas devient une ellipse discrète au lieu de deux
               // libellés qui se chevauchent.
-              className="max-w-full overflow-hidden text-ellipsis t-nav whitespace-nowrap"
-              style={{ fontWeight: active ? 600 : 400, letterSpacing: "0.02em" }}
+              className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap uppercase"
+              style={{ fontSize: 9.5, fontWeight: active ? 600 : 400, letterSpacing: "0.02em" }}
             >
               {t(tab.label)}
             </span>
           </button>
         );
       })}
+      </div>
+      {/* La place du « + » (MenuActions le pose ici, à la même hauteur que la pastille). */}
+      <span aria-hidden="true" className="w-[60px] h-[60px] flex-none" />
     </nav>
   );
 }

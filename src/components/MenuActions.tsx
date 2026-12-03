@@ -29,7 +29,6 @@ export default function MenuActions() {
   // L'action contextuelle d'un écran (le Dressing et ses deux onglets) : le « + » la lance directement, sans menu.
   const contexte = useSyncExternalStore(abonnerMenuActions, () => (instantaneMenuActions(), actionContextuelle()), () => null);
   const clavier = useClavierOuvert();
-  const defile = useDefilementEnCours();
   const [ouvert, setOuvert] = useState(false);
   const boutonRef = useRef<HTMLButtonElement>(null);
   const premiereRef = useRef<HTMLButtonElement>(null);
@@ -60,12 +59,14 @@ export default function MenuActions() {
     f();
   };
   const ACTIONS: { libelle: string; icone: React.ReactNode; onClick: () => void }[] = [
-    { libelle: "Ajouter une pièce au dressing", icone: ICONE_CINTRE, onClick: lancer(actions.openAddEtRevenir) },
+    { libelle: "Ajouter au dressing", icone: ICONE_CINTRE, onClick: lancer(actions.openAddEtRevenir) },
     { libelle: "Planifier une tenue", icone: ICONE_CALENDRIER_PLUS, onClick: lancer(() => actions.planifierDirect(state.screen)) },
-    { libelle: "Planifier une valise", icone: ICONE_VALISE, onClick: lancer(() => void actions.ouvrirValise(null)) },
+    { libelle: "Préparer une valise", icone: ICONE_VALISE, onClick: lancer(() => void actions.ouvrirValise(null)) },
     { libelle: "Demander l'avis Capsela", icone: ICONE_ETINCELLES, onClick: lancer(actions.goAvisStyliste) },
   ];
-  const bas = "calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 16px)";
+  // SUR LA LIGNE DE LA BARRE DU BAS (03/12/2026, demandé : « le même fonctionnement que Alta ») : le bouton occupe la place que la
+  // pastille des onglets lui réserve à sa droite (TabBar), à 14 px du bas ; le panneau s'ouvre au-dessus, sur toute la largeur.
+  const bas = "calc(env(safe-area-inset-bottom) + 14px)";
 
   return (
     <>
@@ -79,13 +80,15 @@ export default function MenuActions() {
         }
         style={{ background: "rgba(29,26,22,.42)" }}
       />
+      {/* UN PANNEAU, FAÇON ALTA (03/12/2026) : à la place de quatre pastilles empilées à droite, un seul panneau encre sur toute la
+          largeur, au-dessus de la barre ; une ligne par action, sa vignette à gauche. */}
       {ouvert && (
         <div
           id="menu-actions"
           role="dialog"
           aria-label="Actions rapides"
-          className="absolute right-4 z-50 flex flex-col items-end gap-[10px]"
-          style={{ bottom: `calc(${bas} + 56px + 14px)` }}
+          className="absolute left-3 right-3 z-50 flex flex-col rounded-[26px] bg-ink p-2 motion-safe:animate-[menu-action-apparition_200ms_ease-out_both]"
+          style={{ bottom: `calc(${bas} + 60px + 14px)`, boxShadow: "0 10px 30px rgba(29,26,22,.30)" }}
         >
           {ACTIONS.map((a, i) => (
             <button
@@ -93,14 +96,13 @@ export default function MenuActions() {
               ref={i === 0 ? premiereRef : undefined}
               type="button"
               onClick={a.onClick}
-              className="flex items-center gap-3 rounded-full bg-card pl-[10px] pr-[18px] text-left cursor-pointer active:opacity-80 motion-safe:animate-[menu-action-apparition_200ms_ease-out_both]"
-              // L'ordre d'apparition suit l'ordre de lecture, de haut en bas, 30 ms d'écart : le menu se déplie sans traîner.
-              style={{ minHeight: 56, boxShadow: "0 4px 14px rgba(29,26,22,.14)", animationDelay: `${(ACTIONS.length - 1 - i) * 30}ms` }}
+              className={"flex items-center gap-[14px] rounded-[18px] px-[10px] py-[10px] text-left cursor-pointer active:bg-ink-soft " + (i > 0 ? "border-t border-white/10" : "")}
+              style={{ minHeight: 64 }}
             >
-              <span aria-hidden="true" className="w-9 h-9 flex-shrink-0 rounded-full bg-warm-bg text-terracotta flex items-center justify-center">
+              <span aria-hidden="true" className="w-[44px] h-[44px] flex-shrink-0 rounded-full bg-ink-soft text-warm-bg flex items-center justify-center">
                 {a.icone}
               </span>
-              <span className="text-[14px] font-semibold text-ink whitespace-nowrap">{a.libelle}</span>
+              <span className="text-[15px] font-semibold text-card">{a.libelle}</span>
             </button>
           ))}
         </div>
@@ -117,25 +119,16 @@ export default function MenuActions() {
         // Fermé, sous les feuilles (BottomSheet, z-50) et au-dessus de la barre du bas (z-20) : une feuille ouverte le recouvre (12/11/2026,
         // vu en rendu sur la feuille d'une pièce). Ouvert, au-dessus de son voile (z-40).
         className={
-          "absolute right-4 flex items-center justify-center rounded-full bg-terracotta-deep active:bg-terracotta-hover text-cream cursor-pointer transition-transform active:scale-[.95] " +
-          (ouvert ? "z-50" : "z-30")
+          "absolute right-3 flex items-center justify-center rounded-full text-cream cursor-pointer transition-transform active:scale-[.95] " +
+          // Ouvert, le « + » devient « × » sur fond encre, comme le panneau.
+          (ouvert ? "z-50 bg-ink" : "z-30 bg-terracotta-deep active:bg-terracotta-hover")
         }
-        // COMPACT PENDANT LE DÉFILEMENT (24/11/2026, retour d'une testeuse : « le bouton sticky cache pas mal les entrées, il faudrait qu'au
-        // scroll le bouton rétrécisse », capture : il recouvrait la température de « Pour l'extérieur ») : 40 px au lieu de 56 pendant
-        // le défilement et un court instant après, puis il reprend sa taille. Ouvert, il ne rétrécit pas.
-        style={{
-          bottom: bas,
-          width: defile && !ouvert ? 40 : 56,
-          height: defile && !ouvert ? 40 : 56,
-          marginRight: defile && !ouvert ? 8 : 0,
-          opacity: defile && !ouvert ? 0.92 : 1,
-          boxShadow: "0 4px 14px rgba(29,26,22,.22)",
-          transition: "width 180ms ease-out, height 180ms ease-out, margin 180ms ease-out, opacity 180ms ease-out",
-        }}
+        // Plus de réduction au défilement (24/11/2026 → 03/12/2026) : posé sur la ligne de la barre, il ne recouvre plus le contenu.
+        style={{ bottom: bas, width: 60, height: 60, boxShadow: "0 6px 18px rgba(29,26,22,.22)" }}
       >
         <svg
-          width={defile && !ouvert ? 18 : 24}
-          height={defile && !ouvert ? 18 : 24}
+          width={24}
+          height={24}
           viewBox="0 0 24 24"
           aria-hidden="true"
           className={"transition-transform duration-200 ease-out motion-reduce:transition-none " + (ouvert ? "rotate-45" : "")}
@@ -145,28 +138,6 @@ export default function MenuActions() {
       </button>
     </>
   );
-}
-
-/**
- * Un défilement est en cours, n'importe où dans l'app (les écrans défilent dans leur propre zone : écoute en phase de capture), et
- * jusqu'à 700 ms après le dernier mouvement. Le défilement horizontal d'un carrousel compte aussi : le bouton s'efface de même.
- */
-function useDefilementEnCours(): boolean {
-  const [enCours, setEnCours] = useState(false);
-  useEffect(() => {
-    let minuterie: ReturnType<typeof setTimeout> | null = null;
-    const surDefilement = () => {
-      setEnCours(true);
-      if (minuterie) clearTimeout(minuterie);
-      minuterie = setTimeout(() => setEnCours(false), 700);
-    };
-    document.addEventListener("scroll", surDefilement, { capture: true, passive: true });
-    return () => {
-      document.removeEventListener("scroll", surDefilement, { capture: true });
-      if (minuterie) clearTimeout(minuterie);
-    };
-  }, []);
-  return enCours;
 }
 
 /** Le clavier est ouvert : un champ de saisie a le focus. Le bouton s'efface pour ne pas flotter au-dessus du clavier. */
