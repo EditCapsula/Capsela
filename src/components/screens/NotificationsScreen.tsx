@@ -112,13 +112,14 @@ export default function NotificationsScreen() {
       />
 
       {accueil && (
-        <Card className="mt-[18px] px-5 py-[18px]">
+        // Sans cadre (03/12/2026, demandé : « n'affiche pas le texte dans un cadre blanc ») : posé sur le fond de la page.
+        <div className="mt-[18px]">
           <div className="t-titre-carte text-ink">{prenom ? `Bonjour ${prenom},` : "Bonjour,"}</div>
           <p className="text-[13px] text-ink-soft leading-[1.55] mt-[8px]" style={{ textWrap: "pretty" }}>
             Bienvenue dans cet espace pour retrouver toute l&apos;actualité de Capsela. Conseils mode, préparation de la valise, nouvelles
             fonctionnalités… tu sauras tout&nbsp;!
           </p>
-        </Card>
+        </div>
       )}
 
       {/* Sans le compte (migration pas encore passée, réseau) : rien ne se perd, mais on le dit. Le mode démo n'a pas de compte. */}
