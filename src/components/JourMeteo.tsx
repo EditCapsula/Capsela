@@ -58,8 +58,11 @@ export function useDonneesJour(retro?: RetroJour) {
   const { decalage, date, meteoPrevue, amplitude, previsionEnChargement } = jourConsulte;
   const enRetro = Boolean(retro && retro.jours > 0 && decalage === 0);
   const enAttente = !enRetro && (geoLoading || previsionEnChargement);
-  const temp = enRetro ? retro!.temp : decalage === 0 ? geoCity.temp : meteoPrevue?.temp;
-  const label = enRetro ? retro!.label : decalage === 0 ? geoCity.label : meteoPrevue?.label;
+  // MÉTÉO PAR DÉFAUT, RIEN D'AFFICHÉ (03/12/2026, signalé : « 24 degrés à Paris » à la connexion) : la valeur de repli sert à composer la
+  // tenue, elle n'est pas la météo du jour. L'écran ne montre pas de température ; la note dit que la météo est indisponible.
+  const meteoInventee = !enRetro && decalage === 0 && sourceMeteo === "defaut";
+  const temp = enRetro ? retro!.temp : meteoInventee ? null : decalage === 0 ? geoCity.temp : meteoPrevue?.temp;
+  const label = enRetro ? retro!.label : meteoInventee ? null : decalage === 0 ? geoCity.label : meteoPrevue?.label;
   const note = enAttente || enRetro
     ? null
     : decalage > 0
@@ -72,7 +75,7 @@ export function useDonneesJour(retro?: RetroJour) {
           ? "Météo actuelle de ta ville — active la géolocalisation pour celle de ta position."
           : sourceMeteo === "derniere_position"
             ? "Position indisponible — dernière météo enregistrée à ta position."
-            : "Météo indisponible pour l'instant — tenue composée sur des valeurs par défaut.";
+            : "Météo indisponible pour l'instant — tenue composée sur les températures habituelles de la saison. Elle se met à jour dès que la météo répond.";
   return { geoCity, geoLoading, decalage, date, enRetro, enAttente, temp, label, note, amplitude: enRetro ? null : amplitude };
 }
 

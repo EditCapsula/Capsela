@@ -182,13 +182,20 @@ export function choisirMeteo(e: {
   geoActive: boolean;
   villeProfil: string;
   defauts: City[];
+  /**
+   * La température habituelle de la saison du jour (temperatureDeSaison, capsule.ts). Donnée, elle remplace celle des villes par défaut
+   * (03/12/2026, signalé : « 24 degrés à Paris » en décembre, la valeur estivale écrite en dur dans CITIES) : la tenue de repli suit la
+   * saison, et l'écran n'affiche pas cette valeur (useDonneesJour), il dit que la météo est indisponible.
+   */
+  tempDeSaison?: number;
 }): { city: City; source: SourceMeteo } {
   if (e.live) return { city: e.live, source: "position" };
   if (e.ville) return { city: e.ville, source: "ville" };
   if (e.geoActive && e.derniere) return { city: e.derniere, source: "derniere_position" };
   const nom = e.villeProfil.trim();
   const base = e.defauts.find((c) => c.city === nom) ?? e.defauts[0];
-  return { city: { ...base, city: nom || base.city }, source: "defaut" };
+  const saison = e.tempDeSaison != null ? { temp: e.tempDeSaison, label: "Météo indisponible" } : {};
+  return { city: { ...base, ...saison, city: nom || base.city }, source: "defaut" };
 }
 
 /**
