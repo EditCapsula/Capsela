@@ -443,6 +443,8 @@ export interface LeviersMesure {
   vesteFraicheFacultative?: boolean;
   /** Reproduit le comportement d'AVANT le 02/12/2026 : une robe qui laisse les bras nus ne recevait une veste par temps frais qu'au hasard. */
   robeBrasNusSansVeste?: boolean;
+  /** Reproduit le comportement d'AVANT le 03/12/2026 : un t-shirt par temps frais, sans veste, ne recevait une couche qu'au hasard (R-S34). */
+  tshirtSansCouche?: boolean;
   /** Reproduit le comportement d'AVANT le 03/12/2026 : en Voyage, une robe habillée ou épaules nues par temps frais pouvait être le socle (R-S33). */
   robeHabilleeEnVoyage?: boolean;
   /**
@@ -782,6 +784,16 @@ export function explainRecommendation(
  * une coupe épaules dénudées, bardot, bustier, dos nu écrite dans le nom ou le type. Une robe pull ou une robe t-shirt à manches
  * longues le reste. ARBITRAGE ÉDITORIAL instruit sur l'occasion Voyage seulement.
  */
+/**
+ * UN HAUT QUI LAISSE LES BRAS NUS (R-S34) : manches courtes ou sans (brasNus) ; manches inconnues, un t-shirt, un débardeur ou un top
+ * à bretelles au nom — sauf « manches longues » écrit dans le nom.
+ */
+export function hautBrasNus(it: Item): boolean {
+  if (it.manches) return brasNus(it);
+  const nom = `${it.name} ${it.subtype ?? ""}`;
+  return !/manches? longues?/i.test(nom) && /t-shirt|tee-shirt|tee shirt|débardeur|bretelles|caraco/i.test(nom);
+}
+
 const COUPE_EPAULES_NUES = /[ée]paules? d[ée]nud[ée]es?|bardot|bustier|dos nu|off[- ]shoulder/i;
 export function robeDeVoyage(it: Item, temp: number): boolean {
   if (it.cat !== "robe") return true;
@@ -1870,9 +1882,24 @@ export function generateOutfit(
   // candidate est "calque" — jamais 2 calques, jamais de calque en contexte
   // habillé sans validation manuelle (uniquement possible depuis le picker
   // manuel, pas ici), jamais non plus si une veste est déjà dans la tenue.
-  if (!useRobe && !hasVeste && Math.random() < 0.35) {
+  // R-S34 (03/12/2026, signalé : « Avec un jean droit », look Date d'hiver de la Capsule, un t-shirt blanc sous le manteau ; demandé :
+  // « il manque une pièce au-dessus du tee-shirt ») — un haut qui laisse les bras nus (hautBrasNus), à SEUIL_SOIREE_FRAICHE ou en
+  // dessous, sans veste dans la tenue, reçoit TOUJOURS sa couche : la superposition R-B8 ci-dessous n'est plus tirée au hasard (35 %),
+  // et vaut aussi en contexte habillé (un pull sur un t-shirt pour un rendez-vous). Le manteau ne compte pas : il s'ouvre et s'enlève.
+  // Sans pull ni calque admis dans le pool, rien n'est forcé. Ni Sport ni Cocooning, comme la veste par temps frais.
+  const coucheSurBrasNus =
+    !leviers?.tshirtSansCouche &&
+    !useRobe &&
+    !hasVeste &&
+    occasion !== "sport" &&
+    occasion !== "cocooning" &&
+    weather.temp <= SEUIL_SOIREE_FRAICHE &&
+    primaryTop?.cat === "haut" &&
+    hautBrasNus(primaryTop) &&
+    !chosen.some((c) => c.cat === "pull");
+  if (!useRobe && !hasVeste && (coucheSurBrasNus || Math.random() < 0.35)) {
     const firstLayer = chosen.find((c) => TOP_LAYER_CATS.includes(c.cat));
-    if (firstLayer && rolePieceOf(firstLayer) === "base" && !dressy) {
+    if (firstLayer && rolePieceOf(firstLayer) === "base" && (!dressy || coucheSurBrasNus)) {
       // La base déjà choisie ancre l'occasion : le calque n'a pas à repasser
       // par le narrowing heuristique d'occasion (son vocabulaire propre —
       // gilet, cardigan — ne recoupe pas forcément les mots-clés de
