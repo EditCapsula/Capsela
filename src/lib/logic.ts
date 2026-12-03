@@ -279,6 +279,27 @@ export function estRobePull(it: Pick<Item, "cat" | "name" | "subtype">): boolean
   return /\bpull\b|\bmaille\b|tricot|\bknit/.test(t);
 }
 
+/**
+ * R-B27 — PAS DE BLAZER AVEC UN SWEAT (03/12/2026, signalé sur « Ma sélection du moment » de la Capsule : t-shirt + sweat à capuche +
+ * blazer ; demandé : « une veste blazer ne s'associe pas à un sweat »). Règle dure, dans les deux sens : une tenue qui porte un sweat
+ * (sweat-shirt, hoodie, sweat à capuche, sweat zippé) ne reçoit pas de blazer, une tenue qui porte un blazer ne reçoit pas de sweat.
+ * Limitée à ces deux familles (règle d'audit, point 7) : une veste en jean, un bomber, un perfecto restent possibles sur un sweat, un
+ * pull ou un gilet restent possibles sous un blazer. Lue sur le nom et le sous-type, comme les autres familles de pièces.
+ */
+export function estSweat(it: Pick<Item, "cat" | "name" | "subtype">): boolean {
+  if (it.cat !== "haut" && it.cat !== "pull") return false;
+  return /sweat|hoodie|capuche/.test(`${it.subtype ?? ""} ${it.name || ""}`.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase());
+}
+export function estVesteBlazer(it: Pick<Item, "cat" | "name" | "subtype">): boolean {
+  return it.cat === "veste" && /blazer/i.test(`${it.subtype ?? ""} ${it.name || ""}`);
+}
+/** R-B27 : la pièce `i` peut-elle rejoindre une tenue qui porte déjà `portees` ? */
+export function blazerEtSweatCompatibles(i: Pick<Item, "cat" | "name" | "subtype">, portees: Pick<Item, "cat" | "name" | "subtype">[]): boolean {
+  if (estVesteBlazer(i)) return !portees.some(estSweat);
+  if (estSweat(i)) return !portees.some(estVesteBlazer);
+  return true;
+}
+
 /** R-B10 — deux chemises/chemisiers ensemble, quel que soit leur rôle de superposition. */
 function isShirtLike(it: Item): boolean {
   return it.subtype === "Chemise" || it.subtype === "Chemisier";
@@ -443,6 +464,8 @@ export interface LeviersMesure {
   vesteFraicheFacultative?: boolean;
   /** Reproduit le comportement d'AVANT le 02/12/2026 : une robe qui laisse les bras nus ne recevait une veste par temps frais qu'au hasard. */
   robeBrasNusSansVeste?: boolean;
+  /** R-B27 (03/12/2026) : `true` rend le comportement d'avant — un blazer peut accompagner un sweat. Mesure seulement. */
+  blazerAvecSweat?: boolean;
   /** Reproduit le comportement d'AVANT le 03/12/2026 : un t-shirt par temps frais, sans veste, ne recevait une couche qu'au hasard (R-S34). */
   tshirtSansCouche?: boolean;
   /** Reproduit le comportement d'AVANT le 03/12/2026 : en Voyage, une robe habillée ou épaules nues par temps frais pouvait être le socle (R-S33). */
@@ -1398,6 +1421,8 @@ export function generateOutfit(
   let socleRobe = false;
   const pick = (cats: CategoryKey[], essential = true, extra?: (i: Item) => boolean) => {
     let base = poolFor(cats, essential).filter((i) => cats.includes(i.cat));
+    // R-B27 : jamais un blazer avec un sweat, dans les deux sens.
+    if (!leviers?.blazerAvecSweat) base = base.filter((i) => blazerEtSweatCompatibles(i, chosen));
     if (socleRobe && !leviers?.vesteDeSportSurRobe) base = base.filter((i) => !OUTERWEAR_CATS.includes(i.cat) || !vetementDeSport(i));
     // R-S30 (20/11/2026, demandé : « pas de brassière ou tenue de sport avec des pièces non sport ») — une tenue de sport au sens strict
     // (tenueDeSport : brassière, legging, jogging…) ne reçoit que des vêtements de sport (vetementDeSport : un sweat, un coupe-vent y
@@ -1657,8 +1682,11 @@ export function generateOutfit(
     let hautPool = hautMeetingFloor;
     if (dressy && !hautMeetingFloor.length && hautCandidates.length) {
       const vesteCandidates = hardBase.filter((i) => i.cat === "veste" && formalityOf(i) >= minFormality);
-      compensatingVeste = rand(harmoniser(vesteCandidates, chosen, false));
-      if (compensatingVeste) hautPool = hautCandidates;
+      // R-B27 : un blazer compensateur n'est tiré que si un haut autre qu'un sweat peut l'accompagner, et ce haut est alors tiré.
+      const sansSweat = hautCandidates.filter((i) => !estSweat(i));
+      const vestesPossibles = leviers?.blazerAvecSweat || sansSweat.length ? vesteCandidates : vesteCandidates.filter((i) => !estVesteBlazer(i));
+      compensatingVeste = rand(harmoniser(vestesPossibles, chosen, false));
+      if (compensatingVeste) hautPool = !leviers?.blazerAvecSweat && estVesteBlazer(compensatingVeste) ? sansSweat : hautCandidates;
     }
     // R-S17 (25/08/2026, signalé) — soirée habillée (ex-« Sortie festive ») : on privilégie un
     // haut, mais pas une chemise/chemisier (trop bureau/quotidien pour ce
@@ -1850,7 +1878,9 @@ export function generateOutfit(
     // R-B26 : jamais un gilet sur une robe pull.
     !chosen.some(estRobePull)
   ) {
-    const gilets = poolFor(["pull"], false).filter((i) => i.cat === "pull" && fermetureMaille(i) === "ouverte" && !ids.includes(i.id));
+    const gilets = poolFor(["pull"], false).filter(
+      (i) => i.cat === "pull" && fermetureMaille(i) === "ouverte" && !ids.includes(i.id) && (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen))
+    );
     const gilet = rand(harmoniser(gilets, chosen, false));
     if (gilet) {
       ids.push(gilet.id);
@@ -1870,7 +1900,9 @@ export function generateOutfit(
         TOP_LAYER_CATS.includes(i.cat) &&
         (rolePieceOf(i) === "calque" || (primaryTop != null && chemiseAmpleSurCombinaison(i, primaryTop))) &&
         // R-B26 : sur une robe pull, aucune pièce de la catégorie pull.
-        !(i.cat === "pull" && chosen.some(estRobePull))
+        !(i.cat === "pull" && chosen.some(estRobePull)) &&
+        // R-B27 : jamais un sweat avec un blazer.
+        (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen))
     );
     // Calque près du visage : la colorimétrie s'y applique (sans préférence
     // de palette, qui n'y a jamais joué — sans colorimétrie, liste inchangée).
@@ -1937,6 +1969,8 @@ export function generateOutfit(
           !(isShirtLike(firstLayer) && isShirtLike(i)) &&
           // Col roulé : jamais posé par-dessus un haut (02/10/2026).
           !isColRoule(i) &&
+          // R-B27 : jamais un sweat avec un blazer.
+          (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen)) &&
           // Mailles fermées — règle active par défaut (arbitrage 31/08/2026).
           (leviers?.superpositionMaillesFermees === true || !(isClosedKnit(firstLayer) && isClosedKnit(i)))
       );
@@ -1958,7 +1992,9 @@ export function generateOutfit(
           i.cat === "haut" &&
           rolePieceOf(i) === "base" &&
           !chosen.some((c) => c.id === i.id) &&
-          !(isShirtLike(hautsDeLaTenue[0]) && isShirtLike(i))
+          !(isShirtLike(hautsDeLaTenue[0]) && isShirtLike(i)) &&
+          // R-B27 : jamais un sweat avec un blazer.
+          (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen))
       );
       const base = rand(harmoniser(candidatsCouleur(baseCandidates, [], colo), chosen, false));
       if (base) { chosen.push(base); ids.push(base.id); }
@@ -1984,6 +2020,8 @@ export function generateOutfit(
     if (!alreadyCompensated) {
       const compensationCandidates = hardBaseNoTemp.filter((i) => {
         if (chosen.some((c) => c.id === i.id)) return false;
+        // R-B27 : jamais un blazer avec un sweat.
+        if (!leviers?.blazerAvecSweat && !blazerEtSweatCompatibles(i, chosen)) return false;
         // R-B26 : sur une robe pull, la compensation du froid est une veste ou un manteau, jamais un gilet.
         const isCalquePull = i.cat === "pull" && rolePieceOf(i) === "calque" && !chosen.some(estRobePull);
         if (!isCalquePull && !OUTERWEAR_CATS.includes(i.cat)) return false;
@@ -2370,6 +2408,8 @@ export function candidatsDeRemplacement(
   if (outfitItems.some((i) => i.id !== pieceId && estRobePull(i))) candidates = candidates.filter((i) => i.cat !== "pull");
   // Et une robe pull ne remplace pas une robe sous laquelle la tenue porte déjà un pull ou un gilet.
   if (outfitItems.some((i) => i.id !== pieceId && i.cat === "pull")) candidates = candidates.filter((i) => !estRobePull(i));
+  // R-B27 — symétrique du tirage : jamais un blazer avec un sweat, dans les deux sens.
+  candidates = candidates.filter((i) => blazerEtSweatCompatibles(i, outfitItems.filter((o) => o.id !== pieceId)));
   // R-S23 — symétrique du tirage : la tenue porte déjà une pièce sans manches, le remplaçant en a (exclu en automne-hiver, préféré sinon).
   if (outfitItems.some((i) => i.id !== pieceId && i.manches === "sans")) {
     const avecManches = candidates.filter((i) => i.manches !== "sans");
