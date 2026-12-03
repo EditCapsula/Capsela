@@ -79,7 +79,9 @@ export default function BarreDuJour({
         </button>
 
         <div className="min-w-0 text-center">
-          <div className="flex items-center justify-center min-w-0 t-surtitre text-sand-text">
+          {/* La date sur un fond blanc (03/12/2026, demandé : « essaie de mettre un fond blanc derrière la date ») : une pastille de carte,
+              filet compris, qui se détache du fond crème ; la météo reste dessous, sans fond. */}
+          <div className="inline-flex max-w-full items-center justify-center min-w-0 t-surtitre text-sand-text bg-card border border-border rounded-full px-[14px]">
             <button
               onClick={() => (enRetro ? retro!.onChange(0) : decalage > 0 && actions.choisirJour(0))}
               aria-label={enRetro || decalage > 0 ? `${libelleDuJour}. Revenir à aujourd'hui` : libelleDuJour}
@@ -110,7 +112,7 @@ export default function BarreDuJour({
             )}
           </div>
 
-          <div className="mt-[4px] min-h-[22px] flex items-center justify-center gap-[6px] text-[14px] text-ink-soft tabular-nums">
+          <div className="mt-[6px] min-h-[22px] flex items-center justify-center gap-[6px] text-[14px] text-ink-soft tabular-nums">
             {meteoEnRetard && (
               <span role="status" aria-label="Météo en cours de chargement" className="inline-flex">
                 <LoadingSpinner size={20} />
