@@ -23,7 +23,9 @@ import {
 } from "@/components/ProfilUI";
 import { VueCompte, VueDonnees } from "@/components/ReglagesCompte";
 import { useAuth } from "@/lib/auth";
-import { CENTRE_AIDE, CENTRE_AIDE_VALIDE } from "@/lib/centreAide";
+import { CENTRE_AIDE_VALIDE } from "@/lib/centreAide";
+import { centreAideDepuis } from "@/lib/textesApp";
+import { useTextesApp } from "@/lib/textesAppDonnees";
 import { DEFAULT_PREFS, WORK_DAYS, type ProfilePrefs } from "@/lib/profile";
 import { ajouterPeriode, jourLocal, libellePeriode, periodesAVenir, periodesDe, periodeValide, retirerPeriode } from "@/lib/conges";
 import Input from "@/components/Input";
@@ -240,6 +242,7 @@ export default function PreferencesScreen() {
   const { profile, saveProfile, email, demoMode, signOut } = useAuth();
   const { state, actions } = useCapsela();
   const vue = state.preferencesSection;
+  const centreAide = centreAideDepuis(useTextesApp());
   // Chaque page s'ouvre en haut : la page Réglages et ses sous-pages partagent le même conteneur de défilement.
   const zoneRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -609,8 +612,9 @@ export default function PreferencesScreen() {
       {vue === "compte" && <VueCompte />}
       {vue === "donnees" && <VueDonnees />}
 
+      {/* Le centre d'aide modifiable depuis l'Administration (03/12/2026, textesApp.ts) ; sinon celui du code. */}
       {vue === "centreAide" &&
-        CENTRE_AIDE.map((theme) => (
+        centreAide.map((theme) => (
           <div key={theme.id}>
             <div className="t-surtitre text-muted mt-7 mb-[10px]">{theme.titre}</div>
             <Card className="overflow-hidden">
