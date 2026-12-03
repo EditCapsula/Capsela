@@ -77,6 +77,7 @@ import ChargementApp from "./ChargementApp";
 import ConfirmationAjout from "./ConfirmationAjout";
 import { ecranARestaurer, memoriserEcran } from "@/lib/ecranRestaure";
 import { initialiserLangue } from "@/lib/langue";
+import { actualiserTextesApp } from "@/lib/textesAppDonnees";
 import { FOND_CREME, FOND_ENCRE, poserFondSysteme } from "@/lib/fondSysteme";
 import VisiteGuidee from "./VisiteGuidee";
 import { definirSystemeUnites } from "@/lib/unites";
@@ -123,6 +124,12 @@ function Screens() {
     if (!userIdPub) arreterPublicite();
     else if (profilCompletPub && etatPremium === "gratuit") void demarrerPublicite(userIdPub, mineurPub);
   }, [userIdPub, profilCompletPub, etatPremium, mineurPub]);
+
+  // LES TEXTES MODIFIABLES (03/12/2026, migration 0071, textesApp.ts) : astuces et centre d'aide relus une fois par lancement et gardés
+  // sur l'appareil pour l'écran de chargement suivant. Lecture ouverte : aucune connexion n'est attendue.
+  useEffect(() => {
+    void actualiserTextesApp();
+  }, []);
 
   // LE CENTRE DE NOTIFICATIONS (12/11/2026, notificationsStore.ts) : chargé dès que la personne est connue (le mode démo garde les
   // siennes sur l'appareil), puis les événements DÉRIVÉS sont relevés depuis les données déjà chargées — un départ en valise dans les

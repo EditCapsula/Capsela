@@ -25,6 +25,7 @@ Demandée le 01/12/2026 : « pour ne plus être dépendante de toi sur le dével
 | Pièces | Revenir à une image précédente | `url_image`, adresse lue dans le journal |
 | Pièces | Lire les modifications | `journal_catalogue` |
 | Versions | Annoncer la version publiée sur Google Play ou l'App Store | `versions_app` (déclenche la notification de mise à jour) |
+| Textes | Modifier, ajouter ou masquer les astuces de l'écran de chargement et les questions du centre d'aide | `textes_app` (migration 0071) |
 
 Les valeurs proposées sont celles que le moteur lit déjà (`adminCatalogueValeurs.ts`) : les neuf styles, les quatre saisons, les occasions, les cinq niveaux de formalité, les manches, les longueurs et la palette. Une valeur déjà en base que la liste ne connaît pas (`festive`, `vacances`, un style ancien) n'est jamais effacée. Elle est affichée sous « Conservées telles quelles » et réécrite à l'identique.
 
@@ -45,3 +46,13 @@ Les valeurs proposées sont celles que le moteur lit déjà (`adminCatalogueVale
 
 - **Prise en compte** : une modification vaut pour les sessions suivantes, car l'app relit le catalogue à son lancement.
 - **Avant la migration** : sans la migration 0070, l'entrée n'apparaît pour personne et rien ne peut s'écrire.
+
+## Les textes (03/12/2026)
+
+- **Migration** : `0071_textes_app.sql`, à exécuter à la main après la 0070. Elle crée `textes_app` et y recopie les textes d'aujourd'hui (`astuces.ts`, `centreAide.ts`).
+- **Lecture** : ouverte à tous pour les lignes affichées, car l'écran de chargement passe avant la connexion. Un administrateur voit aussi les lignes masquées.
+- **Écriture** : ajout et modification par un administrateur. Pas de suppression : une ligne se masque et reste récupérable.
+- **Prise en compte** : l'app relit la table à chaque lancement et la garde sur l'appareil. L'écran de chargement montre donc une astuce modifiée au lancement suivant ; le centre d'aide, dès sa réouverture.
+- **Repli** : avant la migration, hors ligne au premier lancement, ou quand aucune ligne d'un type n'est affichée, l'app montre les textes écrits dans son code.
+- **Variable** : `{generations}` est remplacé par la limite gratuite d'« Autre tenue » (`GENERATIONS_GRATUITES_PAR_JOUR`), pour que la réponse suive la règle du code.
+- **Anglais** : une astuce peut recevoir sa version anglaise. Le centre d'aide reste en français.

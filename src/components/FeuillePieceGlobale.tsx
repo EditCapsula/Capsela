@@ -34,7 +34,7 @@ export default function FeuillePieceGlobale() {
       onFermer={() => publier(null)}
       onVoir={(p) => {
         publier(null);
-        actions.openItem(p.id, estSuggestion(p));
+        actions.openItem(p.id, estSuggestion(p), true);
       }}
     />
   );

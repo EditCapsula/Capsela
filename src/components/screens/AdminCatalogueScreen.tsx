@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import AdminTextes from "@/components/AdminTextes";
 import AppHeader from "@/components/AppHeader";
 import BottomSheet from "@/components/BottomSheet";
 import Button from "@/components/Button";
@@ -50,13 +51,14 @@ import {
  *   Pièces    chercher une pièce (nom ou numéro), modifier ses attributs dans les valeurs que le moteur connaît
  *             (adminCatalogueValeurs.ts), régénérer son image, revenir à une image précédente, lire ses modifications.
  *   Versions  annoncer la version publiée dans un store (versions_app) : la notification « mise à jour disponible » en dépend.
+ *   Textes    les astuces de l'écran de chargement et le centre d'aide (textes_app, migration 0071, AdminTextes.tsx).
  *
  * Ce qui n'est pas ouvert, volontairement : créer ou supprimer une pièce, changer sa catégorie ou son type (son image et ses règles
  * en dépendent), toucher aux capsules des styles. Une modification vaut pour les sessions suivantes : l'app relit le catalogue à
  * son lancement.
  */
 
-type Onglet = "pieces" | "versions";
+type Onglet = "pieces" | "versions" | "textes";
 
 const CATEGORIES_A_LONGUEUR = /robe|jupe|manteau|veste/;
 const CATEGORIES_A_MANCHES = /haut|pull|maille|robe|veste|manteau|combinaison/;
@@ -518,7 +520,7 @@ export default function AdminCatalogueScreen() {
 
   return (
     <div className="scrollarea absolute inset-0 overflow-y-auto px-6 pt-[6px] pb-safe-nav">
-      <AppHeader onBack={actions.goProfile} backLabel="Revenir au profil" titre={<>Le <span className="italic">catalogue</span></>} />
+      <AppHeader onBack={actions.goProfile} backLabel="Revenir au profil" titre={<>L&apos;<span className="italic">administration</span></>} />
       {acces === "verification" && <p className="text-[13px] text-muted-3 mt-[18px]">Vérification de l&apos;accès…</p>}
       {acces === "non" && (
         <p className="text-[13px] text-ink mt-[18px] leading-[1.5]">
@@ -527,11 +529,12 @@ export default function AdminCatalogueScreen() {
       )}
       {acces === "oui" && (
         <>
-          <div role="tablist" aria-label="Administration" className="grid grid-cols-2 gap-[6px] pt-[18px]">
+          <div role="tablist" aria-label="Administration" className="grid grid-cols-3 gap-[6px] pt-[18px]">
             {(
               [
                 ["pieces", "Pièces"],
                 ["versions", "Versions"],
+                ["textes", "Textes"],
               ] as [Onglet, string][]
             ).map(([id, libelle]) => (
               <button
@@ -549,7 +552,7 @@ export default function AdminCatalogueScreen() {
               </button>
             ))}
           </div>
-          {onglet === "pieces" ? <Pieces /> : <Versions />}
+          {onglet === "pieces" ? <Pieces /> : onglet === "versions" ? <Versions /> : <AdminTextes />}
         </>
       )}
     </div>
