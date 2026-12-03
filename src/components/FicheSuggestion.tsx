@@ -195,11 +195,11 @@ export default function FicheSuggestion({
           ) : (
             <>
               <div className="grid grid-cols-2 gap-[10px]">
-                <button type="button" disabled={occupe} onClick={onAimer} aria-label="J'aime, ajoute la pièce à ta sélection" className="min-h-[48px] rounded-full bg-terracotta-deep text-on-terracotta flex items-center justify-center gap-[8px] text-[14px] font-semibold cursor-pointer disabled:opacity-60">
+                <button type="button" disabled={occupe} onClick={onAimer} aria-label="J'aime, ajoute la pièce à ta sélection" className="min-h-[48px] rounded-full bg-terracotta-deep text-on-terracotta flex items-center justify-center gap-[8px] t-bouton cursor-pointer disabled:opacity-60">
                   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" fill="currentColor" /></svg>
                   J&apos;aime
                 </button>
-                <button type="button" disabled={occupe} onClick={onRejeter} aria-label="Pas pour moi, retire la pièce de la capsule pour cette saison" className="min-h-[48px] rounded-full border border-border bg-card text-ink flex items-center justify-center gap-[8px] text-[14px] font-semibold cursor-pointer disabled:opacity-60">
+                <button type="button" disabled={occupe} onClick={onRejeter} aria-label="Pas pour moi, retire la pièce de la capsule pour cette saison" className="min-h-[48px] rounded-full border border-border bg-card text-ink flex items-center justify-center gap-[8px] t-bouton cursor-pointer disabled:opacity-60">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" /></svg>
                   Pas pour moi
                 </button>
@@ -209,7 +209,7 @@ export default function FicheSuggestion({
                   Elle est déjà dans ton dressing · <span className="text-terracotta">Voir mon dressing</span>
                 </button>
               ) : (
-                <button type="button" disabled={occupe} onClick={onPossede} className="mt-[8px] w-full min-h-[44px] rounded-full border border-border text-ink text-[13px] flex items-center justify-center gap-[8px] cursor-pointer disabled:opacity-60">
+                <button type="button" disabled={occupe} onClick={onPossede} className="mt-[8px] w-full min-h-[44px] rounded-full border border-border text-ink t-cta flex items-center justify-center gap-[8px] cursor-pointer disabled:opacity-60">
                   <IconeCintre />
                   Je possède déjà cette pièce
                 </button>

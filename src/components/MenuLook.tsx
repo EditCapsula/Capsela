@@ -90,10 +90,10 @@ export function FeuillesLook({ look, feuille, setFeuille, onSupprimer }: { look:
       <BottomSheet title="Renommer ce look" open={feuille === "renommer"} onClose={fermer}>
         <Input value={nom} onChange={(e) => (setNom(e.target.value), setMessage(null))} maxLength={60} aria-label="Nom du look" autoFocus onKeyDown={(e) => e.key === "Enter" && void renommer()} />
         {message && <p role="alert" className="text-[12.5px] text-rust mt-3">{message}</p>}
-        <Button variante="principal" className="mt-5 !normal-case !tracking-[0.02em] !text-[15px]" disabled={!nom.trim()} onClick={() => void renommer()}>
+        <Button variante="principal" className="mt-5" disabled={!nom.trim()} onClick={() => void renommer()}>
           Enregistrer
         </Button>
-        <Button variante="secondaire" className="mt-[10px] !normal-case !tracking-[0.02em] !text-[15px]" onClick={fermer}>
+        <Button variante="secondaire" className="mt-[10px]" onClick={fermer}>
           Annuler
         </Button>
       </BottomSheet>
@@ -102,7 +102,7 @@ export function FeuillesLook({ look, feuille, setFeuille, onSupprimer }: { look:
         {aVenir.length === 0 ? (
           <>
             <p className="text-[13px] leading-[1.5] text-ink-soft">Aucune valise à venir. Prépare-en une : tu pourras ensuite y ajouter ce look.</p>
-            <Button variante="principal" className="mt-5 !normal-case !tracking-[0.02em] !text-[15px]" onClick={() => (fermer(), void actions.ouvrirValise(null))}>
+            <Button variante="principal" className="mt-5" onClick={() => (fermer(), void actions.ouvrirValise(null))}>
               Préparer une valise
             </Button>
           </>
@@ -137,7 +137,7 @@ export function FeuillesLook({ look, feuille, setFeuille, onSupprimer }: { look:
         >
           Supprimer ce look
         </button>
-        <Button variante="secondaire" className="mt-[10px] !normal-case !tracking-[0.02em] !text-[15px]" onClick={fermer}>
+        <Button variante="secondaire" className="mt-[10px]" onClick={fermer}>
           Annuler
         </Button>
       </BottomSheet>

@@ -473,10 +473,10 @@ export default function ImporterTenueScreen() {
             <div className="t-titre-section text-ink mt-[10px]">Photographie ta tenue</div>
             <div className="text-[12.5px] text-muted-3 mt-1">Porte-la en pied, sur un fond simple, bien éclairée.</div>
             <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-2 w-full mt-[18px]">
-              <button type="button" onClick={() => cameraRef.current?.click()} className="h-[44px] rounded-full bg-terracotta-deep text-on-terracotta text-[13px] font-semibold cursor-pointer">
+              <button type="button" onClick={() => cameraRef.current?.click()} className="h-[44px] rounded-full bg-terracotta-deep text-on-terracotta t-bouton cursor-pointer">
                 Prendre une photo
               </button>
-              <button type="button" onClick={() => galerieRef.current?.click()} className="h-[44px] rounded-full border border-border bg-cream text-ink text-[13px] font-semibold cursor-pointer">
+              <button type="button" onClick={() => galerieRef.current?.click()} className="h-[44px] rounded-full border border-border bg-cream text-ink t-bouton cursor-pointer">
                 Importer
               </button>
             </div>
@@ -673,7 +673,7 @@ export default function ImporterTenueScreen() {
                             type="button"
                             disabled={enAjout || !b.coche}
                             onClick={() => (manques.length > 0 ? setOuverte(b.cle) : void valider([b]))}
-                            className="h-[40px] px-4 rounded-full bg-terracotta-deep text-on-terracotta text-[12.5px] font-semibold cursor-pointer disabled:cursor-default disabled:opacity-50 flex items-center justify-center gap-[6px]"
+                            className="h-[40px] px-4 rounded-full bg-terracotta-deep text-on-terracotta t-cta cursor-pointer disabled:cursor-default disabled:opacity-50 flex items-center justify-center gap-[6px]"
                           >
                             <Coche couleur="currentColor" /> Ajouter
                           </button>
@@ -697,7 +697,7 @@ export default function ImporterTenueScreen() {
                             type="button"
                             disabled={enAjout}
                             onClick={() => confirmerVisuel(b.cle, visuel.url!)}
-                            className="h-[40px] px-4 rounded-full bg-terracotta-deep text-on-terracotta text-[12.5px] font-semibold cursor-pointer disabled:opacity-50"
+                            className="h-[40px] px-4 rounded-full bg-terracotta-deep text-on-terracotta t-cta cursor-pointer disabled:opacity-50"
                           >
                             Confirmer ce visuel
                           </button>

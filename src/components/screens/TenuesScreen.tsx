@@ -1296,7 +1296,7 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                           <div className="flex flex-col gap-[8px] mt-[12px]">
                             <button
                               onClick={() => handleAddSuggestedPiece(p, suggested)}
-                              className="inline-flex items-center justify-center gap-[6px] bg-terracotta active:bg-terracotta-hover text-cream text-center rounded-full py-[11px] text-[12px] cursor-pointer"
+                              className="inline-flex items-center justify-center gap-[6px] bg-terracotta active:bg-terracotta-hover text-cream text-center rounded-full py-[11px] t-cta cursor-pointer"
                             >
                               <PlusIcon />
                               {t("Ajouter à la tenue")}

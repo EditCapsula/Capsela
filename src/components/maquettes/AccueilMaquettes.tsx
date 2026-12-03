@@ -302,7 +302,7 @@ function OptionA({ tenue, voyage }: { tenue: Tenue; voyage: EtatVoyage }) {
           </div>
           {tenue.exterieur && <div className="mt-1">{tenue.exterieur}</div>}
           <div className="mt-3">
-            <Button variante="principal" onClick={tenue.voir} className="!normal-case !tracking-[0.02em] !text-[15px]">
+            <Button variante="principal" onClick={tenue.voir}>
               {t("Voir le look")}
             </Button>
           </div>
@@ -347,7 +347,7 @@ function OptionB({ tenue, voyage }: { tenue: Tenue; voyage: EtatVoyage }) {
         {/* « Pour l'extérieur » avant « Voir le look » (18/11/2026, demandé sur l'option B). */}
         {tenue.exterieur && <div className="mt-1">{tenue.exterieur}</div>}
         <div className="mt-2">
-          <Button variante="principal" onClick={tenue.voir} className="!normal-case !tracking-[0.02em] !text-[15px]">
+          <Button variante="principal" onClick={tenue.voir}>
             {t("Voir le look")}
           </Button>
         </div>

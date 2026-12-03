@@ -2837,7 +2837,7 @@ function Resultat({
         {/* L'action réelle derrière le cœur de la maquette : enregistrer le look dans « Mes looks ». */}
         <Button
           variante={enregistre ? "secondaire" : "contour"}
-          className="mt-7 !normal-case !tracking-[0.02em] !text-[15px]"
+          className="mt-7"
           onClick={() => {
             if (enregistre) return;
             enregistrerLook(l.ids, occ[0] ?? "quotidien");
@@ -2995,7 +2995,7 @@ function Resultat({
                     <button
                       onClick={() => ajouterCategorie(p.cat)}
                       aria-label={`Ajouter ${p.name} à ton dressing`}
-                      className="flex-1 rounded-full bg-terracotta-deep text-cream text-[12px] cursor-pointer inline-flex items-center justify-center gap-[6px]"
+                      className="flex-1 rounded-full bg-terracotta-deep text-cream t-cta cursor-pointer inline-flex items-center justify-center gap-[6px]"
                       style={{ minHeight: 40 }}
                     >
                       {G_PLUS} À mon dressing

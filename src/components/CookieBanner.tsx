@@ -33,13 +33,13 @@ export default function CookieBanner() {
       <div className="flex items-center gap-[10px] mt-[16px]">
         <button
           onClick={() => choose("denied")}
-          className="flex-1 h-[46px] rounded-full border border-border bg-cream text-[13px] font-semibold text-ink cursor-pointer"
+          className="flex-1 h-[46px] rounded-full border border-border bg-cream t-bouton text-ink cursor-pointer"
         >
           Refuser
         </button>
         <button
           onClick={() => choose("granted")}
-          className="flex-1 h-[46px] rounded-full bg-terracotta-deep text-[13px] font-semibold text-on-terracotta cursor-pointer"
+          className="flex-1 h-[46px] rounded-full bg-terracotta-deep t-bouton text-on-terracotta cursor-pointer"
         >
           Accepter
         </button>
