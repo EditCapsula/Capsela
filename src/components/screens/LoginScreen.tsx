@@ -78,12 +78,21 @@ export default function LoginScreen() {
   if (forgotOpen) {
     return (
       <div className="scrollarea absolute inset-0 overflow-y-auto flex flex-col px-7 pt-[14px] pb-[30px]">
-        <BoutonRetour onClick={fermerOubli} label={t("Revenir à la connexion")} />
+        {/* Le logo en tête, comme sur l'écran de connexion (03/12/2026, signalé sur « Vérifie ta boîte mail » : « il manque le logo ici »). */}
+        <div className="flex items-center justify-between">
+          <BoutonRetour onClick={fermerOubli} label={t("Revenir à la connexion")} />
+          <LogoCapsela />
+          <div className="w-[38px] flex-shrink-0" />
+        </div>
 
         {forgotSent ? (
-          <div className="mt-[30px] flex flex-col items-center text-center px-[10px] py-5">
-            <span className="w-[52px] h-[52px] rounded-full bg-warm-bg text-terracotta flex items-center justify-center text-[22px] mb-4">
-              ✉
+          <div className="mt-[30px] flex flex-col items-center text-center py-5">
+            {/* Une enveloppe dessinée plutôt que le caractère ✉, que certains téléphones affichent en emoji (pas d'emoji dans l'interface). */}
+            <span aria-hidden="true" className="w-[52px] h-[52px] rounded-full bg-warm-bg text-terracotta flex items-center justify-center mb-4">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+                <rect x="3" y="5.5" width="18" height="13" rx="2" />
+                <path d="M3.5 7l8.5 6.5L20.5 7" />
+              </svg>
             </span>
             <div className="t-titre-carte text-ink">{t("Vérifie ta boîte mail")}</div>
             <div className="text-[13px] text-muted mt-2 leading-[1.5] max-w-[280px]">
