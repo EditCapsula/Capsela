@@ -1,5 +1,5 @@
 import type { AccessoireType, BijouType, CategoryKey, Coupe, IntensiteCouleur, Item, Matiere, OccasionKey, SacType, Season, ShoeType, Tons } from "./types";
-import { CATLABEL, SUBTYPES } from "./data";
+import { CATLABEL, OCC_FORMALITY, SUBTYPES } from "./data";
 
 /**
  * Attributs du moteur de règles stylistiques (matière, coupe, formalité,
@@ -453,22 +453,36 @@ export const CATS_VETEMENTS = ["haut", "pull", "pantalon", "jean", "jupe", "shor
 export const estVetement = (it: Item): boolean => (CATS_VETEMENTS as readonly string[]).includes(it.cat);
 
 /**
- * UNE ROBE DE SOIRÉE N'EST PAS DÉCONTRACTÉE (03/12/2026, arbitré : « si une robe est ajoutée au dressing avec une occasion soirée sa
- * formalité est supérieure à 1 »). Une pièce du dressing ne déclare pas de niveau de formalité : il se lit sur le nom, et une robe au
- * nom neutre (« Robe bordeaux ») valait 1, comme une robe t-shirt — elle passait alors pour une robe de voyage (R-S33). Une robe qui
- * déclare l'occasion Soirée vaut au moins 2. Un niveau déclaré (catalogue) passe avant ; les mots du nom qui donnent 3 ou 4 aussi.
- * ARBITRAGE ÉDITORIAL limité aux robes et à l'occasion Soirée.
+ * LA FORMALITÉ D'UNE PIÈCE DU DRESSING SUIT SES OCCASIONS (03/12/2026, demandé : « associe les niveaux de formalité aux pièces du
+ * dressing selon les occasions choisies » ; arbitré : « Mixte → 2 » et « le plus haut des deux »). Une pièce du dressing ne saisit pas
+ * de niveau : il se lisait sur le seul nom, et une robe au nom neutre déclarée Soirée valait 1, comme une robe t-shirt — elle passait
+ * pour une pièce de voyage (R-S33). Le niveau des occasions cochées (OCC_FORMALITY : Sport 0 ; Quotidien, Cocooning, Voyage 1 ;
+ * Travail, Rendez-vous, Soirée 3 ; Cérémonie 4) :
+ *   · toutes habillées (≥ 3) : la moins habillée d'entre elles (Travail + Cérémonie = 3) ;
+ *   · habillées et décontractées mêlées : 2 (robe Quotidien + Soirée) ;
+ *   · toutes décontractées : 1, 0 pour une pièce de Sport seulement.
+ * Les catalogues gardent leur niveau propre : seules les pièces du dressing (id hors catalogue) sont concernées. null : aucune occasion
+ * connue. ARBITRAGE ÉDITORIAL.
  */
-const FORMALITE_ROBE_DE_SOIREE = 2;
+export function formaliteDesOccasions(occasions: readonly string[] | null | undefined): number | null {
+  const niveaux = (occasions ?? []).map((o) => OCC_FORMALITY[o as OccasionKey]).filter((f): f is number => typeof f === "number");
+  if (!niveaux.length) return null;
+  const habillees = niveaux.filter((f) => f >= 3);
+  if (habillees.length === niveaux.length) return Math.min(...habillees);
+  if (habillees.length) return 2;
+  return niveaux.every((f) => f === 0) ? 0 : 1;
+}
 
 export function formalityOf(it: Item): number {
   if (it.niveauFormalite != null) return it.niveauFormalite;
   const text = n(it);
   if (it.shoeType === "Baskets" || MOTS_SPORT.test(text)) return 0;
-  if (/soie|tailleur|smoking|paillet|dentelle/.test(text) && /robe|blouse|combinaison/.test(text)) return 4;
-  if (/tailleur|blazer|escarpin|chemis|blouse|gilet|robe chemise|robe droite/.test(text)) return 3;
-  if (it.cat === "robe" && it.occasion?.includes("soiree")) return FORMALITE_ROBE_DE_SOIREE;
-  return 1;
+  // Le plus haut des deux : le nom (3 ou 4), ou les occasions d'une pièce du dressing.
+  const parLeNom = /soie|tailleur|smoking|paillet|dentelle/.test(text) && /robe|blouse|combinaison/.test(text) ? 4 : /tailleur|blazer|escarpin|chemis|blouse|gilet|robe chemise|robe droite/.test(text) ? 3 : null;
+  // Hors catalogue : même seuil que isCatalogId (catalog.ts), recopié pour ne pas importer catalog.ts, qui importe ce module.
+  const parLesOccasions = it.id >= 1001 ? null : formaliteDesOccasions(it.occasion);
+  if (parLeNom != null) return Math.max(parLeNom, parLesOccasions ?? 0);
+  return parLesOccasions ?? 1;
 }
 
 /**
