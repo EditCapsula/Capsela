@@ -437,6 +437,8 @@ export interface LeviersMesure {
   vesteFraicheFacultative?: boolean;
   /** Reproduit le comportement d'AVANT le 02/12/2026 : une robe qui laisse les bras nus ne recevait une veste par temps frais qu'au hasard. */
   robeBrasNusSansVeste?: boolean;
+  /** Reproduit le comportement d'AVANT le 03/12/2026 : en Voyage, une robe habillée ou épaules nues par temps frais pouvait être le socle (R-S33). */
+  robeHabilleeEnVoyage?: boolean;
   /**
    * Reproduit le comportement d'AVANT le 01/10/2026 : en automne, les
    * sandales à talons n'étaient jamais de saison, même pour une cérémonie ou
@@ -766,6 +768,20 @@ export function explainRecommendation(
   const t = Math.round(temp);
   const reasons = [`${t}° aujourd'hui`, weatherQualifier(t)];
   return reasons.join(" · ");
+}
+
+/**
+ * UNE ROBE DE VOYAGE (R-S33, 03/12/2026, arbitré : « Robe ≤ 1 seulement »). Décontractée (formalité ≤ 1, pas en denim, comme R-S19), et
+ * qui ne laisse ni les épaules ni les bras nus par temps frais (à SEUIL_SANS_EXTERIEUR ou en dessous) : manches courtes ou sans, ou
+ * une coupe épaules dénudées, bardot, bustier, dos nu écrite dans le nom ou le type. Une robe pull ou une robe t-shirt à manches
+ * longues le reste. ARBITRAGE ÉDITORIAL instruit sur l'occasion Voyage seulement.
+ */
+const COUPE_EPAULES_NUES = /[ée]paules? d[ée]nud[ée]es?|bardot|bustier|dos nu|off[- ]shoulder/i;
+export function robeDeVoyage(it: Item, temp: number): boolean {
+  if (it.cat !== "robe") return true;
+  if (formalityOf(it) > 1 || estDenim(it)) return false;
+  if (temp > SEUIL_SANS_EXTERIEUR) return true;
+  return !brasNus(it) && !COUPE_EPAULES_NUES.test(`${it.name} ${it.subtype ?? ""}`);
 }
 
 /**
@@ -1561,14 +1577,32 @@ export function generateOutfit(
     !piecesUniques.some(decontracte) &&
     hardBase.some((i) => i.cat === "haut" && decontracte(i)) &&
     hardBase.some((i) => BOTTOMS.includes(i.cat) && decontracte(i));
-  const useRobe = piecesUniques.length > 0 && !combinaisonEvitee && !robeHabilleeEvitee;
+  // R-S33 (03/12/2026, signalé : une robe bordeaux épaules dénudées pour « Pour ton voyage » par 5° ; arbitré : « Robe ≤ 1 seulement »)
+  // — en Voyage, la robe du socle est une robe de voyage (robeDeVoyage : décontractée, et pas épaules ou bras nus par temps frais).
+  // Même principe que R-S21 et R-S28 : évitée, pas interdite. Sans robe de voyage, la tenue part sur haut + bas quand un haut ET un bas
+  // décontractés existent ; sinon la robe reste (toujours une tenue). Avant, seul le tri dans la catégorie préférait la formalité ≤ 1 :
+  // une robe habillée restait le socle 4 fois sur 10 quand elle était la seule robe.
+  const robesDeVoyageSeulement = occasion === "voyage" && !leviers?.robeHabilleeEnVoyage;
+  const robeDeVoyageEvitee =
+    robesDeVoyageSeulement &&
+    piecesUniques.length > 0 &&
+    !piecesUniques.some((i) => robeDeVoyage(i, weather.temp)) &&
+    hardBase.some((i) => i.cat === "haut" && decontracte(i)) &&
+    hardBase.some((i) => BOTTOMS.includes(i.cat) && decontracte(i));
+  const useRobe = piecesUniques.length > 0 && !combinaisonEvitee && !robeHabilleeEvitee && !robeDeVoyageEvitee;
   socleRobe = useRobe;
   if (useRobe) {
     // R-S17 (25/08/2026, signalé) — même principe que pour le haut ci-dessous :
     // pas de robe chemise en soirée habillée, préférence molle.
     const extraR17: ((i: Item) => boolean) | undefined = soireeHabilleeTirage ? (i) => i.subtype !== "Chemise" : undefined;
     // R-S21 : en Voyage, la robe avant la combinaison (préférence molle, comme R-S17).
-    const r = pick(ONEPIECE_CATS, true, extraR17 ?? (eviterCombinaison ? (i) => i.cat !== "combinaison" : undefined));
+    // R-S33 : en Voyage, une robe de voyage d'abord (molle, comme R-S21 : jamais la catégorie vidée).
+    const extraVoyage = eviterCombinaison
+      ? (i: Item) => i.cat !== "combinaison" && (!robesDeVoyageSeulement || robeDeVoyage(i, weather.temp))
+      : robesDeVoyageSeulement
+        ? (i: Item) => robeDeVoyage(i, weather.temp)
+        : undefined;
+    const r = pick(ONEPIECE_CATS, true, extraR17 ?? extraVoyage);
     if (r) ids.push(r.id);
     primaryTop = r;
     // Collant seulement pour une robe (jambes nues) — une combinaison
@@ -2426,7 +2460,10 @@ export function candidatsDeRemplacement(
   }
   // R-S19 — symétrique du tirage : en Voyage, les pièces décontractées d'abord, les baskets d'abord pour les chaussures. Molle.
   if (occasion === "voyage") {
-    const souples = candidates.filter((i) => (cat === "chaussures" ? i.shoeType === "Baskets" || formalityOf(i) === 0 : formalityOf(i) <= 1 && !estDenim(i)));
+    // R-S33 : une robe de voyage, aussi (épaules et bras couverts par temps frais).
+    const souples = candidates.filter((i) =>
+      cat === "chaussures" ? i.shoeType === "Baskets" || formalityOf(i) === 0 : formalityOf(i) <= 1 && !estDenim(i) && (!weather || robeDeVoyage(i, weather.temp))
+    );
     if (souples.length) candidates = souples;
     if (weather) {
       const matiere = candidates.filter((i) => matiereDeVoyage(i, weather.season));
