@@ -28,9 +28,12 @@ export default function WelcomeScreen() {
         >
           {t("Commencer")}
         </Button>
-        <button onClick={actions.goLogin} className="text-center py-2 text-[13px] text-muted cursor-pointer">
-          {t("J'ai déjà un compte")} · <span className="text-gold">{t("Se connecter")}</span>
-        </button>
+        {/* UN VRAI BOUTON SECONDAIRE (03/12/2026, demandé : « le même principe que Jow, avec un CTA secondaire J'ai déjà un compte
+            Capsela ») : le lien discret sous « Commencer » devient un bouton de même taille, en filet clair sur le fond sombre — un seul
+            bouton plein dans le groupe. */}
+        <Button variante="secondaire" pleine={false} className="!border-cream/40 !text-cream" onClick={actions.goLogin}>
+          {t("J'ai déjà un compte Capsela")}
+        </Button>
       </div>
     </div>
   );
