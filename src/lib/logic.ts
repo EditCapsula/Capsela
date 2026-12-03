@@ -3,7 +3,7 @@ import { estDansLUnivers } from "./univers";
 import type { AccessoireType, CapsuleSeason, CategoryKey, DateContext, Item, OccasionKey, OutfitFailureReason, ShoeType, WorkMode } from "./types";
 import type { Weather } from "./data";
 import { BAS_CATS, CATLABEL, OCCASIONS, OCCASION_STYLE_PREFS, PREFS_ENTRETIEN, PREFS_SOIREE_HABILLEE, effectiveFormality, isBag, isRainy, isSunny, necessiteLeSoleil } from "./data";
-import { detectSacType } from "./attributes";
+import { detectAccessoireType, detectSacType } from "./attributes";
 import { BONUS_SILHOUETTE_RONDE_EN_PRODUCTION, bonusSilhouetteRonde, type Corpulence } from "./silhouetteRonde";
 import { BONUS_COUPES_PREFEREES_EN_PRODUCTION, bonusCoupesPreferees } from "./coupesPieces";
 import type { CoupePreferee } from "./preferencesSilhouette";
@@ -198,6 +198,12 @@ export function applySportCocooningFilter(
   // manuel de Création de looks (même portée que les autres règles ici).
   if (occasion !== "sport") {
     r = r.filter((i) => i.accessoireType !== "Gourde");
+  }
+  // R-B25 (03/12/2026, signalé : une casquette bordeaux dans « Look 2 · Travail » de la Capsule ; demandé : « pas de casquette pour un
+  // look travail ») — exclue de l'occasion Travail, présentiel comme télétravail, jamais relâchée. Le type saisi, sinon lu dans le nom
+  // (une casquette du dressing saisie sans type). ARBITRAGE ÉDITORIAL limité à la casquette et à l'occasion Travail.
+  if (occasion === "travail_formel") {
+    r = r.filter((i) => i.cat !== "accessoire" || (i.accessoireType ?? detectAccessoireType(i.name)) !== "Casquette");
   }
   if (occasion === "sport") {
     // R-B11 — correspondance stricte, pas un seuil minimum : liste blanche
@@ -437,6 +443,10 @@ export interface LeviersMesure {
   vesteFraicheFacultative?: boolean;
   /** Reproduit le comportement d'AVANT le 02/12/2026 : une robe qui laisse les bras nus ne recevait une veste par temps frais qu'au hasard. */
   robeBrasNusSansVeste?: boolean;
+  /** Reproduit le comportement d'AVANT le 03/12/2026 : un t-shirt par temps frais, sans veste, ne recevait une couche qu'au hasard (R-S34). */
+  tshirtSansCouche?: boolean;
+  /** Reproduit le comportement d'AVANT le 03/12/2026 : en Voyage, une robe habillée ou épaules nues par temps frais pouvait être le socle (R-S33). */
+  robeHabilleeEnVoyage?: boolean;
   /**
    * Reproduit le comportement d'AVANT le 01/10/2026 : en automne, les
    * sandales à talons n'étaient jamais de saison, même pour une cérémonie ou
@@ -766,6 +776,30 @@ export function explainRecommendation(
   const t = Math.round(temp);
   const reasons = [`${t}° aujourd'hui`, weatherQualifier(t)];
   return reasons.join(" · ");
+}
+
+/**
+ * UNE ROBE DE VOYAGE (R-S33, 03/12/2026, arbitré : « Robe ≤ 1 seulement »). Décontractée (formalité ≤ 1, pas en denim, comme R-S19), et
+ * qui ne laisse ni les épaules ni les bras nus par temps frais (à SEUIL_SANS_EXTERIEUR ou en dessous) : manches courtes ou sans, ou
+ * une coupe épaules dénudées, bardot, bustier, dos nu écrite dans le nom ou le type. Une robe pull ou une robe t-shirt à manches
+ * longues le reste. ARBITRAGE ÉDITORIAL instruit sur l'occasion Voyage seulement.
+ */
+/**
+ * UN HAUT QUI LAISSE LES BRAS NUS (R-S34) : manches courtes ou sans (brasNus) ; manches inconnues, un t-shirt, un débardeur ou un top
+ * à bretelles au nom — sauf « manches longues » écrit dans le nom.
+ */
+export function hautBrasNus(it: Item): boolean {
+  if (it.manches) return brasNus(it);
+  const nom = `${it.name} ${it.subtype ?? ""}`;
+  return !/manches? longues?/i.test(nom) && /t-shirt|tee-shirt|tee shirt|débardeur|bretelles|caraco/i.test(nom);
+}
+
+const COUPE_EPAULES_NUES = /[ée]paules? d[ée]nud[ée]es?|bardot|bustier|dos nu|off[- ]shoulder/i;
+export function robeDeVoyage(it: Item, temp: number): boolean {
+  if (it.cat !== "robe") return true;
+  if (formalityOf(it) > 1 || estDenim(it)) return false;
+  if (temp > SEUIL_SANS_EXTERIEUR) return true;
+  return !brasNus(it) && !COUPE_EPAULES_NUES.test(`${it.name} ${it.subtype ?? ""}`);
 }
 
 /**
@@ -1561,14 +1595,32 @@ export function generateOutfit(
     !piecesUniques.some(decontracte) &&
     hardBase.some((i) => i.cat === "haut" && decontracte(i)) &&
     hardBase.some((i) => BOTTOMS.includes(i.cat) && decontracte(i));
-  const useRobe = piecesUniques.length > 0 && !combinaisonEvitee && !robeHabilleeEvitee;
+  // R-S33 (03/12/2026, signalé : une robe bordeaux épaules dénudées pour « Pour ton voyage » par 5° ; arbitré : « Robe ≤ 1 seulement »)
+  // — en Voyage, la robe du socle est une robe de voyage (robeDeVoyage : décontractée, et pas épaules ou bras nus par temps frais).
+  // Même principe que R-S21 et R-S28 : évitée, pas interdite. Sans robe de voyage, la tenue part sur haut + bas quand un haut ET un bas
+  // décontractés existent ; sinon la robe reste (toujours une tenue). Avant, seul le tri dans la catégorie préférait la formalité ≤ 1 :
+  // une robe habillée restait le socle 4 fois sur 10 quand elle était la seule robe.
+  const robesDeVoyageSeulement = occasion === "voyage" && !leviers?.robeHabilleeEnVoyage;
+  const robeDeVoyageEvitee =
+    robesDeVoyageSeulement &&
+    piecesUniques.length > 0 &&
+    !piecesUniques.some((i) => robeDeVoyage(i, weather.temp)) &&
+    hardBase.some((i) => i.cat === "haut" && decontracte(i)) &&
+    hardBase.some((i) => BOTTOMS.includes(i.cat) && decontracte(i));
+  const useRobe = piecesUniques.length > 0 && !combinaisonEvitee && !robeHabilleeEvitee && !robeDeVoyageEvitee;
   socleRobe = useRobe;
   if (useRobe) {
     // R-S17 (25/08/2026, signalé) — même principe que pour le haut ci-dessous :
     // pas de robe chemise en soirée habillée, préférence molle.
     const extraR17: ((i: Item) => boolean) | undefined = soireeHabilleeTirage ? (i) => i.subtype !== "Chemise" : undefined;
     // R-S21 : en Voyage, la robe avant la combinaison (préférence molle, comme R-S17).
-    const r = pick(ONEPIECE_CATS, true, extraR17 ?? (eviterCombinaison ? (i) => i.cat !== "combinaison" : undefined));
+    // R-S33 : en Voyage, une robe de voyage d'abord (molle, comme R-S21 : jamais la catégorie vidée).
+    const extraVoyage = eviterCombinaison
+      ? (i: Item) => i.cat !== "combinaison" && (!robesDeVoyageSeulement || robeDeVoyage(i, weather.temp))
+      : robesDeVoyageSeulement
+        ? (i: Item) => robeDeVoyage(i, weather.temp)
+        : undefined;
+    const r = pick(ONEPIECE_CATS, true, extraR17 ?? extraVoyage);
     if (r) ids.push(r.id);
     primaryTop = r;
     // Collant seulement pour une robe (jambes nues) — une combinaison
@@ -1830,9 +1882,24 @@ export function generateOutfit(
   // candidate est "calque" — jamais 2 calques, jamais de calque en contexte
   // habillé sans validation manuelle (uniquement possible depuis le picker
   // manuel, pas ici), jamais non plus si une veste est déjà dans la tenue.
-  if (!useRobe && !hasVeste && Math.random() < 0.35) {
+  // R-S34 (03/12/2026, signalé : « Avec un jean droit », look Date d'hiver de la Capsule, un t-shirt blanc sous le manteau ; demandé :
+  // « il manque une pièce au-dessus du tee-shirt ») — un haut qui laisse les bras nus (hautBrasNus), à SEUIL_SOIREE_FRAICHE ou en
+  // dessous, sans veste dans la tenue, reçoit TOUJOURS sa couche : la superposition R-B8 ci-dessous n'est plus tirée au hasard (35 %),
+  // et vaut aussi en contexte habillé (un pull sur un t-shirt pour un rendez-vous). Le manteau ne compte pas : il s'ouvre et s'enlève.
+  // Sans pull ni calque admis dans le pool, rien n'est forcé. Ni Sport ni Cocooning, comme la veste par temps frais.
+  const coucheSurBrasNus =
+    !leviers?.tshirtSansCouche &&
+    !useRobe &&
+    !hasVeste &&
+    occasion !== "sport" &&
+    occasion !== "cocooning" &&
+    weather.temp <= SEUIL_SOIREE_FRAICHE &&
+    primaryTop?.cat === "haut" &&
+    hautBrasNus(primaryTop) &&
+    !chosen.some((c) => c.cat === "pull");
+  if (!useRobe && !hasVeste && (coucheSurBrasNus || Math.random() < 0.35)) {
     const firstLayer = chosen.find((c) => TOP_LAYER_CATS.includes(c.cat));
-    if (firstLayer && rolePieceOf(firstLayer) === "base" && !dressy) {
+    if (firstLayer && rolePieceOf(firstLayer) === "base" && (!dressy || coucheSurBrasNus)) {
       // La base déjà choisie ancre l'occasion : le calque n'a pas à repasser
       // par le narrowing heuristique d'occasion (son vocabulaire propre —
       // gilet, cardigan — ne recoupe pas forcément les mots-clés de
@@ -2426,7 +2493,10 @@ export function candidatsDeRemplacement(
   }
   // R-S19 — symétrique du tirage : en Voyage, les pièces décontractées d'abord, les baskets d'abord pour les chaussures. Molle.
   if (occasion === "voyage") {
-    const souples = candidates.filter((i) => (cat === "chaussures" ? i.shoeType === "Baskets" || formalityOf(i) === 0 : formalityOf(i) <= 1 && !estDenim(i)));
+    // R-S33 : une robe de voyage, aussi (épaules et bras couverts par temps frais).
+    const souples = candidates.filter((i) =>
+      cat === "chaussures" ? i.shoeType === "Baskets" || formalityOf(i) === 0 : formalityOf(i) <= 1 && !estDenim(i) && (!weather || robeDeVoyage(i, weather.temp))
+    );
     if (souples.length) candidates = souples;
     if (weather) {
       const matiere = candidates.filter((i) => matiereDeVoyage(i, weather.season));
