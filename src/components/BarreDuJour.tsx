@@ -4,6 +4,7 @@ import { libelle } from "@/lib/traductions/libellesDonnees";
 import { useState } from "react";
 import { IconeTuile } from "@/components/PlanifierUI";
 import { useDonneesJour, type RetroJour } from "@/components/JourMeteo";
+import LoadingSpinner from "@/components/LoadingSpinner";
 import { JOUR_MAX, libelleJour, libelleJourCourt } from "@/lib/jourConsulte";
 import { useCapsela } from "@/lib/store";
 import { degres } from "@/lib/unites";
@@ -54,7 +55,7 @@ export default function BarreDuJour({
   // La note sur la source de la météo (« Météo actuelle de ta ville — active la géolocalisation… ») est derrière un « i » (14/10/2026,
   // demandé) : elle ne s'affiche qu'à la demande au lieu d'occuper une ligne sous la barre.
   const [noteOuverte, setNoteOuverte] = useState(false);
-  const { geoCity, geoLoading, decalage, date, enRetro, enAttente, temp, label, note, amplitude } = useDonneesJour(retro);
+  const { geoCity, geoLoading, decalage, date, enRetro, enAttente, meteoEnRetard, temp, label, note, amplitude } = useDonneesJour(retro);
   const soleil = !!label && /soleil|dégagé|clair|ensoleill/i.test(label);
 
   return (
@@ -113,6 +114,12 @@ export default function BarreDuJour({
           )}
         </div>
 
+        {/* La météo tarde (03/12/2026) : un petit spinner à la place de la température. */}
+        {meteoEnRetard && (
+          <span role="status" aria-label="Météo en cours de chargement" className="flex-shrink-0 inline-flex">
+            <LoadingSpinner size={26} />
+          </span>
+        )}
         {!enAttente && temp != null && (
           <div className="flex-shrink-0 text-right" aria-label={`${degres(temp)}${label ? `, ${libelle(label)}` : ""}`}>
             <div className="flex items-center justify-end gap-[6px] text-terracotta">
@@ -152,7 +159,7 @@ const MONTHS_EN_ABREGES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug
 export function EnTeteJour({ retro, className = "" }: { retro?: RetroJour; className?: string }) {
   const { actions } = useCapsela();
   const [noteOuverte, setNoteOuverte] = useState(false);
-  const { geoCity, geoLoading, decalage, date, enRetro, enAttente, temp, label, note, amplitude } = useDonneesJour(retro);
+  const { geoCity, geoLoading, decalage, date, enRetro, enAttente, meteoEnRetard, temp, label, note, amplitude } = useDonneesJour(retro);
   const soleil = !!label && /soleil|dégagé|clair|ensoleill/i.test(label);
   const jour = enRetro ? -retro!.jours : decalage;
   const d = enRetro ? retro!.date : date;
@@ -214,6 +221,11 @@ export function EnTeteJour({ retro, className = "" }: { retro?: RetroJour; class
           >
             <IconeInfo />
           </button>
+        )}
+        {meteoEnRetard && (
+          <span role="status" aria-label="Météo en cours de chargement" className="flex-shrink-0 inline-flex">
+            <LoadingSpinner size={22} />
+          </span>
         )}
         {!enAttente && temp != null && (
           <>

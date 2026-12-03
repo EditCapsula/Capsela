@@ -1,5 +1,6 @@
 "use client";
 
+import LoadingSpinner from "@/components/LoadingSpinner";
 import Card from "@/components/Card";
 import { WEATHER_ICONS } from "@/lib/data";
 import { JOUR_MAX, libelleJour, libelleJourCourt, quandPhrase } from "@/lib/jourConsulte";
@@ -54,16 +55,19 @@ export interface RetroJour {
  * qui va avec (jamais une prévision pour une tenue passée), et la note qui dit d'où elle vient.
  */
 export function useDonneesJour(retro?: RetroJour) {
-  const { geoCity, geoLoading, geoIsLive, sourceMeteo, jourConsulte } = useCapsela();
+  const { geoCity, geoLoading, geoIsLive, sourceMeteo, meteoEnRetard: meteoAttendue, jourConsulte } = useCapsela();
   const { decalage, date, meteoPrevue, amplitude, previsionEnChargement } = jourConsulte;
   const enRetro = Boolean(retro && retro.jours > 0 && decalage === 0);
   const enAttente = !enRetro && (geoLoading || previsionEnChargement);
   // MÉTÉO PAR DÉFAUT, RIEN D'AFFICHÉ (03/12/2026, signalé : « 24 degrés à Paris » à la connexion) : la valeur de repli sert à composer la
   // tenue, elle n'est pas la météo du jour. L'écran ne montre pas de température ; la note dit que la météo est indisponible.
   const meteoInventee = !enRetro && decalage === 0 && sourceMeteo === "defaut";
+  // Encore attendue (réponse au-delà des 4 s) : un petit spinner à la place de la température, sans note (03/12/2026, demandé : « au lieu
+  // de mettre un texte aussi long pour la météo, un petit spinner de chargement »).
+  const meteoEnRetard = meteoInventee && meteoAttendue;
   const temp = enRetro ? retro!.temp : meteoInventee ? null : decalage === 0 ? geoCity.temp : meteoPrevue?.temp;
   const label = enRetro ? retro!.label : meteoInventee ? null : decalage === 0 ? geoCity.label : meteoPrevue?.label;
-  const note = enAttente || enRetro
+  const note = enAttente || enRetro || meteoEnRetard
     ? null
     : decalage > 0
       ? meteoPrevue
@@ -75,13 +79,13 @@ export function useDonneesJour(retro?: RetroJour) {
           ? "Météo actuelle de ta ville — active la géolocalisation pour celle de ta position."
           : sourceMeteo === "derniere_position"
             ? "Position indisponible — dernière météo enregistrée à ta position."
-            : "Météo indisponible pour l'instant — tenue composée sur les températures habituelles de la saison. Elle se met à jour dès que la météo répond.";
-  return { geoCity, geoLoading, decalage, date, enRetro, enAttente, temp, label, note, amplitude: enRetro ? null : amplitude };
+            : "Météo indisponible — tenue composée sur les températures de saison.";
+  return { geoCity, geoLoading, decalage, date, enRetro, enAttente, meteoEnRetard, temp, label, note, amplitude: enRetro ? null : amplitude };
 }
 
 export function JourEtMeteo({ className = "", retro }: { className?: string; retro?: RetroJour }) {
   const { actions } = useCapsela();
-  const { geoCity, geoLoading, decalage, date, enRetro, enAttente, temp, label, note } = useDonneesJour(retro);
+  const { geoCity, geoLoading, decalage, date, enRetro, enAttente, meteoEnRetard, temp, label, note } = useDonneesJour(retro);
 
   const chevron = "w-[30px] h-[36px] flex items-center justify-center flex-shrink-0 cursor-pointer disabled:cursor-default disabled:opacity-30 text-terracotta";
 
@@ -140,6 +144,11 @@ export function JourEtMeteo({ className = "", retro }: { className?: string; ret
               <span className="flex-1 min-w-0 text-[12px] text-ink whitespace-nowrap overflow-hidden text-ellipsis">
                 {enRetro ? (temp != null ? "Météo enregistrée" : "Météo non conservée") : geoCity.city}
               </span>
+              {meteoEnRetard && (
+          <span role="status" aria-label="Météo en cours de chargement" className="flex-shrink-0 inline-flex">
+            <LoadingSpinner size={18} />
+          </span>
+        )}
               {temp != null && label && (
                 <span className="flex items-center gap-[5px] flex-shrink-0 text-[12px] text-ink-soft whitespace-nowrap">
                   <span aria-hidden="true">{WEATHER_ICONS[label] || "🌤️"}</span>
