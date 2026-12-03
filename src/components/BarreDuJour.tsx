@@ -44,11 +44,10 @@ const chevron = "relative after:absolute after:content-[''] after:-inset-x-[7px]
 export default function BarreDuJour({
   className = "",
   retro,
-  meteoEnLigne = false,
 }: {
   className?: string;
   retro?: RetroJour;
-  /** La température et la condition sur UNE ligne (« 9° · Nuageux », 12/11/2026) : Ma tenue du jour, puis l'accueil le même jour (demandé). */
+  /** Sans effet depuis le 03/12/2026 (piste C : la météo est toujours sur sa ligne, sous la date) ; gardé pour les appelants. */
   meteoEnLigne?: boolean;
 }) {
   const { actions } = useCapsela();
@@ -57,87 +56,94 @@ export default function BarreDuJour({
   const [noteOuverte, setNoteOuverte] = useState(false);
   const { geoCity, geoLoading, decalage, date, enRetro, enAttente, meteoEnRetard, temp, label, note, amplitude } = useDonneesJour(retro);
   const soleil = !!label && /soleil|dégagé|clair|ensoleill/i.test(label);
+  const libelleDuJour = enRetro ? libelleJour(-retro!.jours, retro!.date) : libelleJour(decalage, date);
 
+  /*
+   * LA DATE EN SURTITRE (03/12/2026, piste C retenue sur la planche « Entête du jour » : « on part sur C »). Avant : le jour et la ville
+   * à gauche, la température, la condition et « Max · min » empilés à droite — trois hauteurs différentes, l'œil ne savait pas où lire.
+   * Désormais, centrés entre les deux flèches : en capitales espacées le jour, sa date et la ville (« AUJOURD'HUI · JEUDI 3 · PARIS ») ;
+   * dessous, l'icône du ciel, la température et la plage du jour. La condition n'est plus écrite (demandé : « l'icône est assez
+   * claire, pas besoin d'afficher Ensoleillé »). Mêmes gestes : flèches, jour (retour à aujourd'hui), ville (Localisation & météo), « i ».
+   */
   return (
     <div className={className}>
       {/* data-tour : la cible « Prépare les jours suivants » de la visite guidée de l'accueil (lib/visites.ts). */}
-      <div className="flex items-center justify-between gap-3" data-tour="jour-meteo">
-        <div className="flex items-center min-w-0 text-[12.5px] font-medium text-muted-3">
-          <button
-            onClick={() => (retro && decalage === 0 ? retro.precedent != null && retro.onChange(retro.precedent) : actions.choisirJour(decalage - 1))}
-            disabled={retro && decalage === 0 ? retro.precedent == null : decalage === 0}
-            aria-label={retro && decalage === 0 ? "Tenue passée précédente" : "Jour précédent"}
-            className={chevron}
-          >
-            <Chevron vers="gauche" />
-          </button>
-          <button
-            onClick={() => (enRetro ? retro!.onChange(0) : decalage > 0 && actions.choisirJour(0))}
-            aria-label={enRetro ? `${libelleJour(-retro!.jours, retro!.date)}. Revenir à aujourd'hui` : decalage > 0 ? `${libelleJour(decalage, date)}. Revenir à aujourd'hui` : libelleJour(decalage, date)}
-            aria-live="polite"
-            className={"whitespace-nowrap min-h-[44px] " + (enRetro || decalage > 0 ? "cursor-pointer" : "cursor-default")}
-          >
-            {enRetro ? libelleJourCourt(-retro!.jours, retro!.date) : libelleJourCourt(decalage, date)}
-          </button>
-          <button
-            onClick={() => (enRetro ? retro!.onChange(retro!.suivant) : actions.choisirJour(decalage + 1))}
-            disabled={enRetro ? false : decalage >= JOUR_MAX}
-            aria-label={enRetro ? "Tenue passée suivante" : "Jour suivant"}
-            className={chevron}
-          >
-            <Chevron vers="droite" />
-          </button>
-          <span aria-hidden="true" className="text-muted mr-[6px]">·</span>
-          <button
-            onClick={() => actions.goPreferences("localisation")}
-            aria-label={`Localisation : ${geoCity.city}. Régler la localisation et la météo`}
-            className="flex items-center gap-[6px] min-w-0 min-h-[44px] text-ink cursor-pointer"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" className="flex-shrink-0 text-muted" style={{ display: "block" }}>
-              <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
-                <path d="M12 12.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z" />
-              </g>
-            </svg>
-            <span className="truncate">{enAttente ? (geoLoading ? "Localisation…" : "Prévision…") : enRetro ? "Météo enregistrée" : geoCity.city}</span>
-          </button>
-          {note && (
+      <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center" data-tour="jour-meteo">
+        <button
+          onClick={() => (retro && decalage === 0 ? retro.precedent != null && retro.onChange(retro.precedent) : actions.choisirJour(decalage - 1))}
+          disabled={retro && decalage === 0 ? retro.precedent == null : decalage === 0}
+          aria-label={retro && decalage === 0 ? "Tenue passée précédente" : "Jour précédent"}
+          className={chevron + " justify-self-start"}
+        >
+          <Chevron vers="gauche" />
+        </button>
+
+        <div className="min-w-0 text-center">
+          <div className="flex items-center justify-center min-w-0 t-surtitre text-sand-text">
             <button
-              type="button"
-              onClick={() => setNoteOuverte((v) => !v)}
-              aria-expanded={noteOuverte}
-              aria-label="D'où vient cette météo ?"
-              className="w-[30px] h-[44px] flex items-center justify-center flex-shrink-0 cursor-pointer text-terracotta"
+              onClick={() => (enRetro ? retro!.onChange(0) : decalage > 0 && actions.choisirJour(0))}
+              aria-label={enRetro || decalage > 0 ? `${libelleDuJour}. Revenir à aujourd'hui` : libelleDuJour}
+              aria-live="polite"
+              className={"uppercase tracking-[inherit] whitespace-nowrap min-h-[28px] " + (enRetro || decalage > 0 ? "cursor-pointer" : "cursor-default")}
             >
-              <IconeInfo />
+              {libelleDuJour}
             </button>
-          )}
+            {/* Un bouton n'hérite pas de la mise en capitales (règle des navigateurs) : posée sur chacun. */}
+            <span aria-hidden="true" className="mx-[6px]">·</span>
+            <button
+              onClick={() => actions.goPreferences("localisation")}
+              aria-label={`Localisation : ${geoCity.city}. Régler la localisation et la météo`}
+              className="uppercase tracking-[inherit] min-w-0 truncate min-h-[28px] cursor-pointer"
+            >
+              {enAttente ? (geoLoading ? "Localisation…" : "Prévision…") : geoCity.city}
+            </button>
+            {note && (
+              <button
+                type="button"
+                onClick={() => setNoteOuverte((v) => !v)}
+                aria-expanded={noteOuverte}
+                aria-label="D'où vient cette météo ?"
+                className="relative w-[26px] h-[28px] flex items-center justify-center flex-shrink-0 cursor-pointer text-terracotta after:absolute after:content-[''] after:-inset-[8px]"
+              >
+                <IconeInfo />
+              </button>
+            )}
+          </div>
+
+          <div className="mt-[4px] min-h-[22px] flex items-center justify-center gap-[6px] text-[14px] text-ink-soft tabular-nums">
+            {meteoEnRetard && (
+              <span role="status" aria-label="Météo en cours de chargement" className="inline-flex">
+                <LoadingSpinner size={20} />
+              </span>
+            )}
+            {!enAttente && temp != null && (
+              <span className="inline-flex items-center gap-[6px] whitespace-nowrap" aria-label={`${degres(temp)}${label ? `, ${libelle(label)}` : ""}${amplitude ? `, de ${degres(amplitude.min)} à ${degres(amplitude.max)}` : ""}`}>
+                <span aria-hidden="true" className="text-terracotta">
+                  <IconeTuile nom={soleil ? "apresmidi" : "nuage"} taille={18} />
+                </span>
+                <span aria-hidden="true" className="font-semibold text-ink">{degres(temp)}</span>
+                {amplitude && (
+                  <span aria-hidden="true">
+                    · {degres(amplitude.min)} à {degres(amplitude.max)}
+                  </span>
+                )}
+              </span>
+            )}
+            {enRetro && temp == null && <span className="text-muted">Météo non conservée</span>}
+          </div>
         </div>
 
-        {/* La météo tarde (03/12/2026) : un petit spinner à la place de la température. */}
-        {meteoEnRetard && (
-          <span role="status" aria-label="Météo en cours de chargement" className="flex-shrink-0 inline-flex">
-            <LoadingSpinner size={26} />
-          </span>
-        )}
-        {!enAttente && temp != null && (
-          <div className="flex-shrink-0 text-right" aria-label={`${degres(temp)}${label ? `, ${libelle(label)}` : ""}`}>
-            <div className="flex items-center justify-end gap-[6px] text-terracotta">
-              <IconeTuile nom={soleil ? "apresmidi" : "nuage"} taille={meteoEnLigne ? 18 : 22} />
-              <span className={(meteoEnLigne ? "text-[15px]" : "text-[20px]") + " font-medium text-ink tabular-nums whitespace-nowrap"}>
-                {degres(temp)}
-                {/* Sur une ligne dès 430 px (360 px avant le 15/11/2026 : à 390, la ville était coupée en « Ga… ») ; plus étroit, la condition
-                    repasse dessous pour laisser la ville lisible. */}
-                {meteoEnLigne && label && <span className="hidden min-[430px]:inline text-[13px] font-normal text-muted"> · {libelle(label)}</span>}
-              </span>
-            </div>
-            {label && <div className={"text-[11px] text-muted mt-[2px] whitespace-nowrap" + (meteoEnLigne ? " min-[430px]:hidden" : "")}>{libelle(label)}</div>}
-            {amplitude && <div className="text-[11px] text-muted-3 whitespace-nowrap tabular-nums">Max {degres(amplitude.max)} · min {degres(amplitude.min)}</div>}
-          </div>
-        )}
+        <button
+          onClick={() => (enRetro ? retro!.onChange(retro!.suivant) : actions.choisirJour(decalage + 1))}
+          disabled={enRetro ? false : decalage >= JOUR_MAX}
+          aria-label={enRetro ? "Tenue passée suivante" : "Jour suivant"}
+          className={chevron + " justify-self-end"}
+        >
+          <Chevron vers="droite" />
+        </button>
       </div>
       {note && noteOuverte && (
-        <div role="status" className="text-[11.5px] text-ink-soft leading-[1.45] mt-[2px] rounded-[12px] bg-warm-bg px-3 py-2">
+        <div role="status" className="text-[11.5px] text-ink-soft leading-[1.45] mt-[4px] rounded-[12px] bg-warm-bg px-3 py-2">
           {note}
         </div>
       )}
