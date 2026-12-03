@@ -17,10 +17,10 @@ import { langue } from "@/lib/langue";
  * Mêmes données et mêmes gestes que JourEtMeteo (useDonneesJour) : les chevrons changent le jour consulté — ou remontent aux
  * tenues passées —, la ville ouvre « Localisation & météo ». « Max · min » vient de la prévision (previsionPour) ; sans prévision complète du jour, la ligne n'est pas affichée.
  */
-function Chevron({ vers }: { vers: "gauche" | "droite" }) {
+function Chevron({ vers, taille = 13 }: { vers: "gauche" | "droite"; taille?: number }) {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style={{ display: "block" }}>
-      <path d={vers === "gauche" ? "M14.5 6l-6 6 6 6" : "M9.5 6l6 6-6 6"} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={taille} height={taille} viewBox="0 0 24 24" aria-hidden="true" style={{ display: "block" }}>
+      <path d={vers === "gauche" ? "M14.5 6l-6 6 6 6" : "M9.5 6l6 6-6 6"} fill="none" stroke="currentColor" strokeWidth={taille > 13 ? 2 : 1.7} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -68,20 +68,20 @@ export default function BarreDuJour({
   return (
     <div className={className}>
       {/* data-tour : la cible « Prépare les jours suivants » de la visite guidée de l'accueil (lib/visites.ts). */}
-      <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center" data-tour="jour-meteo">
+      {/* LE BLOC BLANC SUR TOUTE LA LARGEUR, FLÈCHES COMPRISES (03/12/2026, demandé : « il faut que ce soit toute la largeur et les
+          flèches incluses ; agrandis les flèches ») : une carte (fond, filet, coins de 18 px) ; flèches de 20 px au lieu de 13. */}
+      <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center bg-card border border-border rounded-[18px] px-[2px] py-[6px]" data-tour="jour-meteo">
         <button
           onClick={() => (retro && decalage === 0 ? retro.precedent != null && retro.onChange(retro.precedent) : actions.choisirJour(decalage - 1))}
           disabled={retro && decalage === 0 ? retro.precedent == null : decalage === 0}
           aria-label={retro && decalage === 0 ? "Tenue passée précédente" : "Jour précédent"}
           className={chevron + " justify-self-start"}
         >
-          <Chevron vers="gauche" />
+          <Chevron vers="gauche" taille={20} />
         </button>
 
         <div className="min-w-0 flex justify-center">
-          {/* LA DATE ET LA TEMPÉRATURE SUR UN FOND BLANC (03/12/2026, demandé : « essaie de mettre un fond blanc derrière la date », puis
-              « derrière la date et la température ») : un seul bloc de carte, filet compris, qui se détache du fond crème. */}
-          <div className="inline-flex flex-col items-center max-w-full min-w-0 text-center bg-card border border-border rounded-[18px] px-[16px] pt-[4px] pb-[6px]">
+          <div className="inline-flex flex-col items-center max-w-full min-w-0 text-center">
           <div className="flex items-center justify-center max-w-full min-w-0 t-surtitre text-sand-text">
             <button
               onClick={() => (enRetro ? retro!.onChange(0) : decalage > 0 && actions.choisirJour(0))}
@@ -143,7 +143,7 @@ export default function BarreDuJour({
           aria-label={enRetro ? "Tenue passée suivante" : "Jour suivant"}
           className={chevron + " justify-self-end"}
         >
-          <Chevron vers="droite" />
+          <Chevron vers="droite" taille={20} />
         </button>
       </div>
       {note && noteOuverte && (
