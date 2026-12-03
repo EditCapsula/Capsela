@@ -3,7 +3,7 @@ import { estDansLUnivers } from "./univers";
 import type { AccessoireType, CapsuleSeason, CategoryKey, DateContext, Item, OccasionKey, OutfitFailureReason, ShoeType, WorkMode } from "./types";
 import type { Weather } from "./data";
 import { BAS_CATS, CATLABEL, OCCASIONS, OCCASION_STYLE_PREFS, PREFS_ENTRETIEN, PREFS_SOIREE_HABILLEE, effectiveFormality, isBag, isRainy, isSunny, necessiteLeSoleil } from "./data";
-import { detectSacType } from "./attributes";
+import { detectAccessoireType, detectSacType } from "./attributes";
 import { BONUS_SILHOUETTE_RONDE_EN_PRODUCTION, bonusSilhouetteRonde, type Corpulence } from "./silhouetteRonde";
 import { BONUS_COUPES_PREFEREES_EN_PRODUCTION, bonusCoupesPreferees } from "./coupesPieces";
 import type { CoupePreferee } from "./preferencesSilhouette";
@@ -198,6 +198,12 @@ export function applySportCocooningFilter(
   // manuel de Création de looks (même portée que les autres règles ici).
   if (occasion !== "sport") {
     r = r.filter((i) => i.accessoireType !== "Gourde");
+  }
+  // R-B25 (03/12/2026, signalé : une casquette bordeaux dans « Look 2 · Travail » de la Capsule ; demandé : « pas de casquette pour un
+  // look travail ») — exclue de l'occasion Travail, présentiel comme télétravail, jamais relâchée. Le type saisi, sinon lu dans le nom
+  // (une casquette du dressing saisie sans type). ARBITRAGE ÉDITORIAL limité à la casquette et à l'occasion Travail.
+  if (occasion === "travail_formel") {
+    r = r.filter((i) => i.cat !== "accessoire" || (i.accessoireType ?? detectAccessoireType(i.name)) !== "Casquette");
   }
   if (occasion === "sport") {
     // R-B11 — correspondance stricte, pas un seuil minimum : liste blanche
