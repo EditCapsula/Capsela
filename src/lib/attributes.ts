@@ -452,12 +452,22 @@ export function vaAvecLeSport(it: Item): boolean {
 export const CATS_VETEMENTS = ["haut", "pull", "pantalon", "jean", "jupe", "short", "robe", "combinaison", "veste", "manteau"] as const;
 export const estVetement = (it: Item): boolean => (CATS_VETEMENTS as readonly string[]).includes(it.cat);
 
+/**
+ * UNE ROBE DE SOIRÉE N'EST PAS DÉCONTRACTÉE (03/12/2026, arbitré : « si une robe est ajoutée au dressing avec une occasion soirée sa
+ * formalité est supérieure à 1 »). Une pièce du dressing ne déclare pas de niveau de formalité : il se lit sur le nom, et une robe au
+ * nom neutre (« Robe bordeaux ») valait 1, comme une robe t-shirt — elle passait alors pour une robe de voyage (R-S33). Une robe qui
+ * déclare l'occasion Soirée vaut au moins 2. Un niveau déclaré (catalogue) passe avant ; les mots du nom qui donnent 3 ou 4 aussi.
+ * ARBITRAGE ÉDITORIAL limité aux robes et à l'occasion Soirée.
+ */
+const FORMALITE_ROBE_DE_SOIREE = 2;
+
 export function formalityOf(it: Item): number {
   if (it.niveauFormalite != null) return it.niveauFormalite;
   const text = n(it);
   if (it.shoeType === "Baskets" || MOTS_SPORT.test(text)) return 0;
   if (/soie|tailleur|smoking|paillet|dentelle/.test(text) && /robe|blouse|combinaison/.test(text)) return 4;
   if (/tailleur|blazer|escarpin|chemis|blouse|gilet|robe chemise|robe droite/.test(text)) return 3;
+  if (it.cat === "robe" && it.occasion?.includes("soiree")) return FORMALITE_ROBE_DE_SOIREE;
   return 1;
 }
 

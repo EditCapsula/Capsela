@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { weatherForDay } from "../capsule";
+import { formalityOf } from "../attributes";
 import { generateOutfitWithFallback, robeDeVoyage } from "../logic";
 import type { CategoryKey, Item, OccasionKey, ShoeType } from "../types";
 
@@ -60,5 +61,17 @@ describe("R-S33 — une robe de voyage", () => {
 
   it("les autres occasions ne changent pas", () => {
     expect(taux([...BASE, robeEpaules], "quotidien", ROBE_EPAULES)).toBeGreaterThan(0);
+  });
+
+  it("une robe du dressing déclarée Soirée vaut au moins 2, et n'est pas une robe de voyage (03/12/2026)", () => {
+    const soiree = p(3020, "robe", "Robe bordeaux", { occasion: ["soiree"], manches: "longues" });
+    expect(formalityOf(soiree)).toBe(2);
+    expect(robeDeVoyage(soiree, 26)).toBe(false);
+    expect(formalityOf({ ...soiree, occasion: ["quotidien"] })).toBe(1);
+    expect(formalityOf({ ...soiree, niveauFormalite: 1 })).toBe(1);
+    expect(formalityOf({ ...soiree, name: "Robe en soie" })).toBe(4);
+    expect(formalityOf(p(3021, "jupe", "Jupe noire", { occasion: ["soiree"] }))).toBe(1);
+    const pool = [...BASE, soiree];
+    expect(taux(pool, "voyage", 3020)).toBe(0);
   });
 });
