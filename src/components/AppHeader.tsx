@@ -32,7 +32,6 @@ export default function AppHeader({
   cloche,
   titre,
   sansLogo = false,
-  centre,
   calendrier = false,
   point = true,
 }: {
@@ -65,11 +64,6 @@ export default function AppHeader({
    * de la pièce, sous la photo. Le retour et l'avatar gardent leur place.
    */
   sansLogo?: boolean;
-  /**
-   * À la place du logo, centré entre les deux gouttières (03/12/2026, demandé pour le questionnaire du profil : « supprime le logo pour
-   * gagner de la hauteur sur la page ») : le fil d'étapes y remonte, sur la ligne du retour. Donné (même null), le logo n'est pas affiché.
-   */
-  centre?: React.ReactNode;
   point?: boolean;
   /**
    * L'icône calendrier (13/11/2026) : sur l'accueil, dans la gouttière gauche du logo centré ; dans Planifier, ferrée à droite avant
@@ -184,9 +178,7 @@ export default function AppHeader({
         {!onBack && gauche}
         {calendrier && boutonCalendrier}
       </div>
-      {centre !== undefined ? (
-        <div className="flex-1 min-w-0 flex justify-center">{centre}</div>
-      ) : sansLogo ? null : dark ? (
+      {sansLogo ? null : dark ? (
         <LogoCapsela taille="sm" claire />
       ) : (
         <LogoCapsela />

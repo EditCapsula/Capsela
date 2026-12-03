@@ -659,15 +659,13 @@ export default function ProfileSetupScreen() {
           comme sur Mon profil ») : il occupe la gouttière gauche du bandeau du logo (AppHeader, onBack), comme sur les écrans secondaires,
           au lieu d'une rangée à lui sous le logo. Sans retour (première question, analyse), la gouttière reste réservée : rien ne bouge.
           Le fil d'étapes passe juste dessous, centré, et les écarts sont resserrés — l'étape Style remonte d'autant. */}
-      {/* SANS LOGO (03/12/2026, demandé : « sur les questions de l'onboarding supprime le logo pour gagner de la hauteur sur la page ») :
-          le fil d'étapes prend sa place, sur la ligne du retour — une rangée de moins au-dessus de la question. Pendant l'analyse, aucun
-          compteur : la ligne garde le retour seul. */}
-      <AppHeader
-        showAvatar={false}
-        onBack={showBack ? back : undefined}
-        backLabel="Revenir à l'étape précédente"
-        centre={enAnalyse ? null : <FilEtapes total={STEPS.length} courante={step} />}
-      />
+      <AppHeader showAvatar={false} onBack={showBack ? back : undefined} backLabel="Revenir à l'étape précédente" />
+      {/* Pendant l'analyse, aucun compteur. */}
+      {!enAnalyse && (
+        <div className="flex justify-center mt-[6px]">
+          <FilEtapes total={STEPS.length} courante={step} />
+        </div>
+      )}
       {filDArianne ? (
         <div className="text-center text-[11px] text-muted mt-[6px] h-[16px] leading-[16px]" aria-live="polite">
           {filDArianne}
