@@ -709,6 +709,8 @@ interface CapselaContextValue {
   geoIsLive: boolean;
   /** D'où vient geoCity : position en direct, météo réelle de la ville du profil, dernière position connue, ou valeurs par défaut (cf. choisirMeteo). */
   sourceMeteo: SourceMeteo;
+  /** La météo de la ville tarde (plus de 4 s) : la tenue est composée sur le repli de saison, la réponse est encore attendue. */
+  meteoEnRetard: boolean;
   /** Météo du jour consulté — celle que la tenue reçoit ; `weather` aujourd'hui (cf. docs/navigation-par-date.md). */
   meteoDuJour: Weather;
   /**
@@ -1150,6 +1152,8 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   // la vraie).
   const [meteoVille, setMeteoVille] = useState<City | null>(null);
   const [villeStatus, setVilleStatus] = useState<"loading" | "done">("loading");
+  // La demande de météo de la ville encore sans réponse, au-delà des 4 s d'attente : l'accueil montre un spinner (03/12/2026).
+  const [villeEnCours, setVilleEnCours] = useState(false);
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
@@ -1160,6 +1164,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setVilleStatus("loading");
+    setVilleEnCours(true);
     // 4 s au plus : la tenue attend cette réponse quand aucune position
     // n'est disponible (cf. geoLoading) — un service lent ne doit pas la
     // bloquer. Passé ce délai, repli annoncé comme tel à l'écran.
@@ -1173,7 +1178,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
       setVilleStatus("done");
     });
     void demande.then((w) => {
-      if (!cancelled && w) setMeteoVille(w);
+      if (cancelled) return;
+      if (w) setMeteoVille(w);
+      setVilleEnCours(false);
     });
     return () => {
       cancelled = true;
@@ -3934,6 +3941,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     geoLoading,
     geoIsLive,
     sourceMeteo,
+    meteoEnRetard: sourceMeteo === "defaut" && villeEnCours,
     meteoDuJour,
     meteoPourMoment: (moment) =>
       previsionJour?.ville === villeMeteo && previsionJour.prevision ? previsionPour(previsionJour.prevision, jourLocal(dateConsultee), moment) : null,
