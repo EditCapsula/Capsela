@@ -1,5 +1,6 @@
 "use client";
 
+import { signalerAchat } from "@/components/QuestionAchat";
 import { useContexteRepris, useDefilementRepris, useGarderContexte } from "@/lib/memoireEcrans";
 import { t, tn } from "@/lib/langue";
 import { libelle } from "@/lib/traductions/libellesDonnees";
@@ -1303,6 +1304,7 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                             {suggereeDuCatalogue && lienAffiliationValide(suggested.affLink) && (
                               <a
                                 href={lienAffiliationValide(suggested.affLink)!}
+                                onClick={() => signalerAchat(suggested)}
                                 target="_blank"
                                 rel={REL_PARTENAIRE}
                                 className="inline-flex items-center justify-center gap-[6px] border border-border text-terracotta rounded-full py-[10px] text-[12px] cursor-pointer"

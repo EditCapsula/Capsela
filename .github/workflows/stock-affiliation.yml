@@ -1,0 +1,36 @@
+name: Vérifier le stock des pièces affiliées
+
+# LE STOCK DES PIÈCES AFFILIÉES (03/12/2026, docs/stock-affiliation.md). Chaque matin, le flux produit Awin de MacAlyster est relu :
+# une pièce épuisée ou retirée du site perd son bouton « Acheter » dans l'app, et le retrouve dès qu'elle revient en stock. Le lien
+# d'affiliation n'est jamais modifié. Sans le secret AWIN_FLUX_MACALYSTER : un avertissement, rien n'est fait.
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+    inputs:
+      ecrire:
+        description: "Écrire le résultat dans le catalogue (non : seulement le rapport)"
+        type: choice
+        options: ["oui", "non"]
+        default: "oui"
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node scripts/verifier-stock-affiliation.mjs
+        env:
+          FLUX_URL: ${{ secrets.AWIN_FLUX_MACALYSTER }}
+          SUPABASE_URL: https://tkrbzrazejrxavtfspll.supabase.co
+          SB_SECRET_KEY: ${{ secrets.SB_SECRET_KEY }}
+          ECRIRE: ${{ inputs.ecrire || 'oui' }}

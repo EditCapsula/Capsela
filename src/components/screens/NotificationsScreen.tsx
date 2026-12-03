@@ -1,20 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ouvrirStore } from "@/lib/miseAJour";
 import BottomSheet from "@/components/BottomSheet";
 import AppHeader from "@/components/AppHeader";
 import Card from "@/components/Card";
 import { useAuth } from "@/lib/auth";
-import {
-  FILTRES,
-  LIBELLES_PERIODES,
-  anciennete,
-  filtrerNotifications,
-  grouperParPeriode,
-  type FiltreNotifications,
-  type NotificationCapsela,
-} from "@/lib/centreNotifications";
+import { LIBELLES_PERIODES, anciennete, grouperParPeriode, type NotificationCapsela } from "@/lib/centreNotifications";
 import { chargerNotificationsPlusAnciennes, marquerNotificationLue, toutMarquerLu, useNotifications } from "@/lib/notificationsStore";
 import { useCapsela } from "@/lib/store";
 
@@ -22,8 +14,9 @@ import { useCapsela } from "@/lib/store";
  * LE CENTRE DE NOTIFICATIONS (12/11/2026, brief « Implémentation du centre de notifications », lib/centreNotifications.ts).
  *
  * Ouvert par la cloche des pages majeures (AppHeader : Accueil, Dressing, Capsule, Planifier, Journal). En tête : le retour (vers l'écran d'où l'on vient), le titre centré, le menu « ••• »
- * (une feuille, le seul composant posé par-dessus l'écran — règle du 22/10/2026) avec « Tout marquer comme lu ». Dessous, quatre
- * filtres (Toutes, Actions, Conseils, Valise), puis les notifications par période : Aujourd'hui, Cette semaine, Plus anciennes.
+ * (une feuille, le seul composant posé par-dessus l'écran — règle du 22/10/2026) avec « Tout marquer comme lu ». Dessous, les
+ * notifications par période : Aujourd'hui, Cette semaine, Plus anciennes. Plus de filtres depuis le 03/12/2026 (demandé : « inutile de
+ * mettre des onglets ») ; à la première ouverture, un mot d'accueil (MotDAccueil).
  *
  * Toucher une notification la marque lue (la cloche se met à jour aussitôt, notificationsStore.ts) et ouvre l'écran qu'elle concerne,
  * par les actions existantes du store : son retour ramène ici. Une destination disparue (valise supprimée, pièce retirée) ouvre l'écran
@@ -34,13 +27,34 @@ import { useCapsela } from "@/lib/store";
  */
 export default function NotificationsScreen() {
   const { state, actions } = useCapsela();
-  const { userId } = useAuth();
+  const { userId, profile } = useAuth();
   const { liste, nonLues, chargement, compte, plusAnciennes } = useNotifications();
-  const [filtre, setFiltre] = useState<FiltreNotifications>("toutes");
   const [menu, setMenu] = useState(false);
   const [suite, setSuite] = useState(false);
   const maintenant = new Date();
-  const groupes = grouperParPeriode(filtrerNotifications(liste, filtre), maintenant);
+  const groupes = grouperParPeriode(liste, maintenant);
+  /*
+   * LE MOT D'ACCUEIL (03/12/2026, demandé : « lors de la première connexion sur Mes notifications, un message Bonjour [prénom],
+   * Bienvenue dans cet espace… »). Montré à la première ouverture de l'écran sur cet appareil, pour ce compte, et pendant toute cette
+   * visite ; noté vu dès l'affichage, il ne revient plus ensuite.
+   */
+  const cleAccueil = `capsela.notifications.accueilVu.${userId ?? "demo"}`;
+  const [accueil] = useState(() => {
+    try {
+      return localStorage.getItem(cleAccueil) !== "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (!accueil) return;
+    try {
+      localStorage.setItem(cleAccueil, "1");
+    } catch {
+      // Stockage indisponible : le mot d'accueil reviendra à la prochaine ouverture.
+    }
+  }, [accueil, cleAccueil]);
+  const prenom = profile.displayName?.trim().split(/\s+/)[0] ?? "";
 
   const ouvrir = (n: NotificationCapsela) => {
     if (!n.lue) marquerNotificationLue(n.cle);
@@ -97,27 +111,16 @@ export default function NotificationsScreen() {
         }
       />
 
-      {/* Quatre pastilles de même largeur, toujours sur la largeur de l'écran (13/11/2026) : à 320 px, la rangée défilait. */}
-      <div role="tablist" aria-label="Catégories de notifications" className="grid grid-cols-4 gap-[6px] pt-[18px] pb-[6px]">
-        {FILTRES.map((f) => {
-          const actif = filtre === f.id;
-          return (
-            <button
-              key={f.id}
-              type="button"
-              role="tab"
-              aria-selected={actif}
-              onClick={() => setFiltre(f.id)}
-              className={
-                "h-[40px] px-1 rounded-full border text-[12.5px] font-medium whitespace-nowrap cursor-pointer min-w-0 " +
-                (actif ? "bg-terracotta-deep border-terracotta-deep text-on-terracotta" : "bg-card border-border text-ink")
-              }
-            >
-              {f.libelle}
-            </button>
-          );
-        })}
-      </div>
+      {accueil && (
+        // Sans cadre (03/12/2026, demandé : « n'affiche pas le texte dans un cadre blanc ») : posé sur le fond de la page.
+        <div className="mt-[18px]">
+          <div className="t-titre-carte text-ink">{prenom ? `Bonjour ${prenom},` : "Bonjour,"}</div>
+          <p className="text-[13px] text-ink-soft leading-[1.55] mt-[8px]" style={{ textWrap: "pretty" }}>
+            Bienvenue dans cet espace pour retrouver toute l&apos;actualité de Capsela. Conseils mode, préparation de la valise, nouvelles
+            fonctionnalités… tu sauras tout&nbsp;!
+          </p>
+        </div>
+      )}
 
       {/* Sans le compte (migration pas encore passée, réseau) : rien ne se perd, mais on le dit. Le mode démo n'a pas de compte. */}
       {userId && compte === "indisponible" && (
@@ -134,13 +137,9 @@ export default function NotificationsScreen() {
 
       {vide && (
         <div className="mt-[44px] px-4 text-center">
-          <div className="t-titre-carte text-ink">{filtre === "toutes" ? "Aucune notification" : `Aucune notification ${FILTRES.find((f) => f.id === filtre)!.libelle.toLowerCase()}`}</div>
+          <div className="t-titre-carte text-ink">Aucune notification</div>
           <div className="t-chapeau text-muted-3 mt-[6px]" style={{ textWrap: "pretty" }}>
-            {filtre === "valise"
-              ? "Un départ dans les sept jours apparaîtra ici, avec l'état de ta valise."
-              : filtre === "conseils"
-                ? "Les conseils de Capsela sur tes tenues planifiées et ton profil apparaîtront ici."
-                : "Tes pièces ajoutées, looks sauvegardés et tenues mises à jour apparaîtront ici."}
+            Tes pièces ajoutées, looks sauvegardés, conseils et départs en valise apparaîtront ici.
           </div>
         </div>
       )}
@@ -177,7 +176,7 @@ export default function NotificationsScreen() {
         </section>
       ))}
 
-      {plusAnciennes && filtre === "toutes" && (
+      {plusAnciennes && (
         <button
           type="button"
           disabled={suite}
