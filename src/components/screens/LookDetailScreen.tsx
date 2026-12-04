@@ -69,13 +69,13 @@ export default function LookDetailScreen() {
         ))}
       </div>
 
-      <Button variante="principal" className="mt-7 !normal-case !tracking-[0.02em] !text-[15px]" onClick={() => actions.wearLookToday(look.id)}>
+      <Button variante="principal" className="mt-7" onClick={() => actions.wearLookToday(look.id)}>
         Porter aujourd&apos;hui
       </Button>
-      <Button variante="secondaire" className="mt-[10px] !normal-case !tracking-[0.02em] !text-[15px]" onClick={() => actions.planifierComposition(look.pieceIds, false)}>
+      <Button variante="secondaire" className="mt-[10px]" onClick={() => actions.planifierComposition(look.pieceIds, false)}>
         Planifier
       </Button>
-      <Button variante="secondaire" className="mt-[10px] !normal-case !tracking-[0.02em] !text-[15px]" onClick={() => setFeuille("valise")}>
+      <Button variante="secondaire" className="mt-[10px]" onClick={() => setFeuille("valise")}>
         Ajouter à une valise
       </Button>
 

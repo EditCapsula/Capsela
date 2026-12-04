@@ -70,6 +70,14 @@ Sur iOS, la vidéo récompensée n'est pas proposée (`src/lib/publicite.ts` : A
 - propriétaire : une app iOS et un bloc « avec récompense » dans AdMob (deux identifiants) ; la confidentialité d'App Store Connect (identifiant de l'appareil, données d'utilisation, suivi) et la question « Publicité » à Oui ;
 - code : AdMob remis dans `ios.includePlugins` avec une archive signée en distribution (l'archive non signée laisse les bibliothèques de Google mal signées) ; la demande de suivi (App Tracking Transparency, `NSUserTrackingUsageDescription`) ; le vrai `GADApplicationIdentifier` et les `SKAdNetworkItems` dans `Info.plist` ; le formulaire de consentement de Google ; `publiciteDisponibleIci` ouvert à iOS.
 
+### Les testeurs externes (04/12/2026)
+
+Un testeur externe ne reçoit un build que s'il est ajouté à son groupe, puis validé par la vérification bêta d'Apple (signalé : une
+testeuse restait sur la 2.0 build 9). Après l'envoi, le job « distribuer » du workflow s'en charge (`scripts/distribuer-testflight.mjs`) :
+il attend la fin du traitement d'Apple (jusqu'à une heure), renseigne « Nouveautés à tester », ajoute le build au groupe choisi (entrée
+« groupe », par défaut « Testeurs CANAL+ ») et le soumet à la vérification. Une version déjà validée n'a pas besoin d'une nouvelle
+vérification : le job le dit et réussit. Les testeurs internes reçoivent tous les builds sans rien faire.
+
 ## Ce qui reste à faire avant la première soumission
 
 1. **Sign in with Apple** : exigé sur iOS tant que la connexion Google y est proposée (règle 4.8 de l'App Store) — à faire quand le compte Apple existe (identifiant de service, clé, fournisseur « Apple » dans Supabase).

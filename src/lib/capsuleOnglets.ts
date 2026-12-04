@@ -5,7 +5,7 @@ import { CATS } from "./data";
 import { colorimetrieUtilisable } from "./colorimetrie";
 import { libelleStyles, paletteColorName, paletteHexes, silhouetteForme, STYLE_ID_TO_CATALOG_LABEL, styleLabel, stylesLabels, type Profile, type StyleId } from "./profile";
 import { raisonsSuggestion } from "./capsuleEcran";
-import { isColRoule } from "./logic";
+import { estSweat, estVesteBlazer, isColRoule } from "./logic";
 import type { CapsuleSeason, CategoryKey, Item } from "./types";
 import { degresUnite } from "./unites";
 
@@ -119,7 +119,7 @@ export function selectionDeDepart(groupes: Record<CleEmplacement, EntreeCapsule[
   const pull = maillePosee(groupes, sel);
   if (pull && isColRoule(pull) && (sel.haut ?? -1) >= 0) sel.haut = -1;
   // La première pièce de chaque emplacement peut être une brassière : la composition de départ reste en pièces de ville (R-S30).
-  return cuissardesEtBas(coherenceSport(sel, null, groupes), null, groupes);
+  return blazerSansSweat(cuissardesEtBas(coherenceSport(sel, null, groupes), null, groupes), null, groupes);
 }
 
 /**
@@ -220,6 +220,37 @@ function exclusivite(sel: SelectionComposer, touche: CleEmplacement, groupes: Re
   out = coherenceSport(out, touche, groupes);
   out = sportEtBaskets(out, touche, groupes);
   out = cuissardesEtBas(out, touche, groupes);
+  out = blazerSansSweat(out, touche, groupes);
+  return out;
+}
+
+/**
+ * PAS DE BLAZER AVEC UN SWEAT (03/12/2026, signalé sur « Ma sélection du moment » : t-shirt, hoodie et blazer, l'emplacement Vestes
+ * parcouru à la main ; demandé : « une veste blazer ne s'associe pas à un sweat », R-B27 du moteur). Composer ne passe pas par le
+ * moteur : la règle est reprise ici. Ce que l'on vient de toucher est gardé : poser un blazer retire le sweat (la maille passe à
+ * « Sans », un haut sweat cède la place au premier haut qui n'en est pas un) ; poser un sweat retire le blazer. Pour la composition de
+ * départ (`touche` null), le blazer reste et la maille sweat s'efface. Sans haut de rechange, la composition reste telle quelle.
+ */
+function blazerSansSweat(sel: SelectionComposer, touche: CleEmplacement | null, groupes: Record<CleEmplacement, EntreeCapsule[]>): SelectionComposer {
+  const piece = (cle: CleEmplacement) => {
+    const p = position(sel, cle, groupes[cle].length);
+    return p >= 0 ? groupes[cle][p].item : null;
+  };
+  const veste = piece("dessus");
+  if (!veste || !estVesteBlazer(veste)) return sel;
+  const robe = position(sel, "robe", groupes.robe.length) >= 0;
+  const maille = piece("maille");
+  const haut = robe ? null : piece("haut");
+  if (!(maille && estSweat(maille)) && !(haut && estSweat(haut))) return sel;
+  if (touche === "maille" || (touche === "haut" && haut && estSweat(haut))) return { ...sel, dessus: -1 };
+  let out = sel;
+  if (maille && estSweat(maille)) out = { ...out, maille: -1 };
+  if (haut && estSweat(haut)) {
+    const autre = groupes.haut.findIndex((e) => !estSweat(e.item));
+    if (autre >= 0) out = { ...out, haut: autre };
+    else if (emplacementFacultatif("haut", groupes, out)) out = { ...out, haut: -1 };
+    else out = { ...out, dessus: -1 };
+  }
   return out;
 }
 

@@ -72,6 +72,7 @@ import NotificationsScreen from "./screens/NotificationsScreen";
 import AdminCatalogueScreen from "./screens/AdminCatalogueScreen";
 import TabBar from "./TabBar";
 import MenuActions from "./MenuActions";
+import { barreDuBasVisible } from "@/lib/barreDuBas";
 import CookieBanner from "./CookieBanner";
 import { readConsent, subscribeConsent, type ConsentState } from "@/lib/consent";
 import ChargementApp from "./ChargementApp";
@@ -86,32 +87,14 @@ import { definirSystemeUnites } from "@/lib/unites";
 // La langue est fixée une fois, avant le premier rendu (docs/traduction.md) : App.tsx n'est chargé que dans le navigateur.
 initialiserLangue();
 
-/** Écrans du tunnel accueil/auth/onboarding (pas de compte configuré) — la barre d'onglets n'y a pas de sens. */
-const NO_TABBAR_SCREENS = new Set(["welcome", "onboarding", "auth", "login", "profileSetup"]);
-/**
- * Parcours guidés qui portent leur PROPRE action principale en pied d'écran
- * (23/09/2026, maquette « Planifier une tenue »). Ensemble distinct de
- * NO_TABBAR_SCREENS, qui dit autre chose : là il n'y a pas encore de compte,
- * ici il y en a un et la navigation existe — elle est seulement mise de côté
- * le temps du parcours.
- *
- * La raison est mesurable, pas esthétique : TabBar est en `absolute bottom-0
- * z-20` par-dessus le contenu, et ces écrans posent un bouton plein largeur
- * exactement à cet endroit. Les deux se superposeraient. Le retour se fait
- * par le chevron du bandeau, qui remonte les étapes une à une puis rend la
- * main à l'accueil.
- *
- * « add » rejoint l'ensemble le 27/09/2026 (refonte « Ajouter une pièce ») :
- * même raison, son « Ajouter au dressing » est désormais fixé en pied d'écran.
- */
-const FLOW_SCREENS = new Set(["planifier", "premium", "valise", "add", "importerTenue"]);
+// Les écrans sans barre du bas (NO_TABBAR_SCREENS, FLOW_SCREENS) vivent dans lib/barreDuBas.ts depuis le 04/12/2026 : le « + » les lit aussi.
 
 function Screens() {
   const { state, actions, etatPremium, defaultCapsule } = useCapsela();
   const auth = useAuth();
   // Les températures s'affichent dans l'unité du profil (unites.ts) : posée ici, avant le rendu des écrans.
   definirSystemeUnites(auth.profile.prefs.unitSystem);
-  const showTabbar = !NO_TABBAR_SCREENS.has(state.screen) && !FLOW_SCREENS.has(state.screen);
+  const showTabbar = barreDuBasVisible(state.screen);
 
   // LA VIDÉO RÉCOMPENSÉE (AdMob, 02/11/2026, publicite.ts) : Android seulement, compte connecté au profil complet et
   // non Premium. Le profil complet évite que le formulaire de consentement de Google coupe le questionnaire
@@ -290,6 +273,15 @@ function Screens() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, signedIn, justSignedUp, auth.profileLoaded, auth.profilIllisible, profileCompleted, etapeEnregistree, state.screen]);
 
+  // RETOUR DE CONNEXION REFUSÉ (04/12/2026, retourConnexion.ts) : l'écran de connexion s'ouvre, avec le message (auth.error) au-dessus
+  // de ses boutons, pour que la personne sache qu'il faut réessayer.
+  useEffect(() => {
+    if (!ready || !auth.connexionEchouee) return;
+    auth.oublierConnexionEchouee();
+    if (!signedIn) actions.goLogin();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, auth.connexionEchouee, signedIn]);
+
   // Récupération du mot de passe (recette du 26/09/2026) : ouverte depuis le
   // lien de l'e-mail, elle passe devant tout le reste — la session qu'elle
   // ouvre ne doit mener nulle part avant que le mot de passe soit choisi.
@@ -372,7 +364,9 @@ function Screens() {
         {state.screen === "avisEnregistre" && <AvisEnregistreScreen />}
         {state.screen === "avisTous" && <AvisTousScreen />}
         {state.screen === "neverworn" && <NeverWornScreen />}
-        {state.screen === "profileSetup" && <ProfileSetupScreen />}
+        {/* La clé de l'étape (04/12/2026) : une étape enchaînée (profileSetupEnchainer) rouvre le questionnaire sur le même écran ; sans
+            nouvelle clé, il gardait son étape et son verrou d'enregistrement. */}
+        {state.screen === "profileSetup" && <ProfileSetupScreen key={state.profileSetupFromEdit ? `edition-${state.profileSetupStep}` : "parcours"} />}
         {state.screen === "profile" && <ProfileScreen />}
         {state.screen === "preferences" && <PreferencesScreen />}
         {state.screen === "legal" && <LegalScreen />}

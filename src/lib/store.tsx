@@ -442,7 +442,7 @@ export interface Actions {
    * conditionnée au genre), un index absolu deviendrait rapidement faux.
    * fromEdit : retour vers l'édition à la fin.
    */
-  goProfileSetup: (stepKey?: string, fromEdit?: boolean) => void;
+  goProfileSetup: (stepKey?: string, fromEdit?: boolean, options?: { enchainer?: boolean; retour?: Screen }) => void;
   openAdd: () => void;
   openAddBag: () => void;
   /** Ouvre l'ajout pré-rempli sur une catégorie donnée, en mémorisant l'écran d'origine pour y revenir (recette 24/08/2026, tuile "Ajouter un/une..." de Créer un look) — jamais utilisé pour openAdd/startReplace/startEditItem, qui gardent leur repli habituel. */
@@ -1631,7 +1631,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     // composeWardrobePool.
     const poolGeneration =
       s.occasion && !secours
-        ? composeWardrobePool(pool, capsule, CAT_KEYS, { completerPourOccasion: s.occasion, saison: w, exclureHorsOccasion: true, pieceAdaptee: true, genre: profile.gender })
+        ? composeWardrobePool(pool, capsule, CAT_KEYS, { completerPourOccasion: s.occasion, saison: w, exclureHorsOccasion: true, pieceAdaptee: true, genre: profile.gender, workMode: s.workMode, temperature: w.temp })
         : pool;
     // DIVERSIFICATION SUR CINQ JOURS (01/10/2026, diversite.ts). La date du jour
     // consulté recalcule la météo (w), l'occasion (s.occasion) ET la fenêtre des
@@ -2452,13 +2452,14 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     goLogin: () =>
       setState((s) => ({ ...s, loginRetour: s.screen === "onboarding" || s.screen === "welcome" ? s.screen : "auth", screen: "login" })),
     quitterConnexion: () => setState((s) => ({ ...s, screen: s.loginRetour })),
-    goProfileSetup: (stepKey = "genre", fromEdit = false) =>
+    goProfileSetup: (stepKey = "genre", fromEdit = false, options) =>
       setState((s) => ({
         ...s,
         screen: "profileSetup",
         profileSetupStep: stepKey,
         profileSetupFromEdit: fromEdit,
-        profileSetupReturn: s.screen,
+        profileSetupEnchainer: Boolean(options?.enchainer),
+        profileSetupReturn: options?.retour ?? s.screen,
       })),
     // LIMITE DU DRESSING GRATUIT À L'OUVERTURE DU FORMULAIRE (25/09/2026,
     // refonte Dressing : « aucune possibilité silencieuse d'ajouter une 21e

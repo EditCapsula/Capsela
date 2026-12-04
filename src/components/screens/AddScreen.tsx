@@ -560,7 +560,7 @@ export default function AddScreen() {
                 <button
                   type="button"
                   onClick={() => cameraInputRef.current?.click()}
-                  className="h-[48px] rounded-full bg-terracotta-deep text-[#FBF3EA] text-[13.5px] font-semibold cursor-pointer flex items-center justify-center gap-2"
+                  className="h-[48px] rounded-full bg-terracotta-deep text-[#FBF3EA] t-bouton cursor-pointer flex items-center justify-center gap-2"
                 >
                   <CameraIcon />
                   Prendre une photo
@@ -568,7 +568,7 @@ export default function AddScreen() {
                 <button
                   type="button"
                   onClick={() => galerieInputRef.current?.click()}
-                  className="h-[48px] rounded-full border border-border bg-cream text-ink text-[13.5px] font-semibold cursor-pointer flex items-center justify-center gap-2"
+                  className="h-[48px] rounded-full border border-border bg-cream text-ink t-bouton cursor-pointer flex items-center justify-center gap-2"
                 >
                   <GalerieIcon />
                   {etat === "initial" ? "Importer une photo" : "Importer"}

@@ -132,6 +132,36 @@ describe("Composer", () => {
     });
   });
 
+  describe("pas de blazer avec un sweat (R-B27 du moteur, 03/12/2026)", () => {
+    const g = piecesParEmplacement([
+      sugg(piece(1, { cat: "haut", name: "T-shirt blanc" })),
+      sugg(piece(4, { cat: "pantalon" })),
+      sugg(piece(6, { cat: "chaussures" })),
+      sugg(piece(20, { cat: "pull", name: "Hoodie bordeaux", subtype: "Hoodie" })),
+      sugg(piece(21, { cat: "pull", name: "Pull col V" })),
+      sugg(piece(30, { cat: "veste", name: "Veste en jean" })),
+      sugg(piece(31, { cat: "veste", name: "Blazer noir", subtype: "Blazer" })),
+    ]);
+    const ids = (sel: ReturnType<typeof selectionDeDepart>) => piecesComposees(g, sel).map((e) => e.item.id);
+
+    it("le cas signalé : le hoodie posé, faire défiler les vestes jusqu'au blazer retire le hoodie", () => {
+      const depart = selectionDeDepart(g, "Automne");
+      expect(ids(depart)).toEqual([1, 4, 20, 30, 6]);
+      expect(ids(avancer(depart, "dessus", g, 1))).toEqual([1, 4, 31, 6]);
+    });
+
+    it("poser le hoodie retire le blazer ; un pull col V reste avec le blazer ; la veste en jean reste avec le hoodie", () => {
+      const blazer = choisir(choisir(selectionDeDepart(g, "Automne"), "maille", 1, g), "dessus", 1, g);
+      expect(ids(blazer)).toEqual([1, 4, 21, 31, 6]);
+      expect(ids(choisir(blazer, "maille", 0, g))).toEqual([1, 4, 20, 6]);
+    });
+
+    it("la composition de départ ne pose jamais les deux", () => {
+      const g2 = piecesParEmplacement([sugg(piece(1, { cat: "haut" })), sugg(piece(4, { cat: "pantalon" })), sugg(piece(20, { cat: "pull", name: "Sweat-shirt gris" })), sugg(piece(31, { cat: "veste", name: "Blazer noir" }))]);
+      expect(piecesComposees(g2, selectionDeDepart(g2, "Hiver")).map((e) => e.item.id)).toEqual([1, 4, 31]);
+    });
+  });
+
   it("« Pourquoi cette tenue ? » ne dit que ce que les pièces rendent vrai", () => {
     expect(raisonsComposition([piece(1), piece(2, { cat: "pantalon" })], profil())).toEqual([
       "Des couleurs voisines ou complémentaires, qui s'accordent.",

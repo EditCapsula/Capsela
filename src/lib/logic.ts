@@ -102,6 +102,24 @@ export function estChaussureFermeeChaude(i: Pick<Item, "cat" | "shoeType" | "nam
   return /mocassin|derby|derbies|bottine|botte/i.test(i.name || "");
 }
 /** Les chaussures du pool sans les fermées et chaudes, par forte chaleur et s'il reste une autre paire ; sinon le pool tel quel. */
+/**
+ * R-S35 ET R-S36 — PAR GRAND FROID (04/12/2026, signalé à 0°, minimale -2° : une robe chemise, des collants et des ballerines, « pour ces
+ * températures la tenue n'est pas assez chaude » ; arbitré le même jour : « chaussures fermées » et « une maille sur la robe », à 5° et
+ * moins). Le manteau reste proposé à part (« Pour l'extérieur ») : ces deux règles portent sur la tenue elle-même.
+ *   · R-S35 : des bottines ou des bottes (estChaussureDeGrandFroid). Dure : sans paire chaude, aucune paire, et la tenue le signale.
+ *     Hors Sport (R-S29 : des baskets), hors maison (R-B13 : des chaussons) ; en soirée, où R-S25 veut une paire habillée, préférence
+ *     molle seulement (l'arbitrage du 01/11/2026 n'a pas été rouvert).
+ *   · R-S36 : une maille (pull, gilet, cardigan) par-dessus une robe — jamais sur une robe pull (R-B26), jamais un col roulé, pas si la
+ *     tenue porte déjà une maille ou une veste (même rôle de couche, 21/08/2026). Sans maille dans le pool, rien n'est forcé. Hors Sport.
+ */
+export const SEUIL_GRAND_FROID = 5;
+export const CHAUSSURES_DE_GRAND_FROID: ShoeType[] = ["Bottines", "Bottes"];
+export function estChaussureDeGrandFroid(i: Pick<Item, "cat" | "shoeType" | "name">): boolean {
+  if (i.cat !== "chaussures") return false;
+  if (i.shoeType) return CHAUSSURES_DE_GRAND_FROID.includes(i.shoeType);
+  return /bottine|botte|boots/i.test(i.name || "");
+}
+
 export function chaussuresPourLaChaleur<T extends Pick<Item, "cat" | "shoeType" | "name">>(pool: T[], weather?: Pick<Weather, "temp"> | null): T[] {
   if (!weather || weather.temp < SEUIL_CHAUSSURES_FERMEES) return pool;
   const legeres = pool.filter((i) => !estChaussureFermeeChaude(i));
@@ -279,6 +297,27 @@ export function estRobePull(it: Pick<Item, "cat" | "name" | "subtype">): boolean
   return /\bpull\b|\bmaille\b|tricot|\bknit/.test(t);
 }
 
+/**
+ * R-B27 — PAS DE BLAZER AVEC UN SWEAT (03/12/2026, signalé sur « Ma sélection du moment » de la Capsule : t-shirt + sweat à capuche +
+ * blazer ; demandé : « une veste blazer ne s'associe pas à un sweat »). Règle dure, dans les deux sens : une tenue qui porte un sweat
+ * (sweat-shirt, hoodie, sweat à capuche, sweat zippé) ne reçoit pas de blazer, une tenue qui porte un blazer ne reçoit pas de sweat.
+ * Limitée à ces deux familles (règle d'audit, point 7) : une veste en jean, un bomber, un perfecto restent possibles sur un sweat, un
+ * pull ou un gilet restent possibles sous un blazer. Lue sur le nom et le sous-type, comme les autres familles de pièces.
+ */
+export function estSweat(it: Pick<Item, "cat" | "name" | "subtype">): boolean {
+  if (it.cat !== "haut" && it.cat !== "pull") return false;
+  return /sweat|hoodie|capuche/.test(`${it.subtype ?? ""} ${it.name || ""}`.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase());
+}
+export function estVesteBlazer(it: Pick<Item, "cat" | "name" | "subtype">): boolean {
+  return it.cat === "veste" && /blazer/i.test(`${it.subtype ?? ""} ${it.name || ""}`);
+}
+/** R-B27 : la pièce `i` peut-elle rejoindre une tenue qui porte déjà `portees` ? */
+export function blazerEtSweatCompatibles(i: Pick<Item, "cat" | "name" | "subtype">, portees: Pick<Item, "cat" | "name" | "subtype">[]): boolean {
+  if (estVesteBlazer(i)) return !portees.some(estSweat);
+  if (estSweat(i)) return !portees.some(estVesteBlazer);
+  return true;
+}
+
 /** R-B10 — deux chemises/chemisiers ensemble, quel que soit leur rôle de superposition. */
 function isShirtLike(it: Item): boolean {
   return it.subtype === "Chemise" || it.subtype === "Chemisier";
@@ -370,6 +409,8 @@ export interface LeviersMesure {
    * zéro en production.
    */
   pullCommeHautPrincipal?: "tous" | "base";
+  /** R-S37 (04/12/2026) : `true` rend le comportement d'avant — jamais un pull comme haut principal, même par temps froid. Mesure seulement. */
+  sansPullHautPrincipalParLeFroid?: boolean;
   /**
    * Reproduit le comportement d'AVANT l'ouverture de la seconde couche aux
    * pulls (31/08/2026) : seul le rôle "calque" y donnait accès, donc jamais un
@@ -443,6 +484,12 @@ export interface LeviersMesure {
   vesteFraicheFacultative?: boolean;
   /** Reproduit le comportement d'AVANT le 02/12/2026 : une robe qui laisse les bras nus ne recevait une veste par temps frais qu'au hasard. */
   robeBrasNusSansVeste?: boolean;
+  /** R-S29 possible (04/12/2026) : `true` rend le comportement d'avant — un vêtement de sport tiré même sans baskets admises. Mesure seulement. */
+  sportPossibleIgnore?: boolean;
+  /** R-B27 (03/12/2026) : `true` rend le comportement d'avant — un blazer peut accompagner un sweat. Mesure seulement. */
+  blazerAvecSweat?: boolean;
+  /** R-S35 et R-S36 (04/12/2026) : `true` rend le comportement d'avant — ni chaussures chaudes, ni maille sur la robe par grand froid. */
+  sansReglesDeGrandFroid?: boolean;
   /** Reproduit le comportement d'AVANT le 03/12/2026 : un t-shirt par temps frais, sans veste, ne recevait une couche qu'au hasard (R-S34). */
   tshirtSansCouche?: boolean;
   /** Reproduit le comportement d'AVANT le 03/12/2026 : en Voyage, une robe habillée ou épaules nues par temps frais pouvait être le socle (R-S33). */
@@ -1337,6 +1384,12 @@ export function generateOutfit(
     });
   };
 
+  // Une paire admise pour l'occasion va-t-elle avec un vêtement de sport (R-S29 : baskets, chaussons) ? Calculé une fois, à la demande.
+  let sportChausseMemo: boolean | null = null;
+  const sportChausse = (): boolean => {
+    if (sportChausseMemo == null) sportChausseMemo = poolFor(["chaussures"], true).some((i) => i.cat === "chaussures" && chaussureAvecSport(i));
+    return sportChausseMemo;
+  };
   const poolFor = (cats: CategoryKey[], essential = false): Item[] => {
     if (cats.every((c) => ACCESSORY_CATS.includes(c))) {
       const seasonNoOcc = hardCategoryFilter(seasonPool, formalityOverride);
@@ -1398,6 +1451,14 @@ export function generateOutfit(
   let socleRobe = false;
   const pick = (cats: CategoryKey[], essential = true, extra?: (i: Item) => boolean) => {
     let base = poolFor(cats, essential).filter((i) => cats.includes(i.cat));
+    // R-B27 : jamais un blazer avec un sweat, dans les deux sens.
+    if (!leviers?.blazerAvecSweat) base = base.filter((i) => blazerEtSweatCompatibles(i, chosen));
+    // R-S29 possible (04/12/2026, cf. le tirage du haut) : sans paire admise pour un vêtement de sport, un vêtement qui n'en est pas un
+    // d'abord, s'il en reste dans ce tirage. Molle.
+    if (!leviers?.chaussuresLibresAvecSport && !leviers?.sportPossibleIgnore && occasion !== "sport" && cats.some((c) => CLOTHING_CATS.includes(c)) && !sportChausse()) {
+      const sansSport = base.filter((i) => !CLOTHING_CATS.includes(i.cat) || !vetementDeSport(i));
+      if (sansSport.some((i) => cats.includes(i.cat))) base = sansSport;
+    }
     if (socleRobe && !leviers?.vesteDeSportSurRobe) base = base.filter((i) => !OUTERWEAR_CATS.includes(i.cat) || !vetementDeSport(i));
     // R-S30 (20/11/2026, demandé : « pas de brassière ou tenue de sport avec des pièces non sport ») — une tenue de sport au sens strict
     // (tenueDeSport : brassière, legging, jogging…) ne reçoit que des vêtements de sport (vetementDeSport : un sweat, un coupe-vent y
@@ -1657,8 +1718,11 @@ export function generateOutfit(
     let hautPool = hautMeetingFloor;
     if (dressy && !hautMeetingFloor.length && hautCandidates.length) {
       const vesteCandidates = hardBase.filter((i) => i.cat === "veste" && formalityOf(i) >= minFormality);
-      compensatingVeste = rand(harmoniser(vesteCandidates, chosen, false));
-      if (compensatingVeste) hautPool = hautCandidates;
+      // R-B27 : un blazer compensateur n'est tiré que si un haut autre qu'un sweat peut l'accompagner, et ce haut est alors tiré.
+      const sansSweat = hautCandidates.filter((i) => !estSweat(i));
+      const vestesPossibles = leviers?.blazerAvecSweat || sansSweat.length ? vesteCandidates : vesteCandidates.filter((i) => !estVesteBlazer(i));
+      compensatingVeste = rand(harmoniser(vestesPossibles, chosen, false));
+      if (compensatingVeste) hautPool = !leviers?.blazerAvecSweat && estVesteBlazer(compensatingVeste) ? sansSweat : hautCandidates;
     }
     // R-S17 (25/08/2026, signalé) — soirée habillée (ex-« Sortie festive ») : on privilégie un
     // haut, mais pas une chemise/chemisier (trop bureau/quotidien pour ce
@@ -1702,6 +1766,13 @@ export function generateOutfit(
     if (!leviers?.sportAvecNonSport && pinnedId == null && !hardBase.some((i) => BOTTOMS.includes(i.cat) && vetementDeSport(i))) {
       const sansSportStrict = hautPool.filter((i) => !tenueDeSport(i));
       if (sansSportStrict.length) hautPool = sansSportStrict;
+    }
+    // R-S29 POSSIBLE (04/12/2026, relevé à la recette homme d'hiver : en Travail, Rendez-vous ou Cérémonie, un « Sweat col rond premium »
+    // tiré comme haut exigeait des baskets (R-S29), que l'occasion écarte (R-B6) : la tenue partait sans chaussures). Quand aucune paire
+    // admise ne va avec un vêtement de sport, un haut qui n'en est pas un d'abord, s'il en reste. Molle : les deux règles restent dures.
+    if (!leviers?.chaussuresLibresAvecSport && !leviers?.sportPossibleIgnore && pinnedId == null && !sportChausse()) {
+      const sansSport = hautPool.filter((i) => !vetementDeSport(i));
+      if (sansSport.length) hautPool = sansSport;
     }
     // Même règle que dans pick() ci-dessus (exemption FALLBACK_HEX comprise).
     const h = rand(harmoniser(candidatsCouleur(hautPool, preferredHexes, colo), chosen, true));
@@ -1850,7 +1921,9 @@ export function generateOutfit(
     // R-B26 : jamais un gilet sur une robe pull.
     !chosen.some(estRobePull)
   ) {
-    const gilets = poolFor(["pull"], false).filter((i) => i.cat === "pull" && fermetureMaille(i) === "ouverte" && !ids.includes(i.id));
+    const gilets = poolFor(["pull"], false).filter(
+      (i) => i.cat === "pull" && fermetureMaille(i) === "ouverte" && !ids.includes(i.id) && (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen))
+    );
     const gilet = rand(harmoniser(gilets, chosen, false));
     if (gilet) {
       ids.push(gilet.id);
@@ -1870,12 +1943,32 @@ export function generateOutfit(
         TOP_LAYER_CATS.includes(i.cat) &&
         (rolePieceOf(i) === "calque" || (primaryTop != null && chemiseAmpleSurCombinaison(i, primaryTop))) &&
         // R-B26 : sur une robe pull, aucune pièce de la catégorie pull.
-        !(i.cat === "pull" && chosen.some(estRobePull))
+        !(i.cat === "pull" && chosen.some(estRobePull)) &&
+        // R-B27 : jamais un sweat avec un blazer.
+        (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen)) &&
+        // R-S29 possible (04/12/2026).
+        (leviers?.chaussuresLibresAvecSport || leviers?.sportPossibleIgnore || !vetementDeSport(i) || sportChausse())
     );
     // Calque près du visage : la colorimétrie s'y applique (sans préférence
     // de palette, qui n'y a jamais joué — sans colorimétrie, liste inchangée).
     const robeLayer = rand(harmoniser(candidatsCouleur(robeLayerCandidates, [], colo), chosen, false));
     if (robeLayer) { chosen.push(robeLayer); ids.push(robeLayer.id); }
+  }
+  // R-S36 — par grand froid, une maille sur la robe (cf. SEUIL_GRAND_FROID).
+  if (
+    !leviers?.sansReglesDeGrandFroid &&
+    occasion !== "sport" &&
+    weather.temp <= SEUIL_GRAND_FROID &&
+    chosen.some((c) => c.cat === "robe") &&
+    !chosen.some(estRobePull) &&
+    !hasVeste &&
+    !chosen.some((c) => c.cat === "pull" || c.cat === "veste")
+  ) {
+    const mailles = poolFor(["pull"], false).filter(
+      (i) => i.cat === "pull" && !ids.includes(i.id) && !isColRoule(i) && (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen))
+    );
+    const maille = rand(harmoniser(candidatsCouleur(mailles, [], colo), chosen, false));
+    if (maille) { chosen.push(maille); ids.push(maille.id); }
   }
   // R-B8 — superposition hauts/pulls_gilets (TOP_LAYER_CATS) : une 2e pièce
   // n'est ajoutée que si la 1ère (déjà choisie) est "base" et que la
@@ -1937,6 +2030,10 @@ export function generateOutfit(
           !(isShirtLike(firstLayer) && isShirtLike(i)) &&
           // Col roulé : jamais posé par-dessus un haut (02/10/2026).
           !isColRoule(i) &&
+          // R-B27 : jamais un sweat avec un blazer.
+          (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen)) &&
+          // R-S29 possible (04/12/2026) : pas de couche de sport quand aucune paire admise ne va avec elle.
+          (leviers?.chaussuresLibresAvecSport || leviers?.sportPossibleIgnore || occasion === "sport" || !vetementDeSport(i) || sportChausse()) &&
           // Mailles fermées — règle active par défaut (arbitrage 31/08/2026).
           (leviers?.superpositionMaillesFermees === true || !(isClosedKnit(firstLayer) && isClosedKnit(i)))
       );
@@ -1958,7 +2055,9 @@ export function generateOutfit(
           i.cat === "haut" &&
           rolePieceOf(i) === "base" &&
           !chosen.some((c) => c.id === i.id) &&
-          !(isShirtLike(hautsDeLaTenue[0]) && isShirtLike(i))
+          !(isShirtLike(hautsDeLaTenue[0]) && isShirtLike(i)) &&
+          // R-B27 : jamais un sweat avec un blazer.
+          (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen))
       );
       const base = rand(harmoniser(candidatsCouleur(baseCandidates, [], colo), chosen, false));
       if (base) { chosen.push(base); ids.push(base.id); }
@@ -1984,6 +2083,8 @@ export function generateOutfit(
     if (!alreadyCompensated) {
       const compensationCandidates = hardBaseNoTemp.filter((i) => {
         if (chosen.some((c) => c.id === i.id)) return false;
+        // R-B27 : jamais un blazer avec un sweat.
+        if (!leviers?.blazerAvecSweat && !blazerEtSweatCompatibles(i, chosen)) return false;
         // R-B26 : sur une robe pull, la compensation du froid est une veste ou un manteau, jamais un gilet.
         const isCalquePull = i.cat === "pull" && rolePieceOf(i) === "calque" && !chosen.some(estRobePull);
         if (!isCalquePull && !OUTERWEAR_CATS.includes(i.cat)) return false;
@@ -2009,11 +2110,15 @@ export function generateOutfit(
   let paireHabilleeManquante = false;
   // R-S29 : un vêtement de sport sans aucune paire de baskets dans le pool — signalé comme un manque, plus bas.
   let basketsManquantes = false;
+  // R-S35 : aucune paire chaude par grand froid, alors que le pool a des chaussures — signalé comme un manque, plus bas.
+  let paireChaudeManquante = false;
   const sh = (() => {
     // Les baskets sont déjà exclues en amont si l'occasion est habillée (R-B6, hardCategoryFilter).
     let shoePool = poolFor(["chaussures"], true).filter((i) => i.cat === "chaussures");
     // R-S20 — par forte chaleur, pas de chaussures fermées et chaudes s'il reste une autre paire. Avant la préférence de l'occasion.
     if (!leviers?.sansChaussuresLegeresParLaChaleur) shoePool = chaussuresPourLaChaleur(shoePool, weather);
+    // Les paires avant les préférences d'occasion (R-S35, 04/12/2026) : par grand froid, une bottine passe devant une préférence molle.
+    const shoePoolAvantPreferences = shoePool;
     // Préférence de style par occasion (R-S16, recette 20/08/2026) — ex.
     // talons favorisés pour une soirée habillée (ex-« Sortie festive ») (cf. OCCASION_STYLE_PREFS) —
     // n'écarte rien, juste une inclination si ça laisse au moins une option
@@ -2054,6 +2159,21 @@ export function generateOutfit(
     // courtes ») — des cuissardes (estCuissarde) ne partent qu'avec un bas court : short, jupe ou robe courte, combishort
     // (cuissardesPossibles, forme.ts). Dure, comme R-S29 : jamais relâchée ; les autres paires restent.
     if (!leviers?.cuissardesAvecToutBas && !cuissardesPossibles(chosen)) shoePool = shoePool.filter((i) => !estCuissarde(i));
+    // R-S35 — par grand froid, des bottines ou des bottes (cf. SEUIL_GRAND_FROID).
+    if (!leviers?.sansReglesDeGrandFroid && weather.temp <= SEUIL_GRAND_FROID && occasion !== "sport" && !estContexteMaison(occasion, workMode)) {
+      // Dans les paires retenues ; sinon dans celles d'avant les préférences d'occasion (relevé à la recette du 04/12/2026 : en Voyage,
+      // la préférence pour les baskets (R-S19) ne laissait aucune bottine, et la tenue partait sans chaussures). Les cuissardes restent
+      // soumises à R-S32.
+      const molle = (gender === "femme" && occasion === "soiree") || chosen.some((c) => (TOP_LAYER_CATS.includes(c.cat) || BOTTOMS.includes(c.cat)) && vetementDeSport(c));
+      // Le repli ne joue que hors des règles dures R-S25 et R-S29 (molle) : il ne les contourne jamais.
+      let chaudes = shoePool.filter(estChaussureDeGrandFroid);
+      if (!chaudes.length && !molle)
+        chaudes = shoePoolAvantPreferences.filter((i) => estChaussureDeGrandFroid(i) && (leviers?.cuissardesAvecToutBas || cuissardesPossibles(chosen) || !estCuissarde(i)));
+      if (chaudes.length || !molle) {
+        if (!chaudes.length && shoePool.length) paireChaudeManquante = true;
+        shoePool = chaudes;
+      }
+    }
     // R-S28 — en Rendez-vous · Activité, des chaussures décontractées d'abord (baskets, ballerines, mocassins…, jamais l'escarpin). Molle.
     if (decontracteEnActivite) {
       const decontractees = shoePool.filter((i) => formalityOf(i) <= 1);
@@ -2136,7 +2256,7 @@ export function generateOutfit(
     if (!hasCat(["haut"])) missingCats.push("haut");
     if (!hasCat(BOTTOMS)) missingCats.push("bas");
   }
-  if (!hasCat(["chaussures"]) || paireHabilleeManquante || basketsManquantes) missingCats.push("chaussures");
+  if (!hasCat(["chaussures"]) || paireHabilleeManquante || basketsManquantes || paireChaudeManquante) missingCats.push("chaussures");
   if (missingWarmth) missingCats.push("chaud");
 
   return { ids: Array.from(new Set(ids)), missingCats, occasionRelachee };
@@ -2178,9 +2298,11 @@ const FORMALITY_FALLBACK_CHAIN: Record<number, number[]> = {
  * sac (recette du 26/09/2026).
  */
 export function tenueAUnSocle(items: Item[]): boolean {
+  // Un pull de rôle « base » sur un bas est une tenue (R-S37, 04/12/2026 ; R-B9 l'accepte depuis le 26/08/2026).
   return hasCoreOutfit(
     items.map((i) => i.id),
-    items
+    items,
+    { pullCommeHautPrincipal: "base" }
   );
 }
 
@@ -2279,6 +2401,14 @@ export function generateOutfitWithFallback(
   /** Soirée « habillée » (palier 4, cf. soireeHabillee dans occasions.ts) : sans effet hors de l'occasion « soiree ». */
   soireeHabillee = false
 ): GeneratedOutfitWithFallback {
+  // R-S37 — UN PULL COMME HAUT PRINCIPAL PAR TEMPS FROID (04/12/2026, relevé à la recette homme Minimaliste + Casual chic d'hiver, puis
+  // choisi par la propriétaire : « 1 ») : la capsule n'avait que des t-shirts et un sweat comme hauts, de formalité 1 ; les pulls (col
+  // V, col roulé : formalité 2) ne pouvaient pas être le haut principal ; en Travail, Rendez-vous et Cérémonie, sous 6°, la tenue
+  // retombait sur un palier abaissé. Sous SEUIL_MANTEAU (12°, la saison du manteau), un pull de rôle « base » peut être le haut
+  // principal : l'ouverture P1 « base », mesurée le 31/08/2026 sans violation de R-B9 (un cardigan, « calque », reste exclu).
+  // ARBITRAGE ÉDITORIAL sur le seuil : 12°, à confirmer.
+  if (!leviers?.pullCommeHautPrincipal && !leviers?.sansPullHautPrincipalParLeFroid && weather.temp <= SEUIL_MANTEAU)
+    leviers = { ...leviers, pullCommeHautPrincipal: "base" };
   const requestedFormality = leviers?.plancher ?? (occasion !== "all" ? effectiveFormality(occasion, workMode, dateContext, soireeHabillee) : 0);
   const chain = leviers?.chaineDeRepli?.[requestedFormality] ?? FORMALITY_FALLBACK_CHAIN[requestedFormality] ?? [requestedFormality];
   for (const tier of chain) {
@@ -2370,6 +2500,8 @@ export function candidatsDeRemplacement(
   if (outfitItems.some((i) => i.id !== pieceId && estRobePull(i))) candidates = candidates.filter((i) => i.cat !== "pull");
   // Et une robe pull ne remplace pas une robe sous laquelle la tenue porte déjà un pull ou un gilet.
   if (outfitItems.some((i) => i.id !== pieceId && i.cat === "pull")) candidates = candidates.filter((i) => !estRobePull(i));
+  // R-B27 — symétrique du tirage : jamais un blazer avec un sweat, dans les deux sens.
+  candidates = candidates.filter((i) => blazerEtSweatCompatibles(i, outfitItems.filter((o) => o.id !== pieceId)));
   // R-S23 — symétrique du tirage : la tenue porte déjà une pièce sans manches, le remplaçant en a (exclu en automne-hiver, préféré sinon).
   if (outfitItems.some((i) => i.id !== pieceId && i.manches === "sans")) {
     const avecManches = candidates.filter((i) => i.manches !== "sans");

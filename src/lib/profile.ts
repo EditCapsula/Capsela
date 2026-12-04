@@ -631,6 +631,19 @@ export function applyGenderChange(profile: Profile, gender: Gender): { patch: Pa
 export const TAILLES_HAUT = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"];
 export const TAILLES_BAS = ["34", "36", "38", "40", "42", "44", "46", "48", "50", "52", "54", "56"];
 export const TAILLES_BAS_HOMME = ["38", "40", "42", "44", "46", "48", "50", "52", "54", "56", "58", "60"];
+/**
+ * LA POINTURE EN LISTE (04/12/2026, demandé : « mets la pointure au même format que les tailles du dessus, une liste »). Pointures
+ * entières, comme le champ d'avant ; une pointure déjà saisie hors de la liste y est ajoutée, jamais perdue (pointuresFor).
+ */
+// Élargies le 04/12/2026 (demandé : « mettre plus de pointures dans la liste ») : 36 à 50 pour un homme ; pour une femme, 33 à 42
+// (précisé le même jour : « pour une femme, les tailles de chaussures s'arrêtant à 42 »).
+const pointuresDe = (de: number, a: number) => Array.from({ length: a - de + 1 }, (_, i) => String(de + i));
+export const POINTURES_FEMME = pointuresDe(33, 42);
+export const POINTURES_HOMME = pointuresDe(36, 50);
+export function pointuresFor(gender: Gender | null, actuelle: string | null): string[] {
+  const base = gender === "homme" ? POINTURES_HOMME : gender === "femme" ? POINTURES_FEMME : [...new Set([...POINTURES_FEMME, ...POINTURES_HOMME])];
+  return actuelle && !base.includes(actuelle) ? [...base, actuelle].sort((a, b) => Number(a) - Number(b)) : base;
+}
 
 export function taillesBasFor(gender: Gender | null): string[] {
   return gender === "homme" ? TAILLES_BAS_HOMME : TAILLES_BAS;
@@ -659,6 +672,26 @@ export const WORK_DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
  * pointure) : chacune pré-remplit l'ajout d'une pièce de sa catégorie.
  */
 export type ChampProfilStyle = "genre" | "style" | "morphologie" | "mise_en_valeur" | "coupes" | "palette" | "tailles";
+
+/** L'étape du questionnaire qui renseigne une information du profil ; null pour le genre, choisi dans une feuille du profil. */
+export function etapeDuChamp(cle: ChampProfilStyle): string | null {
+  switch (cle) {
+    case "genre":
+      return null;
+    case "style":
+      return "style";
+    case "morphologie":
+      return "morpho";
+    case "mise_en_valeur":
+      return "mise_en_valeur";
+    case "coupes":
+      return "coupes";
+    case "palette":
+      return "pal_couleurs";
+    default:
+      return "taille";
+  }
+}
 
 export interface ChampCompletude {
   cle: ChampProfilStyle;
