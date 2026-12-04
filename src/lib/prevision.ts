@@ -30,6 +30,11 @@ export interface Prevision {
   /** Décalage du LIEU en secondes — pas celui du téléphone. */
   timezone: number;
   slots: CreneauPrevision[];
+  /**
+   * Le risque de pluie (%) et l'indice UV maximal de chaque jour, au fuseau du lieu (04/12/2026, fonction `weather`). Absent : une
+   * fonction pas encore redéployée, ou le repli OpenWeather — l'écran n'en affiche alors rien.
+   */
+  jours?: { cle: string; pluie: number | null; uv: number | null }[];
 }
 
 export type MomentJournee = "Matin" | "Après-midi" | "Soirée" | "Toute la journée";
@@ -193,6 +198,9 @@ export interface JourPrevision {
   label: string;
   tempMin: number;
   tempMax: number;
+  /** Risque de pluie (%) et indice UV maximal du jour, quand le service les donne (04/12/2026) ; null sinon. */
+  pluie: number | null;
+  uv: number | null;
 }
 
 /**
@@ -208,7 +216,8 @@ export function joursPrevision(prevision: Prevision, depuis: string, nombre = 10
     if (cle < depuis) continue;
     const m = previsionPour(prevision, cle, "Toute la journée");
     if (!m) continue;
-    out.push({ cle, label: m.label, tempMin: m.tempMin, tempMax: m.tempMax });
+    const extra = prevision.jours?.find((x) => x.cle === cle);
+    out.push({ cle, label: m.label, tempMin: m.tempMin, tempMax: m.tempMax, pluie: extra?.pluie ?? null, uv: extra?.uv ?? null });
     if (out.length >= nombre) break;
   }
   return out;

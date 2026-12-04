@@ -140,7 +140,7 @@ import Badge from "@/components/Badge";
 import { CarteDuLook, LignePieceLook } from "@/components/DetailLook";
 import { degres } from "@/lib/unites";
 import { IconeTuile } from "@/components/PlanifierUI";
-import { iconeDuTemps } from "@/components/FeuillePrevisions";
+import { iconeDuTemps, PluieEtUv } from "@/components/FeuillePrevisions";
 import { libelle } from "@/lib/traductions/libellesDonnees";
 import { estPieceDeValise, piecesPourLaSituation, piecesReserveesDuProfil } from "@/lib/piecesDeValise";
 import { libelleQuantite, nombreDePieces, quantiteDe, quantitesValides, reglerQuantite, volumeAvecQuantites } from "@/lib/quantitesValise";
@@ -1716,6 +1716,10 @@ export default function ValiseScreen() {
                         </span>
                         <span className="text-[14px] font-semibold text-ink tabular-nums">{degres(m.tempMax)}</span>
                         <span className="text-[12px] text-muted tabular-nums">{degres(m.tempMin)}</span>
+                        {(() => {
+                          const extra = p.jours?.find((x) => x.cle === j);
+                          return extra ? <span className="mt-[6px]"><PluieEtUv pluie={extra.pluie} uv={extra.uv} centre /></span> : null;
+                        })()}
                         <span className="sr-only">{libelle(m.label)}</span>
                       </div>
                     );

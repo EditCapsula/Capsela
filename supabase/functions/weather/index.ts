@@ -105,12 +105,20 @@ async function geocoderParNom(nom: string): Promise<{ lat: number; lon: number; 
   }
 }
 
-/** Prévision horaire sur 16 jours, ramenée à un point toutes les 3 h (la forme d'OpenWeather) : ts en secondes UTC, au fuseau du LIEU. */
-async function previsionOpenMeteo(lat: string, lon: string): Promise<{ timezone: number; slots: { ts: number; temp: number; label: string }[] } | null> {
+/**
+ * Prévision horaire sur 16 jours, ramenée à un point toutes les 3 h (la forme d'OpenWeather) : ts en secondes UTC, au fuseau du LIEU.
+ * LE RISQUE DE PLUIE ET L'INDICE UV DE CHAQUE JOUR (04/12/2026, demandé pour les prévisions sur 10 jours et la météo de la valise) :
+ * `jours`, une entrée par date locale (« AAAA-MM-JJ ») — probabilité de précipitation maximale du jour (%) et indice UV maximal. Champ
+ * ajouté : la forme d'avant ({ timezone, slots }) ne change pas, un client d'avant l'ignore.
+ */
+async function previsionOpenMeteo(
+  lat: string,
+  lon: string
+): Promise<{ timezone: number; slots: { ts: number; temp: number; label: string }[]; jours: { date: string; pluie: number | null; uv: number | null }[] } | null> {
   try {
     const res = await fetch(
       `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}` +
-        `&hourly=temperature_2m,weather_code&forecast_days=16&timezone=auto&timeformat=unixtime`
+        `&hourly=temperature_2m,weather_code&daily=precipitation_probability_max,uv_index_max&forecast_days=16&timezone=auto&timeformat=unixtime`
     );
     if (!res.ok) return null;
     const d = await res.json();
@@ -125,7 +133,20 @@ async function previsionOpenMeteo(lat: string, lon: string): Promise<{ timezone:
       if (((ts + (d.utc_offset_seconds ?? 0)) / 3600) % 3 !== 0) continue;
       slots.push({ ts, temp: Math.round(temp), label: libelleWmo(code) });
     }
-    return slots.length ? { timezone: typeof d.utc_offset_seconds === "number" ? d.utc_offset_seconds : 0, slots } : null;
+    const decalage = typeof d.utc_offset_seconds === "number" ? d.utc_offset_seconds : 0;
+    const jt: unknown[] = d?.daily?.time ?? [];
+    const pluies: unknown[] = d?.daily?.precipitation_probability_max ?? [];
+    const uvs: unknown[] = d?.daily?.uv_index_max ?? [];
+    const jours: { date: string; pluie: number | null; uv: number | null }[] = [];
+    for (let i = 0; i < jt.length; i++) {
+      const ts = jt[i];
+      if (typeof ts !== "number") continue;
+      // `time` est le minuit LOCAL, en secondes UTC : décalé du fuseau du lieu, la date du jour au lieu.
+      const date = new Date((ts + decalage) * 1000).toISOString().slice(0, 10);
+      const pluie = pluies[i], uv = uvs[i];
+      jours.push({ date, pluie: typeof pluie === "number" ? Math.round(pluie) : null, uv: typeof uv === "number" ? Math.round(uv) : null });
+    }
+    return slots.length ? { timezone: decalage, slots, jours } : null;
   } catch {
     return null;
   }
@@ -343,7 +364,7 @@ Deno.serve(async (req) => {
     }
     if (la && lo) {
       const p = await previsionOpenMeteo(la, lo);
-      if (p) return json({ city: nom, country: pays, timezone: p.timezone, slots: p.slots });
+      if (p) return json({ city: nom, country: pays, timezone: p.timezone, slots: p.slots, jours: p.jours });
     }
   }
 

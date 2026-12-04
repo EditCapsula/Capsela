@@ -30,6 +30,33 @@ export function iconeDuTemps(label: string): IconePlanifier {
   return "nuage";
 }
 
+/** Le risque de pluie et l'indice UV du jour, quand le service les donne (04/12/2026) ; rien sinon. Partagé avec la valise. */
+export function PluieEtUv({ pluie, uv, centre = false }: { pluie: number | null; uv: number | null; centre?: boolean }) {
+  if (pluie == null && uv == null) return null;
+  return (
+    <span className={"flex items-center gap-[10px] text-[11.5px] text-muted mt-[2px] tabular-nums " + (centre ? "justify-center flex-col gap-[2px]" : "")}>
+      {pluie != null && (
+        <span className="inline-flex items-center gap-[4px]" aria-label={`Risque de pluie ${pluie} %`}>
+          <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 12a9 9 0 0118 0z" />
+            <path d="M12 12v7a2 2 0 01-4 0" />
+          </svg>
+          {pluie} %
+        </span>
+      )}
+      {uv != null && (
+        <span className="inline-flex items-center gap-[4px]" aria-label={`Indice UV ${uv}`}>
+          <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <circle cx="12" cy="12" r="3.5" />
+            <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" />
+          </svg>
+          UV {uv}
+        </span>
+      )}
+    </span>
+  );
+}
+
 const cleLocale = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export default function FeuillePrevisions({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -61,7 +88,10 @@ export default function FeuillePrevisions({ open, onClose }: { open: boolean; on
                   <span className="block t-titre-ligne text-ink">{nomJour}</span>
                   <span className="block text-[12px] text-muted">{dateCourte}</span>
                 </span>
-                <span className="flex-1 min-w-0 text-[13px] text-ink-soft truncate">{libelle(j.label)}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[13px] text-ink-soft truncate">{libelle(j.label)}</span>
+                  <PluieEtUv pluie={j.pluie} uv={j.uv} />
+                </span>
                 <span className="text-right flex-shrink-0 tabular-nums">
                   <span className="block text-[15px] font-semibold text-ink">{degres(j.tempMax)}</span>
                   <span className="block text-[12px] text-muted">{degres(j.tempMin)}</span>
