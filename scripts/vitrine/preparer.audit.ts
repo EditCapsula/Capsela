@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { rowToCatalogItem, type VestiaireRow } from "../../src/lib/vestiaire";
 import { computeDefaultCapsule, currentSeasonKey, weatherForDay } from "../../src/lib/capsule";
 import { lireJoursPrevision } from "../../src/lib/weather";
+import { formalityOf } from "../../src/lib/attributes";
 import type { CatalogItem } from "../../src/lib/catalog";
 import type { CategoryKey, Item } from "../../src/lib/types";
 import { profilAudit } from "../harnaisAudit";
@@ -25,6 +26,8 @@ function dressingDe(capsule: CatalogItem[]): Item[] {
   const compte = new Map<string, number>();
   for (const p of capsule) {
     if (!p.imageUrl) continue;
+    // Pas de pièce de sport en vitrine (04/12/2026, demandé : « enlève les pièces de sport ») : brassière, legging, baskets de sport…
+    if (formalityOf(p) === 0 || /sport|brassi|legging|jogging|running|training|fitness|yoga|cycliste/i.test(`${p.subtype ?? ""} ${p.name}`)) continue;
     const max = PAR_CATEGORIE[p.cat] ?? 0;
     const n = compte.get(p.cat) ?? 0;
     if (n >= max) continue;

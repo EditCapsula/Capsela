@@ -75,14 +75,14 @@ for (const [genre, profil] of Object.entries(PROFILS)) {
   await pause(3000);
   await ecran(page, "3-capsule", genre);
 
-  // 4. La valise : Lisbonne, dans quelques jours, cinq nuits.
+  // 4. La valise : Bangkok, en Thaïlande (04/12/2026, demandé : « une destination en Asie »), dans quelques jours, cinq nuits.
   await page.getByRole("button", { name: /Actions rapides/ }).click({ timeout: 5000 }).catch(() => console.log("  pas de « + »"));
   await pause(500);
   await page.getByText("Préparer une valise").click({ timeout: 5000 }).catch(() => console.log("  pas de « Préparer une valise »"));
   await pause(1500);
-  await page.locator("input").first().fill("Lisbonne");
+  await page.locator("input").first().fill("Bangkok");
   await pause(1200);
-  await page.getByText("Utiliser « Lisbonne »").click({ timeout: 4000 }).catch(() => console.log("  pas de « Utiliser »"));
+  await page.getByText("Utiliser « Bangkok »").click({ timeout: 4000 }).catch(() => console.log("  pas de « Utiliser »"));
   await pause(600);
   const jour = new Date().getDate();
   const depart = Math.min(jour + 3, 22);
@@ -103,6 +103,15 @@ for (const [genre, profil] of Object.entries(PROFILS)) {
   await continuer();
   await page.getByRole("button", { name: /Préparer ma valise|Continuer/i }).last().click({ timeout: 4000 }).catch(() => console.log("  pas de « Préparer ma valise »"));
   await pause(10000);
+  // L'ONGLET « TENUES » DE LA VALISE GÉNÉRÉE (04/12/2026, demandé : « montre l'onglet Tenues ») : les looks composés pour le séjour.
+  await page.locator("button, [role=tab]", { hasText: /^Tenues/ }).first().click({ timeout: 4000 }).catch(() => console.log("  pas d'onglet Tenues"));
+  await pause(2000);
+  await page.evaluate(() => {
+    const cible = [...document.querySelectorAll("button")].find((e) => /^Tenues/.test(e.textContent?.trim() ?? ""));
+    const zone = cible?.closest(".overflow-y-auto, .scrollarea") ?? document.scrollingElement;
+    if (cible && zone) zone.scrollTop += cible.getBoundingClientRect().top - 110;
+  });
+  await pause(1500);
   await ecran(page, "4-valise", genre);
 
   // 5. Le profil stylistique : l'étape du style.
