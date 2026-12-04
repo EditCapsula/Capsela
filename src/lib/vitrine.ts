@@ -18,6 +18,11 @@ export interface DonneesVitrine {
   dressing: { femme: Item[]; homme: Item[] };
   meteo: City | null;
   prevision: Prevision | null;
+  /**
+   * La prévision réelle des destinations de valise des captures (04/12/2026, demandé : une valise pour Bangkok dont les tenues
+   * correspondent à Bangkok), demandée à la fonction `weather` au même moment. Clé : le nom de la ville en minuscules.
+   */
+  previsions?: Record<string, Prevision>;
 }
 
 let promesse: Promise<DonneesVitrine | null> | null = null;
@@ -29,4 +34,11 @@ export function donneesVitrine(): Promise<DonneesVitrine | null> {
     .then((r) => (r.ok ? (r.json() as Promise<DonneesVitrine>) : null))
     .catch(() => null);
   return promesse;
+}
+
+/** La prévision d'une ville en vitrine : celle de la destination quand elle a été préparée, sinon celle de Paris (comme avant). */
+export async function previsionVitrine(ville: string): Promise<Prevision | null> {
+  const d = await donneesVitrine();
+  if (!d) return null;
+  return d.previsions?.[ville.trim().toLowerCase()] ?? d.prevision;
 }

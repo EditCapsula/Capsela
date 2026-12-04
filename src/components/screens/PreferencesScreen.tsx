@@ -9,6 +9,7 @@ import {
   FeuilleVille,
   I_BOUCLIER,
   I_BULLE,
+  I_ETOILE,
   I_CALENDRIER,
   I_CLOCHE,
   I_COMPTE,
@@ -25,6 +26,8 @@ import {
 import { VueCompte, VueDonnees } from "@/components/ReglagesCompte";
 import { useAuth } from "@/lib/auth";
 import { CENTRE_AIDE_VALIDE } from "@/lib/centreAide";
+import { lireVersionPubliee, ouvrirStore, plateformeStore } from "@/lib/miseAJour";
+import { urlNotation } from "@/lib/notation";
 import { centreAideDepuis } from "@/lib/textesApp";
 import { useTextesApp } from "@/lib/textesAppDonnees";
 import { DEFAULT_PREFS, WORK_DAYS, type ProfilePrefs } from "@/lib/profile";
@@ -256,6 +259,19 @@ export default function PreferencesScreen() {
   const [unitesOuvertes, setUnitesOuvertes] = useState(false);
   const [tutorielOuvert, setTutorielOuvert] = useState(false);
   const [contactOuvert, setContactOuvert] = useState(false);
+  // Noter Capsela (04/12/2026, notation.ts) : l'adresse de l'avis selon la plateforme ; sur iPhone, la fiche App Store de Versions.
+  const [notationOuverte, setNotationOuverte] = useState(false);
+  const [note, setNote] = useState(0);
+  const [ficheIos, setFicheIos] = useState<string | null>(null);
+  useEffect(() => {
+    if (plateformeStore() !== "ios") return;
+    let annule = false;
+    void lireVersionPubliee("ios").then((v) => !annule && setFicheIos(v?.url ?? null));
+    return () => {
+      annule = true;
+    };
+  }, []);
+  const urlAvis = urlNotation(plateformeStore(), ficheIos);
   const [adresseCopiee, setAdresseCopiee] = useState(false);
   const [reinitFaite, setReinitFaite] = useState(false);
   // La notification suit le réglage (04/11/2026, notifications.ts) : chaque changement de l'interrupteur ou de l'heure la
@@ -441,6 +457,19 @@ export default function PreferencesScreen() {
                 valeur={<Sous>{t("Les réponses aux questions fréquentes.")}</Sous>}
                 renseigne
                 onClick={() => actions.goPreferences("centreAide")}
+              />
+            )}
+            {/* NOTER CAPSELA (04/12/2026, notation.ts) : seulement dans l'app, quand la fiche du store est connue. */}
+            {urlAvis && (
+              <LigneProfil
+                icone={I_ETOILE}
+                titre={t("Noter Capsela")}
+                valeur={<Sous>{t("Donne ton avis sur le store.")}</Sous>}
+                renseigne
+                onClick={() => {
+                  setNote(0);
+                  setNotationOuverte(true);
+                }}
               />
             )}
             <LigneProfil
@@ -650,6 +679,44 @@ export default function PreferencesScreen() {
         ))}
 
       <FeuilleVille open={villeOuverte} onClose={() => setVilleOuverte(false)} />
+
+      {/* Noter Capsela (04/12/2026) : toute note mène au store, jamais seulement les hautes (notation.ts). */}
+      <BottomSheet title={t("Noter l'application")} open={notationOuverte} onClose={() => setNotationOuverte(false)}>
+        <p className="text-[14px] text-ink text-center">{t("Aimes-tu utiliser Capsela ?").replace(" ?", "\u00a0?")}</p>
+        <div role="radiogroup" aria-label={t("Ta note")} className="flex justify-center gap-[10px] mt-[16px]">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              role="radio"
+              aria-checked={note === n}
+              aria-label={`${n} ${n > 1 ? "étoiles" : "étoile"}`}
+              onClick={() => setNote(n)}
+              className="w-[48px] h-[48px] flex items-center justify-center cursor-pointer text-terracotta"
+            >
+              <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.5l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"
+                  fill={n <= note ? "currentColor" : "none"}
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          ))}
+        </div>
+        <Button
+          className="mt-[20px]"
+          disabled={note === 0}
+          onClick={() => {
+            setNotationOuverte(false);
+            if (urlAvis) void ouvrirStore(urlAvis);
+          }}
+        >
+          OK
+        </Button>
+      </BottomSheet>
 
       <BottomSheet title={t("Choisir la langue")} open={langueOuverte} onClose={() => setLangueOuverte(false)}>
         <div className="text-[12px] text-muted mb-[12px]">{t("L'app redémarre dans la langue choisie.")}</div>
