@@ -3,13 +3,15 @@ import { etapeDuChamp, pointuresFor } from "../profile";
 
 describe("la pointure en liste (04/12/2026)", () => {
   it("une liste par genre, les deux sans genre", () => {
-    expect(pointuresFor("femme", null)[0]).toBe("35");
-    expect(pointuresFor("homme", null).at(-1)).toBe("47");
-    expect(pointuresFor(null, null)).toContain("35");
-    expect(pointuresFor(null, null)).toContain("47");
+    expect(pointuresFor("femme", null)[0]).toBe("33");
+    expect(pointuresFor("femme", null).at(-1)).toBe("45");
+    expect(pointuresFor("homme", null)[0]).toBe("36");
+    expect(pointuresFor("homme", null).at(-1)).toBe("50");
+    expect(pointuresFor(null, null)).toContain("33");
+    expect(pointuresFor(null, null)).toContain("50");
   });
   it("une pointure déjà saisie hors de la liste y est ajoutée, à sa place", () => {
-    expect(pointuresFor("femme", "34")[0]).toBe("34");
+    expect(pointuresFor("femme", "32")[0]).toBe("32");
     expect(pointuresFor("femme", "39")).toEqual(pointuresFor("femme", null));
   });
 });

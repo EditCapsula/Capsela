@@ -635,8 +635,10 @@ export const TAILLES_BAS_HOMME = ["38", "40", "42", "44", "46", "48", "50", "52"
  * LA POINTURE EN LISTE (04/12/2026, demandé : « mets la pointure au même format que les tailles du dessus, une liste »). Pointures
  * entières, comme le champ d'avant ; une pointure déjà saisie hors de la liste y est ajoutée, jamais perdue (pointuresFor).
  */
-export const POINTURES_FEMME = ["35", "36", "37", "38", "39", "40", "41", "42", "43"];
-export const POINTURES_HOMME = ["38", "39", "40", "41", "42", "43", "44", "45", "46", "47"];
+// Élargies le 04/12/2026 (demandé : « mettre plus de pointures dans la liste ») : 33 à 45 pour une femme, 36 à 50 pour un homme.
+const pointuresDe = (de: number, a: number) => Array.from({ length: a - de + 1 }, (_, i) => String(de + i));
+export const POINTURES_FEMME = pointuresDe(33, 45);
+export const POINTURES_HOMME = pointuresDe(36, 50);
 export function pointuresFor(gender: Gender | null, actuelle: string | null): string[] {
   const base = gender === "homme" ? POINTURES_HOMME : gender === "femme" ? POINTURES_FEMME : [...new Set([...POINTURES_FEMME, ...POINTURES_HOMME])];
   return actuelle && !base.includes(actuelle) ? [...base, actuelle].sort((a, b) => Number(a) - Number(b)) : base;
