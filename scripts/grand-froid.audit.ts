@@ -46,6 +46,13 @@ describe("grand froid — avant / après sur le catalogue réel", () => {
       const capsule = computeDefaultCapsule(profil, meteo, [], "Hiver", pool);
       const chaudes = capsule.filter(estChaussureDeGrandFroid);
       console.log(`\n══ ${temp}° — paires chaudes de la capsule : ${chaudes.map((c) => `${c.name} (occasions : ${(c.occasion ?? []).join(", ") || "aucune"})`).join(" ; ") || "aucune"}`);
+      // Le détail des pièces qui décident (ajouté le 04/12/2026) : occasions et saisons déclarées, bornes, formalité.
+      if (temp === -2) {
+        for (const p of capsule.filter((x) => ["chaussures", "haut", "pull", "veste"].includes(x.cat)))
+          console.log(`    · ${p.cat.padEnd(10)} ${p.name} — occasions : ${(p.occasion ?? []).join(", ") || "aucune"} ; saison : ${p.season} ; bornes ${p.meteoMinTemp ?? "–"}/${p.meteoMaxTemp ?? "–"} ; formalité ${p.niveauFormalite ?? "?"} ; rôle ${p.rolePiece ?? "?"}`);
+        const r = generateOutfitWithFallback(capsule, meteo, "travail_formel", "Présentiel", "Verre", [], "homme", "Hiver");
+        console.log(`    Travail à -2° : ${r.ids.map((id) => capsule.find((i) => i.id === id)?.name).join(" + ")} | manques : ${r.missingCats.join(", ") || "aucun"} | palier demandé ${r.requestedFormality}, obtenu ${r.resolvedFormality} | occasion relâchée : ${r.occasionRelachee}`);
+      }
       console.log(`  cas          | bras  | sans paire | paire chaude | palier abaissé | haut principal le plus fréquent`);
       for (const c of CAS) {
         for (const avant of [true, false]) {
