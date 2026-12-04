@@ -697,15 +697,9 @@ export default function ProfileSetupScreen() {
             {draft.paletteCouleurs.length} {draft.paletteCouleurs.length > 1 ? "couleurs sélectionnées" : "couleur sélectionnée"}
           </div>
         )}
-        {/* LA PHRASE QUI ÉVITE LE MALENTENDU CENTRAL de ce parcours : aimer
-            une couleur et être mise en valeur par elle sont deux choses, et
-            l'app en fait deux étapes distinctes. Sans cette mention, la
-            première étape se lit comme une colorimétrie déclarative. */}
-        {meta.key === "pal_couleurs" && (
-          <div className="text-[12px] text-muted-3 mt-[10px] leading-[1.45]" style={{ textWrap: "pretty" }}>
-            Tes préférences sont indépendantes de ta colorimétrie.
-          </div>
-        )}
+        {/* LA PHRASE QUI ÉVITE LE MALENTENDU CENTRAL de ce parcours (« Tes préférences sont indépendantes de ta colorimétrie ») : aimer
+            une couleur et être mise en valeur par elle sont deux choses, et l'app en fait deux étapes distinctes. Déplacée le 04/12/2026
+            dans le pied, au-dessus du bouton (variante 4 de la planche, choisie par la propriétaire) : la grille remonte sous le titre. */}
       </div>
 
       {meta.key === "prenom" && (
@@ -1053,6 +1047,11 @@ export default function ProfileSetupScreen() {
                 refus={refusStyle?.libelle ?? null}
               />
             </div>
+          )}
+          {meta.key === "pal_couleurs" && (
+            <p className="text-[12px] text-muted-3 text-center mt-[10px] -mb-[12px] leading-[1.45]" style={{ textWrap: "pretty" }}>
+              Tes préférences sont indépendantes de ta colorimétrie.
+            </p>
           )}
           {continueButton}
           {restantDecompte != null && (
