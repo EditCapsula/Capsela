@@ -11,7 +11,8 @@ type IconName = "home" | "hanger" | "sparkle" | "capsule" | "journal" | "calendr
 function TabIcon({ name, actif }: { name: IconName; actif: boolean }) {
   // currentColor partout : la couleur est portée par le bouton, une seule
   // fois, et la transition de couleur s'applique au glyphe comme au libellé.
-  const common = { width: 19, height: 19, viewBox: "0 0 24 24", stroke: "currentColor", fill: "none" as const };
+  // Icônes agrandies, 19 → 23 px (04/12/2026, demandé : « augmente la taille des icônes »).
+  const common = { width: 23, height: 23, viewBox: "0 0 24 24", stroke: "currentColor", fill: "none" as const };
   // « Icône légèrement plus visible que les icônes inactives » : +0,4 de
   // trait, sous le seuil où le glyphe change d'allure. Ne vaut que pour les
   // icônes au trait — sur `sparkle`, pleine, c'est la pastille et la couleur
@@ -34,7 +35,7 @@ function TabIcon({ name, actif }: { name: IconName; actif: boolean }) {
       );
     case "sparkle":
       return (
-        <svg width={19} height={19} viewBox="0 0 24 24" fill="currentColor">
+        <svg width={23} height={23} viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 3l1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3z" />
         </svg>
       );
@@ -206,7 +207,7 @@ export default function TabBar() {
             <span
               className="flex items-center justify-center rounded-full transition-colors duration-150"
               style={{
-                height: 22,
+                height: 26,
                 paddingInline: 0,
                 // Plus de fond sous l'onglet actif (refonte Dressing, 25/09/2026 :
                 // « pas de gros bloc coloré ») : la couleur terracotta, le trait
@@ -229,8 +230,10 @@ export default function TabBar() {
               // réglage de taille de texte du téléphone suffirait. Avec ce
               // filet, le pire cas devient une ellipse discrète au lieu de deux
               // libellés qui se chevauchent.
-              className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap uppercase"
-              style={{ fontSize: 9.5, fontWeight: active ? 600 : 400, letterSpacing: "0.02em" }}
+              // Libellés en casse normale (04/12/2026, demandé : « enlève le Uppercase ») ; 10,5 px au lieu de 9,5 : sans capitales, le
+              // même corps se lisait plus petit.
+              className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap"
+              style={{ fontSize: 10.5, fontWeight: active ? 600 : 400, letterSpacing: "0" }}
             >
               {t(tab.label)}
             </span>
