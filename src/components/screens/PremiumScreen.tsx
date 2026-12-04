@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { achatsIntegresIci, acheter, chargerFormules, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
+import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
 import { useAuth } from "@/lib/auth";
 import AppHeader from "@/components/AppHeader";
 import { useCapsela } from "@/lib/store";
@@ -535,6 +535,7 @@ function PremiumStore() {
               <div role="radiogroup" aria-label="Formule d'abonnement" className="flex flex-col gap-2 mt-[10px]">
                 {liste.map((f) => {
                   const on = f.duree === choisie?.duree;
+                  const meilleureValeur = annuelMeilleureValeur(liste);
                   return (
                     <button
                       key={f.duree}
@@ -556,8 +557,14 @@ function PremiumStore() {
                         <span className="w-3 h-3 rounded-full" style={{ background: on ? "var(--color-terracotta-deep)" : "transparent" }} />
                       </span>
                       <span className="flex-1 min-w-0">
-                        <span className="block t-label font-semibold" style={{ color: on ? "var(--color-terracotta-deep)" : "var(--color-muted)" }}>
-                          {f.duree === "annuel" ? "Premium annuel" : "Premium mensuel"}
+                        <span className="flex items-center gap-[8px] flex-wrap">
+                          <span className="t-label font-semibold" style={{ color: on ? "var(--color-terracotta-deep)" : "var(--color-muted)" }}>
+                            {f.duree === "annuel" ? "Premium annuel" : "Premium mensuel"}
+                          </span>
+                          {/* « Meilleure valeur » (04/12/2026) : seulement si les prix du store le montrent (annuelMeilleureValeur). */}
+                          {f.duree === "annuel" && meilleureValeur && (
+                            <span className="t-cta text-[10px] rounded-full bg-terracotta-deep text-cream px-[8px] py-[2px]">Meilleure valeur</span>
+                          )}
                         </span>
                         {/* LE PRIX PAR MOIS POUR L'ANNÉE (04/12/2026, demandé en capture : « présente les offres avec le prix par mois pour
                             l'année ») : l'annuel s'affiche en équivalent mensuel, calculé par le store (pricePerMonthString), et dit son
