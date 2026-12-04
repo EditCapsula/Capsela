@@ -150,6 +150,17 @@ export default function TabBar() {
       // Capsule, confirmations, actions de la fiche) : un liseré de fond passait entre eux et elle, plus ou moins large selon les polices.
       style={{ paddingBottom: "calc(14px + env(safe-area-inset-bottom))", height: "calc(var(--bottom-nav-height) + env(safe-area-inset-bottom))" }}
     >
+      {/* LE VOILE SOUS LA BARRE (04/12/2026, demandé : « mets un petit voile derrière le menu », menu fermé). La barre flottante laissait
+          le contenu défiler net jusque sous la pastille et le « + » : un dégradé crème, du fond vers le haut, l'efface doucement. Purement
+          visuel : il ne prend aucun toucher. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 -z-10 pointer-events-none"
+        style={{
+          height: "calc(100% + 28px)",
+          background: "linear-gradient(to top, var(--color-cream) 0%, color-mix(in srgb, var(--color-cream) 85%, transparent) 45%, transparent 100%)",
+        }}
+      />
       <div
         className="pointer-events-auto flex-1 min-w-0 h-[60px] rounded-full border border-border flex items-center px-[5px] backdrop-blur-md"
         style={{ background: "color-mix(in srgb, var(--color-card) 94%, transparent)", boxShadow: "0 6px 18px rgba(29,26,22,.10)" }}
