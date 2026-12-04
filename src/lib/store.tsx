@@ -16,7 +16,8 @@ import { fetchTenuesPlanifiees, plansDuJour, type TenuePlanifiee } from "./plani
 import { clePlanApplique, doitAppliquerPlan, planPourTenueDuJour, sousChoixDuPlan } from "./planDuJour";
 import { avecValise, enregistrerValise, fetchValises, fusionnerValises, garderValisesLocales, lireValisesLocales, supprimerValiseDuCompte, type ValiseGardee } from "./valises";
 import { decisionAcces } from "./autorisations";
-import { fetchVestiaireUniversel } from "./vestiaire";
+import { fetchVestiaireUniversel, rowToCatalogItem } from "./vestiaire";
+import { donneesVitrine, estVitrine } from "./vitrine";
 import {
   analyzeDressingPhoto,
   detourerPhoto,
@@ -949,6 +950,15 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     etatPremiumRef.current = etatPremium;
   }, [etatPremium]);
+  // Le dressing d'exemple de la vitrine (captures des stores, vitrine.ts), selon le genre du profil de démo. Hors vitrine : rien.
+  useEffect(() => {
+    if (!estVitrine || !ready) return;
+    let annule = false;
+    void donneesVitrine().then((d) => !annule && d && setState((s) => ({ ...s, items: d.dressing[profile.gender === "homme" ? "homme" : "femme"] })));
+    return () => {
+      annule = true;
+    };
+  }, [ready, profile.gender]);
   useEffect(() => {
     if (!ready) return;
     // Simulation du statut Premium : développement uniquement (null en
@@ -1159,7 +1169,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
-    if (!isSupabaseConfigured || !profile.city.trim()) {
+    if ((!isSupabaseConfigured && !estVitrine) || !profile.city.trim()) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMeteoVille(null);
       setVilleStatus("done");
@@ -1316,7 +1326,11 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   const [catalogueDisponible, setCatalogueDisponible] = useState(!isSupabaseConfigured);
   useEffect(() => {
     let cancelled = false;
-    fetchVestiaireUniversel().then((rows) => {
+    // Le mode vitrine (captures des stores, vitrine.ts) : le vrai catalogue, lu dans le fichier préparé ; ailleurs, Supabase.
+    (estVitrine
+      ? donneesVitrine().then((d) => (d ? d.lignes.map(rowToCatalogItem).filter((it): it is CatalogItem => it !== null) : []))
+      : fetchVestiaireUniversel()
+    ).then((rows) => {
       if (cancelled) return;
       if (rows.length) {
         setVestiairePool(rows);

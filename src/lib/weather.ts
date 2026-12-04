@@ -1,6 +1,7 @@
 import { estNatif } from "./authNatif";
 import { getSupabase, isSupabaseConfigured } from "./supabase";
 import type { CreneauPrevision, Prevision } from "./prevision";
+import { donneesVitrine, estVitrine } from "./vitrine";
 import type { City } from "./types";
 import { PAYS, type Pays } from "./paysData";
 
@@ -132,7 +133,7 @@ export async function fetchWeatherByCoords(lat: number, lon: number): Promise<Ci
  * redéploiement. Null en mode démo, en cas d'échec ou de réponse mal formée.
  */
 export async function fetchWeatherByCity(city: string): Promise<City | null> {
-  if (!isSupabaseConfigured) return null;
+  if (!isSupabaseConfigured) return estVitrine ? ((await donneesVitrine())?.meteo ?? null) : null;
   const nom = city.trim();
   if (!nom) return null;
   try {
@@ -226,7 +227,7 @@ export function lireJoursPrevision(brut: unknown): Prevision["jours"] {
 }
 
 export async function fetchPrevisionByCity(city: string, coords?: { lat: number; lon: number } | null): Promise<Prevision | null> {
-  if (!isSupabaseConfigured) return null;
+  if (!isSupabaseConfigured) return estVitrine ? ((await donneesVitrine())?.prevision ?? null) : null;
   const nom = city.trim();
   if (!nom) return null;
   try {

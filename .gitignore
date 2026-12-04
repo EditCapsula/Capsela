@@ -51,3 +51,5 @@ couverture-morpho.csv
 morpho-looks.csv
 morpho-annotation-priorite.csv
 morpho-candidats.csv
+public/vitrine/
+sorties/
