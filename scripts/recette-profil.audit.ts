@@ -15,6 +15,7 @@ import {
   SEUIL_MANTEAU,
 } from "../src/lib/logic";
 import { DATE_CONTEXTS, OCCASIONS, WORK_MODES } from "../src/lib/data";
+import { formalityOf } from "../src/lib/attributes";
 import { STYLE_ID_TO_CATALOG_LABEL, type StyleId } from "../src/lib/profile";
 import type { CatalogItem } from "../src/lib/catalog";
 import type { CapsuleSeason, DateContext, Item, OccasionKey, WorkMode } from "../src/lib/types";
@@ -114,7 +115,13 @@ describe("recette d'un profil — tenues par température et par occasion", () =
       const meteo = weatherForDay(temp, "Nuageux", SAISON, CHALEUR_HORS_SAISON);
       const capsule = computeDefaultCapsule(profil, meteo, [], SAISON, pool);
       console.log(`\n── ${temp}° — capsule de ${capsule.length} pièces ──`);
-      html += `<section><h2>${temp}° <small>capsule de ${capsule.length} pièces</small></h2>`;
+      // La capsule elle-même : ce que le moteur avait à disposition, avec les bornes de température et la formalité de chaque pièce.
+      const borne = (p: CatalogItem) => `${p.meteoMinTemp ?? "–"}°/${p.meteoMaxTemp ?? "–"}°`;
+      const lignesCapsule = [...capsule].sort((a, b) => a.cat.localeCompare(b.cat));
+      for (const p of lignesCapsule) console.log(`    [capsule] ${p.cat.padEnd(11)} ${p.name} · ${p.shoeType ?? p.subtype ?? ""} · bornes ${borne(p)} · formalité ${formalityOf(p)} · #${p.id}`);
+      html += `<section><h2>${temp}° <small>capsule de ${capsule.length} pièces</small></h2><details><summary>La capsule (${capsule.length} pièces)</summary><ul class="capsule">${lignesCapsule
+        .map((p) => `<li>${echapper(p.cat)} · ${echapper(p.name)} · bornes ${borne(p)} · formalité ${formalityOf(p)} · #${p.id}</li>`)
+        .join("")}</ul></details>`;
       for (const s of sits) {
         html += `<div class="situation"><h3>${echapper(s.libelle)}</h3><div class="tirages">`;
         for (let k = 0; k < TIRAGES; k++) {
@@ -156,7 +163,7 @@ h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--terr
 .tenue{background:var(--carte);border:1px solid var(--bord);border-radius:14px;padding:10px}.tenue.ecart{border-color:var(--alerte)}
 .pieces{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0;width:84px}img,.vide{width:84px;height:100px;object-fit:contain;background:#fff;border-radius:8px;display:block}
 figcaption{font-size:11px;line-height:1.25;margin-top:4px}figcaption span{display:block;color:var(--doux)}
-ul{margin:8px 0 0;padding-left:18px;color:var(--alerte);font-size:12px}.info{margin:6px 0 0;font-size:12px;color:var(--doux)}.aucune{color:var(--alerte)}
+ul.capsule{color:var(--encre);columns:2;font-size:12px}details{margin:0 0 8px}ul{margin:8px 0 0;padding-left:18px;color:var(--alerte);font-size:12px}.info{margin:6px 0 0;font-size:12px;color:var(--doux)}.aucune{color:var(--alerte)}
 </style></head><body><h1>Recette · ${echapper(nomProfil)}</h1><p>Capsule ${echapper(SAISON)}, dressing vide, ${TIRAGES} tirages du moteur par occasion et par température. Catalogue lu le ${new Date().toLocaleDateString("fr-FR")}.</p>
 <div class="resume"><strong>${totalEcarts} tenues sur ${totalTenues} avec au moins un écart aux règles.</strong>${resume.length ? `<ul>${resume.map(([r, n]) => `<li>${echapper(r)} : ${n}</li>`).join("")}</ul>` : ""}</div>${html}</body></html>`;
     mkdirSync("sorties", { recursive: true });
