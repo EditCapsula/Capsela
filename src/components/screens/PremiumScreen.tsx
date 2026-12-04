@@ -559,11 +559,14 @@ function PremiumStore() {
                         <span className="block t-label font-semibold" style={{ color: on ? "var(--color-terracotta-deep)" : "var(--color-muted)" }}>
                           {f.duree === "annuel" ? "Premium annuel" : "Premium mensuel"}
                         </span>
+                        {/* LE PRIX PAR MOIS POUR L'ANNÉE (04/12/2026, demandé en capture : « présente les offres avec le prix par mois pour
+                            l'année ») : l'annuel s'affiche en équivalent mensuel, calculé par le store (pricePerMonthString), et dit son
+                            prix facturé dessous. Sans équivalent connu, son prix à l'année, comme avant. */}
                         <span className="block t-chiffre mt-[3px] whitespace-nowrap" style={{ color: on ? "var(--color-ink)" : "var(--color-muted-3)" }}>
-                          {f.prix} {f.duree === "annuel" ? "/ an" : "/ mois"}
+                          {f.duree === "annuel" && f.prixMensuel ? `${f.prixMensuel} / mois` : `${f.prix} ${f.duree === "annuel" ? "/ an" : "/ mois"}`}
                         </span>
                         <span className="block text-[11px] text-muted-3 mt-[2px]">
-                          {f.duree === "annuel" ? (f.prixMensuel ? `Soit ${f.prixMensuel} / mois, facturé une fois par an` : "Facturé une fois par an") : "Facturé chaque mois, sans engagement"}
+                          {f.duree === "annuel" ? (f.prixMensuel ? `Facturé ${f.prix} par an` : "Facturé une fois par an") : "Facturé chaque mois, sans engagement"}
                         </span>
                       </span>
                     </button>
