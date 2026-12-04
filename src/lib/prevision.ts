@@ -30,6 +30,11 @@ export interface Prevision {
   /** Décalage du LIEU en secondes — pas celui du téléphone. */
   timezone: number;
   slots: CreneauPrevision[];
+  /**
+   * Le risque de pluie (%) et l'indice UV maximal de chaque jour, au fuseau du lieu (04/12/2026, fonction `weather`). Absent : une
+   * fonction pas encore redéployée, ou le repli OpenWeather — l'écran n'en affiche alors rien.
+   */
+  jours?: { cle: string; pluie: number | null; uv: number | null }[];
 }
 
 export type MomentJournee = "Matin" | "Après-midi" | "Soirée" | "Toute la journée";
@@ -184,4 +189,36 @@ export function previsionPour(
     label,
     creneaux: dedans.length,
   };
+}
+
+/** Un jour de la feuille des prévisions (04/12/2026, FeuillePrevisions). */
+export interface JourPrevision {
+  /** « AAAA-MM-JJ », au fuseau du lieu. */
+  cle: string;
+  label: string;
+  tempMin: number;
+  tempMax: number;
+  /** Risque de pluie (%) et indice UV maximal du jour, quand le service les donne (04/12/2026) ; null sinon. */
+  pluie: number | null;
+  uv: number | null;
+}
+
+/**
+ * LES PRÉVISIONS JOUR PAR JOUR (04/12/2026, demandé en capture d'une feuille « Prévisions sur 10 jours » : « au clic sur la météo ce
+ * serait bien d'avoir quelque chose comme ça »). À partir de `depuis` (le jour d'aujourd'hui, « AAAA-MM-JJ »), `nombre` jours au plus,
+ * chacun résumé sur sa journée (6 h – minuit, previsionPour) : le temps le plus contraignant, la minimale et la maximale. Un jour que la
+ * prévision ne couvre pas (le dernier, tronqué) n'est pas rendu : rien n'est extrapolé. Seulement ce que la prévision contient : ni
+ * risque de pluie, ni vent, ni UV, que le service ne fournit pas.
+ */
+export function joursPrevision(prevision: Prevision, depuis: string, nombre = 10): JourPrevision[] {
+  const out: JourPrevision[] = [];
+  for (const cle of joursCouverts(prevision)) {
+    if (cle < depuis) continue;
+    const m = previsionPour(prevision, cle, "Toute la journée");
+    if (!m) continue;
+    const extra = prevision.jours?.find((x) => x.cle === cle);
+    out.push({ cle, label: m.label, tempMin: m.tempMin, tempMax: m.tempMax, pluie: extra?.pluie ?? null, uv: extra?.uv ?? null });
+    if (out.length >= nombre) break;
+  }
+  return out;
 }

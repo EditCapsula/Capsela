@@ -139,6 +139,10 @@ import Card from "@/components/Card";
 import Badge from "@/components/Badge";
 import { CarteDuLook, LignePieceLook } from "@/components/DetailLook";
 import { degres } from "@/lib/unites";
+import { conseilsDeLaValise, donneesConseils, rappelsDeLaValise, type Conseils } from "@/lib/conseilsValise";
+import { IconeTuile } from "@/components/PlanifierUI";
+import { iconeDuTemps, PluieEtUv } from "@/components/FeuillePrevisions";
+import { libelle } from "@/lib/traductions/libellesDonnees";
 import { estPieceDeValise, piecesPourLaSituation, piecesReserveesDuProfil } from "@/lib/piecesDeValise";
 import { libelleQuantite, nombreDePieces, quantiteDe, quantitesValides, reglerQuantite, volumeAvecQuantites } from "@/lib/quantitesValise";
 import { bagageQuiConvient, LINGE_PAR_JOUR, quantiteLinge, quantitesDeLaValise, UNITE_LINGE } from "@/lib/quantitesProposees";
@@ -1164,7 +1168,11 @@ export default function ValiseScreen() {
   const meteosDe = (p: Prevision | null, js: string[] = jours, climat: Climat | null = null): MeteoJour[] =>
     js.map((j) => {
       const m = p ? previsionPour(p, j, "Toute la journée") : null;
-      if (m) return { jour: j, temp: m.temp, label: m.label, prevue: true };
+      if (m) {
+        // Le risque de pluie et l'UV du jour (04/12/2026), quand la prévision les donne : le rappel des conseils les lit.
+        const extra = p?.jours?.find((x) => x.cle === j);
+        return { jour: j, temp: m.temp, label: m.label, prevue: true, pluie: extra?.pluie ?? null, uv: extra?.uv ?? null };
+      }
       if (climat) {
         const temp = Math.round((climat.tempMin + climat.tempMax) / 2);
         return {
@@ -1690,6 +1698,40 @@ export default function ValiseScreen() {
                 </div>
               </Card>
             )}
+            {/* LA MÉTÉO JOUR APRÈS JOUR (04/12/2026, demandé en capture d'un planificateur de voyage : « la météo jour après jour sur la durée
+                du voyage ») : une carte par jour du séjour que la prévision couvre — le jour, sa date, le temps, la maximale et la minimale.
+                Seulement la prévision : un jour qu'elle ne couvre pas n'a pas de carte (la phrase ci-dessus le dit). */}
+            {meteosEtape1 && prevision?.p && prevision.cle === clePrevision && (() => {
+              const p = prevision.p;
+              const cartes = jours.flatMap((j) => {
+                const m = previsionPour(p, j, "Toute la journée");
+                return m ? [{ jour: j, m }] : [];
+              });
+              if (cartes.length < 2) return null;
+              return (
+                <div className="mt-3 -mx-6 px-6 flex gap-[10px] overflow-x-auto pb-1 [scrollbar-width:none]" aria-label="Météo jour après jour">
+                  {cartes.map(({ jour: j, m }) => {
+                    const d = dateDe(j);
+                    return (
+                      <div key={j} className="flex-shrink-0 w-[84px] rounded-[16px] bg-card border border-border px-2 py-[12px] flex flex-col items-center text-center">
+                        <span className="t-titre-ligne text-ink">{["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."][d.getDay()]}</span>
+                        <span className="text-[11.5px] text-muted">{d.getDate()} {["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][d.getMonth()]}</span>
+                        <span className="text-terracotta my-[8px]" aria-hidden="true">
+                          <IconeTuile nom={iconeDuTemps(m.label)} taille={26} />
+                        </span>
+                        <span className="text-[14px] font-semibold text-ink tabular-nums">{degres(m.tempMax)}</span>
+                        <span className="text-[12px] text-muted tabular-nums">{degres(m.tempMin)}</span>
+                        {(() => {
+                          const extra = p.jours?.find((x) => x.cle === j);
+                          return extra ? <span className="mt-[6px]"><PluieEtUv pluie={extra.pluie} uv={extra.uv} centre /></span> : null;
+                        })()}
+                        <span className="sr-only">{libelle(m.label)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
             {/* Aucune prévision pour ces dates : on le dit, sans température (la prévision ne va pas au-delà de quelques jours). */}
             {jours.length > 0 && dureeOk && !(meteosEtape1 && amplitudeEtape1) && clePrevision == null && (
               <div className="text-[12px] text-muted-3 leading-[1.5] mt-4">
@@ -1700,16 +1742,15 @@ export default function ValiseScreen() {
         )}
 
         {/* Dès la première question : d'où viennent les pièces — le dressing d'abord, la capsule pour ce qui manque (05/11/2026,
-            completerAvecCapsule). Le nombre dit, et le chemin pour compléter le dressing. */}
-        {questions && etape === 1 && (
+            completerAvecCapsule). Le nombre dit, et le chemin pour compléter le dressing. Plus rien quand le dressing est vide (04/12/2026,
+            demandé : « pas besoin de faire référence au dressing vide puisque tu vas pousser des pièces d'une capsule »). */}
+        {questions && etape === 1 && dressing.length > 0 && (
           <div className="mt-5">
             <CarteInfo glyphe={G_CINTRE}>
-              {dressing.length
-                ? // Accordé au nombre (13/11/2026, vu sur une capture : « avec les 1 pièce de ton dressing, complétées »).
-                  dressing.length > 1
-                  ? `Ta valise sera composée avec les ${dressing.length} pièces de ton dressing, complétées si besoin par ta capsule.`
-                  : "Ta valise sera composée avec la pièce de ton dressing, complétée si besoin par ta capsule."
-                : "Ton dressing est encore vide : ta valise sera composée avec les pièces de ta capsule."}{" "}
+              {/* Accordé au nombre (13/11/2026, vu sur une capture : « avec les 1 pièce de ton dressing, complétées »). */}
+              {dressing.length > 1
+                ? `Ta valise sera composée avec les ${dressing.length} pièces de ton dressing, complétées si besoin par ta capsule.`
+                : "Ta valise sera composée avec la pièce de ton dressing, complétée si besoin par ta capsule."}{" "}
               <button onClick={actions.openAddEtRevenir} className="text-terracotta cursor-pointer">
                 Ajouter des pièces
               </button>
@@ -3289,6 +3330,9 @@ function Resultat({
         ].join(" · ")}
       </div>
 
+      {/* 3 · LES CONSEILS DE LA STYLISTE (04/12/2026, conseilsValise.ts) : la note rédigée pour cette valise, et le rappel. */}
+      <ConseilsStyliste valise={{ ...valise, looks }} pieces={pieces} nbJours={nbJours} />
+
       {/* LES ACTIVITÉS PRÉVUES (07/11/2026, refonte) : les sous-occasions du séjour, une fois chacune, sans le trajet. */}
       {activitesPrevues.length > 0 && <div className="text-[12px] text-muted-3 leading-[1.45] mt-[4px]">{activitesPrevues.join(" · ")}</div>}
 
@@ -4095,5 +4139,71 @@ function Pied({ gardeeOu, ajuster, recommencer, periode }: { gardeeOu: "compte" 
         {gardeeOu === "appareil" && <div>Enregistrée sur cet appareil seulement.</div>}
       </div>
     </>
+  );
+}
+
+/**
+ * LA NOTE DE LA STYLISTE ET LE RAPPEL (04/12/2026, demandé en capture d'un planificateur de voyage ; arbitré : rédigés par une IA, le
+ * rappel couvrant la pluie, le soleil, le lavage et les chaussures). La note n'apparaît que si la fonction l'a rédigée et que son contrôle
+ * l'a acceptée — sinon, rien (jamais un texte de remplacement inventé). Le rappel s'affiche toujours quand la valise a des faits à
+ * rappeler : la phrase de l'IA, sinon les faits tels quels.
+ */
+function ConseilsStyliste({ valise, pieces, nbJours }: { valise: ValiseGardee; pieces: Item[]; nbJours: number }) {
+  const faits = useMemo(() => rappelsDeLaValise(valise, pieces, nbJours), [valise, pieces, nbJours]);
+  const donnees = useMemo(() => donneesConseils(valise, pieces, nbJours, faits), [valise, pieces, nbJours, faits]);
+  const cle = JSON.stringify(donnees);
+  const [conseils, setConseils] = useState<{ cle: string; c: Conseils | null } | null>(null);
+  useEffect(() => {
+    let annule = false;
+    void conseilsDeLaValise(donnees).then((c) => !annule && setConseils({ cle, c }));
+    return () => {
+      annule = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cle]);
+  const c = conseils?.cle === cle ? conseils.c : null;
+  const enAttente = conseils?.cle !== cle;
+  // La phrase de l'IA ; sans elle, les faits en liste.
+  const rappelIA = c?.rappel ?? null;
+  // Les pièces citées entre ** ** passent en gras : le contrôle a vérifié qu'elles sont bien dans la valise.
+  const enGras = (texte: string) => texte.split(/\*\*(.+?)\*\*/g).map((bout, i) => (i % 2 ? <strong key={i} className="font-semibold text-ink">{bout}</strong> : bout));
+  if (!c && !faits.length && !enAttente) return null;
+  return (
+    <div className="flex flex-col gap-[10px] mt-5 mb-4">
+      {(c || enAttente) && (
+        <Card className="px-[16px] py-[14px] bg-warm-bg border-warm-border">
+          <div className="t-surtitre text-terracotta flex items-center gap-[6px]">
+            <span aria-hidden="true">{G_ETINCELLE}</span>
+            Note de la styliste
+          </div>
+          {c ? (
+            <p className="text-[13px] text-ink-soft leading-[1.55] mt-[8px]">{enGras(c.note)}</p>
+          ) : (
+            <div className="mt-[10px] flex flex-col gap-[6px]" role="status" aria-label="Rédaction de la note en cours">
+              <span className="h-[10px] rounded-full bg-border w-full motion-safe:animate-pulse" />
+              <span className="h-[10px] rounded-full bg-border w-[92%] motion-safe:animate-pulse" />
+              <span className="h-[10px] rounded-full bg-border w-[70%] motion-safe:animate-pulse" />
+            </div>
+          )}
+        </Card>
+      )}
+      {faits.length > 0 && (
+        <Card className="px-[16px] py-[14px]">
+          <div className="t-surtitre text-terracotta">N&apos;oublie pas</div>
+          {rappelIA ? (
+            <p className="text-[13px] text-ink-soft leading-[1.55] mt-[8px]">{rappelIA}</p>
+          ) : (
+            <ul className="mt-[8px] flex flex-col gap-[6px]">
+              {faits.map((f) => (
+                <li key={f} className="text-[13px] text-ink-soft leading-[1.5] flex gap-[8px]">
+                  <span aria-hidden="true" className="text-terracotta flex-shrink-0">·</span>
+                  {f}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
+    </div>
   );
 }

@@ -1,0 +1,57 @@
+name: Visuels des stores (captures)
+
+# LES VISUELS DES FICHES APP STORE ET GOOGLE PLAY (04/12/2026, cf. src/lib/vitrine.ts). L'app est construite en mode vitrine (démo, sans
+# compte) avec le vrai catalogue, un dressing d'exemple et la météo réelle de Paris, préparés ici en LECTURE SEULE ; les écrans sont
+# capturés pour un profil femme et un profil homme, puis mis en scène aux formats des deux stores. Rien n'est publié : les visuels et
+# leur planche de validation sont gardés en artefact 30 jours, la propriétaire les dépose elle-même.
+# Déclenché à la main, ou par un envoi qui touche ses scripts sur une branche de travail (pour l'essayer avant le merge).
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "scripts/vitrine/**"
+      - ".github/workflows/captures-stores.yml"
+
+jobs:
+  captures:
+    # Ubuntu 24.04 (04/12/2026) : ubuntu-latest est passée à 26.04, où Playwright n'installe pas encore Chromium.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Préparer les données de la vitrine (lecture seule)
+        env:
+          SUPABASE_URL: https://tkrbzrazejrxavtfspll.supabase.co
+          SB_SECRET_KEY: ${{ secrets.SB_SECRET_KEY }}
+        run: npx vitest run --config vitest.audit.config.mts scripts/vitrine/preparer.audit.ts
+      - name: Construire l'app en mode vitrine
+        env:
+          NEXT_PUBLIC_VITRINE: "1"
+        run: npx next build
+      - name: Installer Playwright et son navigateur (hors des dépendances du projet)
+        run: |
+          npm install --no-save playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Capturer les écrans
+        run: |
+          set -euo pipefail
+          python3 -m http.server 3000 --directory out > /dev/null 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:3000 && break; sleep 1; done
+          node scripts/vitrine/captures.mjs sorties/captures
+      - name: Mettre en scène
+        run: node scripts/vitrine/composer.mjs sorties/captures sorties/stores
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visuels-stores-${{ github.run_number }}
+          path: sorties/
+          retention-days: 30

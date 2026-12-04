@@ -10,6 +10,7 @@ import { fetchVilles, libelleVille, type VilleSuggeree } from "@/lib/weather";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import EmptyState from "@/components/EmptyState";
+import { afficherToast } from "@/components/ToastCapsela";
 import ChoixTrancheAge from "@/components/ChoixTrancheAge";
 import { trancheDuProfil, type TrancheAge } from "@/lib/ageMinimum";
 
@@ -314,10 +315,13 @@ export function FeuilleVille({ open, onClose }: { open: boolean; onClose: () => 
     };
   }, [recherche, villeOuverte]);
   const enRecherche = recherche.trim().length >= 2;
-  const choisirVille = (nom: string) => {
+  // LA CONFIRMATION (04/12/2026, demandé : « lorsque je mets à jour la localisation, il me faut un retour de prise en compte ») : le
+  // toast de l'app, comme « Look renommé » ou « Pièce remplacée », une fois la ville enregistrée.
+  const choisirVille = async (nom: string) => {
     setVilleOuverte(false);
     setRecherche("");
-    if (nom !== profile.city) saveProfile({ ...profile, city: nom });
+    if (nom !== profile.city) await saveProfile({ ...profile, city: nom });
+    afficherToast(`Ville mise à jour : ${nom}`);
   };
 
   return (

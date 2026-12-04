@@ -5,6 +5,7 @@ import { useState } from "react";
 import { IconeTuile } from "@/components/PlanifierUI";
 import { useDonneesJour, type RetroJour } from "@/components/JourMeteo";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import FeuillePrevisions from "@/components/FeuillePrevisions";
 import { JOUR_MAX, libelleJour, libelleJourCourt } from "@/lib/jourConsulte";
 import { useCapsela } from "@/lib/store";
 import { degres } from "@/lib/unites";
@@ -55,6 +56,7 @@ export default function BarreDuJour({
   // demandé) : elle ne s'affiche qu'à la demande au lieu d'occuper une ligne sous la barre.
   const [noteOuverte, setNoteOuverte] = useState(false);
   const { geoCity, geoLoading, decalage, date, enRetro, enAttente, meteoEnRetard, temp, label, note, amplitude } = useDonneesJour(retro);
+  const [previsionsOuvertes, setPrevisionsOuvertes] = useState(false);
   const soleil = !!label && /soleil|dégagé|clair|ensoleill/i.test(label);
   const libelleDuJour = enRetro ? libelleJour(-retro!.jours, retro!.date) : libelleJour(decalage, date);
 
@@ -119,8 +121,15 @@ export default function BarreDuJour({
                 <LoadingSpinner size={20} />
               </span>
             )}
+            {/* La météo ouvre les prévisions sur 10 jours (04/12/2026, FeuillePrevisions) ; une tenue passée garde sa météo enregistrée. */}
             {!enAttente && temp != null && (
-              <span className="inline-flex items-center gap-[6px] whitespace-nowrap" aria-label={`${degres(temp)}${label ? `, ${libelle(label)}` : ""}${amplitude ? `, de ${degres(amplitude.min)} à ${degres(amplitude.max)}` : ""}`}>
+              <button
+                type="button"
+                onClick={enRetro ? undefined : () => setPrevisionsOuvertes(true)}
+                disabled={enRetro}
+                className={"inline-flex items-center gap-[6px] whitespace-nowrap min-h-[32px] " + (enRetro ? "cursor-default" : "cursor-pointer")}
+                aria-label={`${degres(temp)}${label ? `, ${libelle(label)}` : ""}${amplitude ? `, de ${degres(amplitude.min)} à ${degres(amplitude.max)}` : ""}${enRetro ? "" : ". Voir les prévisions sur 10 jours"}`}
+              >
                 <span aria-hidden="true" className="text-terracotta">
                   <IconeTuile nom={soleil ? "apresmidi" : "nuage"} taille={18} />
                 </span>
@@ -130,7 +139,7 @@ export default function BarreDuJour({
                     · {degres(amplitude.min)} à {degres(amplitude.max)}
                   </span>
                 )}
-              </span>
+              </button>
             )}
             {enRetro && temp == null && <span className="text-muted">Météo non conservée</span>}
           </div>
@@ -151,6 +160,7 @@ export default function BarreDuJour({
           {note}
         </div>
       )}
+      <FeuillePrevisions open={previsionsOuvertes} onClose={() => setPrevisionsOuvertes(false)} />
     </div>
   );
 }

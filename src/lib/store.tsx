@@ -16,7 +16,8 @@ import { fetchTenuesPlanifiees, plansDuJour, type TenuePlanifiee } from "./plani
 import { clePlanApplique, doitAppliquerPlan, planPourTenueDuJour, sousChoixDuPlan } from "./planDuJour";
 import { avecValise, enregistrerValise, fetchValises, fusionnerValises, garderValisesLocales, lireValisesLocales, supprimerValiseDuCompte, type ValiseGardee } from "./valises";
 import { decisionAcces } from "./autorisations";
-import { fetchVestiaireUniversel } from "./vestiaire";
+import { fetchVestiaireUniversel, rowToCatalogItem } from "./vestiaire";
+import { donneesVitrine, estVitrine } from "./vitrine";
 import {
   analyzeDressingPhoto,
   detourerPhoto,
@@ -711,6 +712,8 @@ interface CapselaContextValue {
   sourceMeteo: SourceMeteo;
   /** La météo de la ville tarde (plus de 4 s) : la tenue est composée sur le repli de saison, la réponse est encore attendue. */
   meteoEnRetard: boolean;
+  /** La prévision de la ville de la météo (16 jours, par créneaux de 3 h) ; null tant qu'elle n'a pas répondu (04/12/2026, FeuillePrevisions). */
+  previsionVille: Prevision | null;
   /** Météo du jour consulté — celle que la tenue reçoit ; `weather` aujourd'hui (cf. docs/navigation-par-date.md). */
   meteoDuJour: Weather;
   /**
@@ -947,6 +950,15 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     etatPremiumRef.current = etatPremium;
   }, [etatPremium]);
+  // Le dressing d'exemple de la vitrine (captures des stores, vitrine.ts), selon le genre du profil de démo. Hors vitrine : rien.
+  useEffect(() => {
+    if (!estVitrine || !ready) return;
+    let annule = false;
+    void donneesVitrine().then((d) => !annule && d && setState((s) => ({ ...s, items: d.dressing[profile.gender === "homme" ? "homme" : "femme"] })));
+    return () => {
+      annule = true;
+    };
+  }, [ready, profile.gender]);
   useEffect(() => {
     if (!ready) return;
     // Simulation du statut Premium : développement uniquement (null en
@@ -1157,7 +1169,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
-    if (!isSupabaseConfigured || !profile.city.trim()) {
+    if ((!isSupabaseConfigured && !estVitrine) || !profile.city.trim()) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMeteoVille(null);
       setVilleStatus("done");
@@ -1314,7 +1326,11 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   const [catalogueDisponible, setCatalogueDisponible] = useState(!isSupabaseConfigured);
   useEffect(() => {
     let cancelled = false;
-    fetchVestiaireUniversel().then((rows) => {
+    // Le mode vitrine (captures des stores, vitrine.ts) : le vrai catalogue, lu dans le fichier préparé ; ailleurs, Supabase.
+    (estVitrine
+      ? donneesVitrine().then((d) => (d ? d.lignes.map(rowToCatalogItem).filter((it): it is CatalogItem => it !== null) : []))
+      : fetchVestiaireUniversel()
+    ).then((rows) => {
       if (cancelled) return;
       if (rows.length) {
         setVestiairePool(rows);
@@ -3943,6 +3959,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     geoIsLive,
     sourceMeteo,
     meteoEnRetard: sourceMeteo === "defaut" && villeEnCours,
+    previsionVille: previsionJour?.ville === villeMeteo ? previsionJour.prevision : null,
     meteoDuJour,
     meteoPourMoment: (moment) =>
       previsionJour?.ville === villeMeteo && previsionJour.prevision ? previsionPour(previsionJour.prevision, jourLocal(dateConsultee), moment) : null,

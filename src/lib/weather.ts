@@ -1,6 +1,7 @@
 import { estNatif } from "./authNatif";
 import { getSupabase, isSupabaseConfigured } from "./supabase";
 import type { CreneauPrevision, Prevision } from "./prevision";
+import { donneesVitrine, estVitrine } from "./vitrine";
 import type { City } from "./types";
 import { PAYS, type Pays } from "./paysData";
 
@@ -132,7 +133,7 @@ export async function fetchWeatherByCoords(lat: number, lon: number): Promise<Ci
  * redéploiement. Null en mode démo, en cas d'échec ou de réponse mal formée.
  */
 export async function fetchWeatherByCity(city: string): Promise<City | null> {
-  if (!isSupabaseConfigured) return null;
+  if (!isSupabaseConfigured) return estVitrine ? ((await donneesVitrine())?.meteo ?? null) : null;
   const nom = city.trim();
   if (!nom) return null;
   try {
@@ -213,8 +214,20 @@ export function choisirMeteo(e: {
  * Mode démo (Supabase non configuré) : aucun appel, comme pour la météo
  * actuelle.
  */
+/** Les jours (risque de pluie, UV) d'une réponse de prévision ; undefined quand la fonction ne les donne pas. Pure, testée. */
+export function lireJoursPrevision(brut: unknown): Prevision["jours"] {
+  if (!Array.isArray(brut)) return undefined;
+  const nombre = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const jours = brut.flatMap((j) =>
+    j && typeof j === "object" && typeof (j as { date?: unknown }).date === "string" && /^\d{4}-\d{2}-\d{2}$/.test((j as { date: string }).date)
+      ? [{ cle: (j as { date: string }).date, pluie: nombre((j as { pluie?: unknown }).pluie), uv: nombre((j as { uv?: unknown }).uv) }]
+      : []
+  );
+  return jours.length ? jours : undefined;
+}
+
 export async function fetchPrevisionByCity(city: string, coords?: { lat: number; lon: number } | null): Promise<Prevision | null> {
-  if (!isSupabaseConfigured) return null;
+  if (!isSupabaseConfigured) return estVitrine ? ((await donneesVitrine())?.prevision ?? null) : null;
   const nom = city.trim();
   if (!nom) return null;
   try {
@@ -244,6 +257,8 @@ export async function fetchPrevisionByCity(city: string, coords?: { lat: number;
           typeof (s as CreneauPrevision).temp === "number" &&
           typeof (s as CreneauPrevision).label === "string"
       ),
+      // Le risque de pluie et l'UV par jour (04/12/2026) : lus seulement s'ils sont là et bien formés.
+      jours: lireJoursPrevision(data.jours),
     };
   } catch {
     return null;

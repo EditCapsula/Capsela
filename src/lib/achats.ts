@@ -159,3 +159,26 @@ export async function droitPremiumStore(userId: string): Promise<boolean | null>
     return null;
   }
 }
+
+/** Un prix écrit par le store (« 54,99 € », « $4.58 », « 1 099,00 kr ») en nombre ; null s'il ne se lit pas. Pure, testée. */
+export function montantDuPrix(prix: string | null | undefined): number | null {
+  if (!prix) return null;
+  const brut = prix.replace(/[^\d.,]/g, "");
+  if (!brut) return null;
+  // Le dernier séparateur suivi d'un ou deux chiffres est la décimale ; les autres séparent les milliers.
+  const m = brut.match(/^(.*?)[.,](\d{1,2})$/);
+  const n = m ? Number(`${m[1].replace(/[.,]/g, "")}.${m[2]}`) : Number(brut.replace(/[.,]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * LE BADGE « MEILLEURE VALEUR » (04/12/2026, demandé : « ajoute le badge Meilleure valeur sur l'offre annuelle ») : seulement si
+ * l'annuel revient VRAIMENT moins cher par mois que le mensuel, d'après les prix du store. Un prix illisible : pas de badge. Pure, testée.
+ */
+export function annuelMeilleureValeur(formules: readonly FormuleStore[]): boolean {
+  const annuel = formules.find((f) => f.duree === "annuel");
+  const mensuel = formules.find((f) => f.duree === "mensuel");
+  const parMoisAnnuel = montantDuPrix(annuel?.prixMensuel) ?? (montantDuPrix(annuel?.prix) != null ? montantDuPrix(annuel?.prix)! / 12 : null);
+  const parMoisMensuel = montantDuPrix(mensuel?.prix);
+  return parMoisAnnuel != null && parMoisMensuel != null && parMoisAnnuel < parMoisMensuel;
+}

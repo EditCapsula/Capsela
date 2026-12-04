@@ -237,6 +237,9 @@ export interface MeteoJour {
    * l'horizon de prévision. Absent : prévision, ou repli sur la météo d'aujourd'hui (rien de vrai à dire du lieu).
    */
   habituelle?: boolean;
+  /** Risque de pluie (%) et indice UV maximal du jour, quand la prévision les donne (04/12/2026) ; absents sinon. */
+  pluie?: number | null;
+  uv?: number | null;
   /** Les températures habituelles basse et haute de ce jour (avec `habituelle`). */
   tempMin?: number;
   tempMax?: number;
