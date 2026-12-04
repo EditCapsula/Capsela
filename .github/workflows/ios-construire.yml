@@ -23,6 +23,14 @@ on:
         description: "Envoyer vers App Store Connect (TestFlight)"
         type: boolean
         default: true
+      # LES TESTEURS EXTERNES (04/12/2026, scripts/distribuer-testflight.mjs) : après l'envoi, le build est ajouté à ce groupe et soumis à
+      # la vérification bêta d'Apple. Vide : aucun groupe externe, comme avant.
+      groupe:
+        description: "Groupe de testeurs externes à qui distribuer le build (vide : aucun)"
+        default: "Testeurs CANAL+"
+      nouveautes:
+        description: "« Nouveautés à tester » (vide : le texte par défaut)"
+        default: ""
       # LE PASSAGE À XCODE 27 (21/11/2026, avertissement ITMS-90725 d'App Store Connect : les apps devront être construites avec le SDK
       # iOS 27). Préparé sans être imposé : 26 reste le défaut tant qu'une construction en 27 n'a pas été vérifiée (un essai : xcode 27,
       # envoyer décoché, puis un envoi TestFlight). Une fois validé, passer le défaut à "27".
@@ -192,3 +200,28 @@ jobs:
           name: capsela-ios-${{ inputs.version }}-${{ github.run_number }}
           path: ${{ runner.temp }}/export-export/*.ipa
           retention-days: 30
+
+  # LA DISTRIBUTION AUX TESTEURS EXTERNES (04/12/2026, signalé : une testeuse restait sur la 2.0 build 9). Un job à part, sur Linux : le
+  # traitement d'Apple peut prendre une heure, inutile d'occuper la machine macOS. Les testeurs internes reçoivent déjà tous les builds.
+  distribuer:
+    needs: construire
+    if: github.event_name == 'workflow_dispatch' && inputs.envoyer && inputs.groupe != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ajouter le build au groupe et le soumettre à la vérification bêta
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          VERSION: ${{ inputs.version }}
+          NUMERO: ${{ github.run_number }}
+          GROUPE: ${{ inputs.groupe }}
+          NOUVEAUTES: ${{ inputs.nouveautes }}
+        run: node scripts/distribuer-testflight.mjs
