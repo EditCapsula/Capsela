@@ -4,7 +4,7 @@ import { etapeDuChamp, pointuresFor } from "../profile";
 describe("la pointure en liste (04/12/2026)", () => {
   it("une liste par genre, les deux sans genre", () => {
     expect(pointuresFor("femme", null)[0]).toBe("33");
-    expect(pointuresFor("femme", null).at(-1)).toBe("45");
+    expect(pointuresFor("femme", null).at(-1)).toBe("42");
     expect(pointuresFor("homme", null)[0]).toBe("36");
     expect(pointuresFor("homme", null).at(-1)).toBe("50");
     expect(pointuresFor(null, null)).toContain("33");
