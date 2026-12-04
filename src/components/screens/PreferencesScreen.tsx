@@ -4,6 +4,7 @@ import Rangee from "@/components/Rangee";
 import { useEffect, useRef, useState } from "react";
 import AppHeader from "@/components/AppHeader";
 import BottomSheet from "@/components/BottomSheet";
+import { afficherToast } from "@/components/ToastCapsela";
 import {
   FeuilleVille,
   I_BOUCLIER,
@@ -583,14 +584,29 @@ export default function PreferencesScreen() {
               <div className="text-[13px] text-ink">Autoriser la géolocalisation</div>
               <div className="text-[11px] text-muted mt-[2px] leading-[1.35]">Pour situer ta ville et adapter tes tenues.</div>
             </div>
-            <Toggle on={prefs.geoConsent} onClick={() => setPrefs({ geoConsent: !prefs.geoConsent })} label="Autoriser la géolocalisation" />
+            <Toggle
+              on={prefs.geoConsent}
+              onClick={() => {
+                setPrefs({ geoConsent: !prefs.geoConsent });
+                // La confirmation de la localisation (04/12/2026, cf. FeuilleVille) : le toast de l'app.
+                afficherToast(prefs.geoConsent ? "Géolocalisation désactivée" : "Géolocalisation activée");
+              }}
+              label="Autoriser la géolocalisation"
+            />
           </Ligne>
           <Ligne>
             <div className="flex-1 min-w-0 pr-2">
               <div className="text-[13px] text-ink">Utiliser la météo de ma position</div>
               <div className="text-[11px] text-muted mt-[2px] leading-[1.35]">Sinon, la météo de la ville renseignée est utilisée.</div>
             </div>
-            <Toggle on={prefs.weatherFromGeo} onClick={() => setPrefs({ weatherFromGeo: !prefs.weatherFromGeo })} label="Utiliser la météo de ma position" />
+            <Toggle
+              on={prefs.weatherFromGeo}
+              onClick={() => {
+                setPrefs({ weatherFromGeo: !prefs.weatherFromGeo });
+                afficherToast(prefs.weatherFromGeo ? "Météo de ta ville renseignée" : "Météo de ta position");
+              }}
+              label="Utiliser la météo de ma position"
+            />
           </Ligne>
           {/* LA VILLE (27/09/2026) : réglée ici, avec la géolocalisation dont elle est le relais. */}
           <Rangee onClick={() => setVilleOuverte(true)} className="justify-between">
