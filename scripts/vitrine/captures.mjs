@@ -58,6 +58,9 @@ for (const [genre, profil] of Object.entries(PROFILS)) {
   await page.reload();
   await pause(7000);
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+  // La bannière « Mesure d'audience » de la version construite : refusée, comme une personne qui ne veut pas de statistiques.
+  await page.getByRole("button", { name: /^Refuser$/i }).first().click({ timeout: 3000 }).catch(() => {});
+  await pause(800);
 
   // 1. La tenue du jour.
   await ecran(page, "1-tenue", genre);
@@ -105,6 +108,7 @@ for (const [genre, profil] of Object.entries(PROFILS)) {
   // 5. Le profil stylistique : l'étape du style.
   await page.goto(BASE);
   await pause(5000);
+  await page.getByRole("button", { name: /^Refuser$/i }).first().click({ timeout: 2000 }).catch(() => {});
   await page.getByRole("button", { name: "Mon profil" }).first().click({ timeout: 5000 }).catch(() => console.log("  pas d'avatar"));
   await pause(1200);
   await page.locator("button", { hasText: /^Style/ }).first().click({ timeout: 5000 }).catch(() => console.log("  pas de ligne Style"));
