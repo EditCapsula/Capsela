@@ -409,6 +409,8 @@ export interface LeviersMesure {
    * zéro en production.
    */
   pullCommeHautPrincipal?: "tous" | "base";
+  /** R-S37 (04/12/2026) : `true` rend le comportement d'avant — jamais un pull comme haut principal, même par temps froid. Mesure seulement. */
+  sansPullHautPrincipalParLeFroid?: boolean;
   /**
    * Reproduit le comportement d'AVANT l'ouverture de la seconde couche aux
    * pulls (31/08/2026) : seul le rôle "calque" y donnait accès, donc jamais un
@@ -482,6 +484,8 @@ export interface LeviersMesure {
   vesteFraicheFacultative?: boolean;
   /** Reproduit le comportement d'AVANT le 02/12/2026 : une robe qui laisse les bras nus ne recevait une veste par temps frais qu'au hasard. */
   robeBrasNusSansVeste?: boolean;
+  /** R-S29 possible (04/12/2026) : `true` rend le comportement d'avant — un vêtement de sport tiré même sans baskets admises. Mesure seulement. */
+  sportPossibleIgnore?: boolean;
   /** R-B27 (03/12/2026) : `true` rend le comportement d'avant — un blazer peut accompagner un sweat. Mesure seulement. */
   blazerAvecSweat?: boolean;
   /** R-S35 et R-S36 (04/12/2026) : `true` rend le comportement d'avant — ni chaussures chaudes, ni maille sur la robe par grand froid. */
@@ -1380,6 +1384,12 @@ export function generateOutfit(
     });
   };
 
+  // Une paire admise pour l'occasion va-t-elle avec un vêtement de sport (R-S29 : baskets, chaussons) ? Calculé une fois, à la demande.
+  let sportChausseMemo: boolean | null = null;
+  const sportChausse = (): boolean => {
+    if (sportChausseMemo == null) sportChausseMemo = poolFor(["chaussures"], true).some((i) => i.cat === "chaussures" && chaussureAvecSport(i));
+    return sportChausseMemo;
+  };
   const poolFor = (cats: CategoryKey[], essential = false): Item[] => {
     if (cats.every((c) => ACCESSORY_CATS.includes(c))) {
       const seasonNoOcc = hardCategoryFilter(seasonPool, formalityOverride);
@@ -1443,6 +1453,12 @@ export function generateOutfit(
     let base = poolFor(cats, essential).filter((i) => cats.includes(i.cat));
     // R-B27 : jamais un blazer avec un sweat, dans les deux sens.
     if (!leviers?.blazerAvecSweat) base = base.filter((i) => blazerEtSweatCompatibles(i, chosen));
+    // R-S29 possible (04/12/2026, cf. le tirage du haut) : sans paire admise pour un vêtement de sport, un vêtement qui n'en est pas un
+    // d'abord, s'il en reste dans ce tirage. Molle.
+    if (!leviers?.chaussuresLibresAvecSport && !leviers?.sportPossibleIgnore && occasion !== "sport" && cats.some((c) => CLOTHING_CATS.includes(c)) && !sportChausse()) {
+      const sansSport = base.filter((i) => !CLOTHING_CATS.includes(i.cat) || !vetementDeSport(i));
+      if (sansSport.some((i) => cats.includes(i.cat))) base = sansSport;
+    }
     if (socleRobe && !leviers?.vesteDeSportSurRobe) base = base.filter((i) => !OUTERWEAR_CATS.includes(i.cat) || !vetementDeSport(i));
     // R-S30 (20/11/2026, demandé : « pas de brassière ou tenue de sport avec des pièces non sport ») — une tenue de sport au sens strict
     // (tenueDeSport : brassière, legging, jogging…) ne reçoit que des vêtements de sport (vetementDeSport : un sweat, un coupe-vent y
@@ -1751,6 +1767,13 @@ export function generateOutfit(
       const sansSportStrict = hautPool.filter((i) => !tenueDeSport(i));
       if (sansSportStrict.length) hautPool = sansSportStrict;
     }
+    // R-S29 POSSIBLE (04/12/2026, relevé à la recette homme d'hiver : en Travail, Rendez-vous ou Cérémonie, un « Sweat col rond premium »
+    // tiré comme haut exigeait des baskets (R-S29), que l'occasion écarte (R-B6) : la tenue partait sans chaussures). Quand aucune paire
+    // admise ne va avec un vêtement de sport, un haut qui n'en est pas un d'abord, s'il en reste. Molle : les deux règles restent dures.
+    if (!leviers?.chaussuresLibresAvecSport && !leviers?.sportPossibleIgnore && pinnedId == null && !sportChausse()) {
+      const sansSport = hautPool.filter((i) => !vetementDeSport(i));
+      if (sansSport.length) hautPool = sansSport;
+    }
     // Même règle que dans pick() ci-dessus (exemption FALLBACK_HEX comprise).
     const h = rand(harmoniser(candidatsCouleur(hautPool, preferredHexes, colo), chosen, true));
     if (h) chosen.push(h);
@@ -1922,7 +1945,9 @@ export function generateOutfit(
         // R-B26 : sur une robe pull, aucune pièce de la catégorie pull.
         !(i.cat === "pull" && chosen.some(estRobePull)) &&
         // R-B27 : jamais un sweat avec un blazer.
-        (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen))
+        (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen)) &&
+        // R-S29 possible (04/12/2026).
+        (leviers?.chaussuresLibresAvecSport || leviers?.sportPossibleIgnore || !vetementDeSport(i) || sportChausse())
     );
     // Calque près du visage : la colorimétrie s'y applique (sans préférence
     // de palette, qui n'y a jamais joué — sans colorimétrie, liste inchangée).
@@ -2007,6 +2032,8 @@ export function generateOutfit(
           !isColRoule(i) &&
           // R-B27 : jamais un sweat avec un blazer.
           (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen)) &&
+          // R-S29 possible (04/12/2026) : pas de couche de sport quand aucune paire admise ne va avec elle.
+          (leviers?.chaussuresLibresAvecSport || leviers?.sportPossibleIgnore || occasion === "sport" || !vetementDeSport(i) || sportChausse()) &&
           // Mailles fermées — règle active par défaut (arbitrage 31/08/2026).
           (leviers?.superpositionMaillesFermees === true || !(isClosedKnit(firstLayer) && isClosedKnit(i)))
       );
@@ -2271,9 +2298,11 @@ const FORMALITY_FALLBACK_CHAIN: Record<number, number[]> = {
  * sac (recette du 26/09/2026).
  */
 export function tenueAUnSocle(items: Item[]): boolean {
+  // Un pull de rôle « base » sur un bas est une tenue (R-S37, 04/12/2026 ; R-B9 l'accepte depuis le 26/08/2026).
   return hasCoreOutfit(
     items.map((i) => i.id),
-    items
+    items,
+    { pullCommeHautPrincipal: "base" }
   );
 }
 
@@ -2372,6 +2401,14 @@ export function generateOutfitWithFallback(
   /** Soirée « habillée » (palier 4, cf. soireeHabillee dans occasions.ts) : sans effet hors de l'occasion « soiree ». */
   soireeHabillee = false
 ): GeneratedOutfitWithFallback {
+  // R-S37 — UN PULL COMME HAUT PRINCIPAL PAR TEMPS FROID (04/12/2026, relevé à la recette homme Minimaliste + Casual chic d'hiver, puis
+  // choisi par la propriétaire : « 1 ») : la capsule n'avait que des t-shirts et un sweat comme hauts, de formalité 1 ; les pulls (col
+  // V, col roulé : formalité 2) ne pouvaient pas être le haut principal ; en Travail, Rendez-vous et Cérémonie, sous 6°, la tenue
+  // retombait sur un palier abaissé. Sous SEUIL_MANTEAU (12°, la saison du manteau), un pull de rôle « base » peut être le haut
+  // principal : l'ouverture P1 « base », mesurée le 31/08/2026 sans violation de R-B9 (un cardigan, « calque », reste exclu).
+  // ARBITRAGE ÉDITORIAL sur le seuil : 12°, à confirmer.
+  if (!leviers?.pullCommeHautPrincipal && !leviers?.sansPullHautPrincipalParLeFroid && weather.temp <= SEUIL_MANTEAU)
+    leviers = { ...leviers, pullCommeHautPrincipal: "base" };
   const requestedFormality = leviers?.plancher ?? (occasion !== "all" ? effectiveFormality(occasion, workMode, dateContext, soireeHabillee) : 0);
   const chain = leviers?.chaineDeRepli?.[requestedFormality] ?? FORMALITY_FALLBACK_CHAIN[requestedFormality] ?? [requestedFormality];
   for (const tier of chain) {
