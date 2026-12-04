@@ -8,7 +8,7 @@
 
 export type IconePlanifier =
   | "restaurant" | "bar" | "culture" | "exterieur" | "maison"
-  | "matin" | "apresmidi" | "soiree" | "journee" | "nuage" | "cintre"
+  | "matin" | "apresmidi" | "soiree" | "journee" | "nuage" | "cintre" | "eclaircie" | "pluie" | "neige"
   | "elegant" | "feminin" | "decontracte" | "audacieux" | "confortable" | "leger" | "aucune"
   | "printemps" | "ete" | "automne" | "hiver";
 
@@ -25,6 +25,10 @@ const FORMES: Record<IconePlanifier, React.ReactNode> = {
   soiree: <path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" />,
   cintre: <path d="M10 6a2 2 0 112 2v1.5M12 9.5L3.4 16a1 1 0 00.6 1.8h16a1 1 0 00.6-1.8z" />,
   nuage: <path d="M7.5 18.5h9.5a3.8 3.8 0 00.4-7.6A5.8 5.8 0 006.3 12a3.3 3.3 0 001.2 6.5z" />,
+  // Les temps de la feuille des prévisions (04/12/2026, FeuillePrevisions) : éclaircies, pluie, neige, au même trait.
+  eclaircie: <><path d="M8 3.5v1.5M3.5 8h1.5M4.8 4.8l1 1M11.2 4.8l-1 1" /><path d="M5.6 10.2A3 3 0 0110.6 7" /><path d="M9 19h8.5a3.3 3.3 0 00.3-6.6 5 5 0 00-9.4 1A2.9 2.9 0 009 19z" /></>,
+  pluie: <><path d="M7.5 15h9.5a3.8 3.8 0 00.4-7.6A5.8 5.8 0 006.3 8.5a3.3 3.3 0 001.2 6.5z" /><path d="M9 18l-1 2.5M13 18l-1 2.5M17 18l-1 2.5" /></>,
+  neige: <><path d="M7.5 14h9.5a3.8 3.8 0 00.4-7.6A5.8 5.8 0 006.3 7.5a3.3 3.3 0 001.2 6.5z" /><path d="M9 17.5v3M7.7 19h2.6M15 17.5v3M13.7 19h2.6" /></>,
   journee: <><rect x="4" y="5.5" width="16" height="14" rx="2" /><path d="M4 10h16M8.5 3.5v3M15.5 3.5v3" /></>,
   elegant: <><path d="M6 4h12l3 5-9 11L3 9z" /><path d="M3 9h18M9 4l3 5 3-5" /></>,
   feminin: <><circle cx="12" cy="12" r="2.2" /><path d="M12 9.8C12 6 14 4 16 4s3 2 1.5 4M14.2 12c3.8 0 5.8 2 5.8 4s-2 3-4.5 1.5M12 14.2c0 3.8-2 5.8-4 5.8s-3-2-1.5-4.5M9.8 12C6 12 4 10 4 8s2-3 4.5-1.5" /></>,

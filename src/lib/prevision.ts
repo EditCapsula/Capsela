@@ -185,3 +185,31 @@ export function previsionPour(
     creneaux: dedans.length,
   };
 }
+
+/** Un jour de la feuille des prévisions (04/12/2026, FeuillePrevisions). */
+export interface JourPrevision {
+  /** « AAAA-MM-JJ », au fuseau du lieu. */
+  cle: string;
+  label: string;
+  tempMin: number;
+  tempMax: number;
+}
+
+/**
+ * LES PRÉVISIONS JOUR PAR JOUR (04/12/2026, demandé en capture d'une feuille « Prévisions sur 10 jours » : « au clic sur la météo ce
+ * serait bien d'avoir quelque chose comme ça »). À partir de `depuis` (le jour d'aujourd'hui, « AAAA-MM-JJ »), `nombre` jours au plus,
+ * chacun résumé sur sa journée (6 h – minuit, previsionPour) : le temps le plus contraignant, la minimale et la maximale. Un jour que la
+ * prévision ne couvre pas (le dernier, tronqué) n'est pas rendu : rien n'est extrapolé. Seulement ce que la prévision contient : ni
+ * risque de pluie, ni vent, ni UV, que le service ne fournit pas.
+ */
+export function joursPrevision(prevision: Prevision, depuis: string, nombre = 10): JourPrevision[] {
+  const out: JourPrevision[] = [];
+  for (const cle of joursCouverts(prevision)) {
+    if (cle < depuis) continue;
+    const m = previsionPour(prevision, cle, "Toute la journée");
+    if (!m) continue;
+    out.push({ cle, label: m.label, tempMin: m.tempMin, tempMax: m.tempMax });
+    if (out.length >= nombre) break;
+  }
+  return out;
+}
