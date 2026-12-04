@@ -157,7 +157,7 @@ export default function TabBar() {
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 -z-10 pointer-events-none"
         style={{
-          height: "calc(100% + 28px)",
+          height: "calc(100% + 12px)",
           background: "linear-gradient(to top, var(--color-cream) 0%, color-mix(in srgb, var(--color-cream) 85%, transparent) 45%, transparent 100%)",
         }}
       />
