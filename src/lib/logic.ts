@@ -2090,6 +2090,8 @@ export function generateOutfit(
     let shoePool = poolFor(["chaussures"], true).filter((i) => i.cat === "chaussures");
     // R-S20 — par forte chaleur, pas de chaussures fermées et chaudes s'il reste une autre paire. Avant la préférence de l'occasion.
     if (!leviers?.sansChaussuresLegeresParLaChaleur) shoePool = chaussuresPourLaChaleur(shoePool, weather);
+    // Les paires avant les préférences d'occasion (R-S35, 04/12/2026) : par grand froid, une bottine passe devant une préférence molle.
+    const shoePoolAvantPreferences = shoePool;
     // Préférence de style par occasion (R-S16, recette 20/08/2026) — ex.
     // talons favorisés pour une soirée habillée (ex-« Sortie festive ») (cf. OCCASION_STYLE_PREFS) —
     // n'écarte rien, juste une inclination si ça laisse au moins une option
@@ -2132,8 +2134,14 @@ export function generateOutfit(
     if (!leviers?.cuissardesAvecToutBas && !cuissardesPossibles(chosen)) shoePool = shoePool.filter((i) => !estCuissarde(i));
     // R-S35 — par grand froid, des bottines ou des bottes (cf. SEUIL_GRAND_FROID).
     if (!leviers?.sansReglesDeGrandFroid && weather.temp <= SEUIL_GRAND_FROID && occasion !== "sport" && !estContexteMaison(occasion, workMode)) {
-      const chaudes = shoePool.filter(estChaussureDeGrandFroid);
+      // Dans les paires retenues ; sinon dans celles d'avant les préférences d'occasion (relevé à la recette du 04/12/2026 : en Voyage,
+      // la préférence pour les baskets (R-S19) ne laissait aucune bottine, et la tenue partait sans chaussures). Les cuissardes restent
+      // soumises à R-S32.
       const molle = (gender === "femme" && occasion === "soiree") || chosen.some((c) => (TOP_LAYER_CATS.includes(c.cat) || BOTTOMS.includes(c.cat)) && vetementDeSport(c));
+      // Le repli ne joue que hors des règles dures R-S25 et R-S29 (molle) : il ne les contourne jamais.
+      let chaudes = shoePool.filter(estChaussureDeGrandFroid);
+      if (!chaudes.length && !molle)
+        chaudes = shoePoolAvantPreferences.filter((i) => estChaussureDeGrandFroid(i) && (leviers?.cuissardesAvecToutBas || cuissardesPossibles(chosen) || !estCuissarde(i)));
       if (chaudes.length || !molle) {
         if (!chaudes.length && shoePool.length) paireChaudeManquante = true;
         shoePool = chaudes;

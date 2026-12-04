@@ -52,6 +52,15 @@ describe("par grand froid, une tenue chaude", () => {
     expect(avant.robesAvecMaille).toBeLessThan(avant.robes);
   });
 
+  it("en Voyage, la préférence pour les baskets ne prive pas de bottines (relevé à la recette du 04/12/2026)", () => {
+    const pool = [...CAPSULE, p(5005, "chaussures", "Baskets blanches", { shoeType: "Baskets" as ShoeType }), p(5006, "pantalon", "Pantalon chino"), p(5007, "haut", "T-shirt", { rolePiece: "base" })];
+    for (let i = 0; i < 60; i++) {
+      const r = generateOutfitWithFallback(pool, froid, "voyage", "Présentiel", "Verre", [], "homme", null);
+      expect(r.ids.some((id) => id === 5001)).toBe(true);
+      expect(r.missingCats).not.toContain("chaussures");
+    }
+  });
+
   it("au-dessus de 5°, rien ne change", () => {
     const doux = weatherForDay(9, "Nuageux", "Hiver");
     const pool = composeWardrobePool(DRESSING, CAPSULE, CATS, { completerPourOccasion: "quotidien", saison: doux, exclureHorsOccasion: true, pieceAdaptee: true, genre: "femme", temperature: doux.temp });
