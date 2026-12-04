@@ -290,6 +290,15 @@ function Screens() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, signedIn, justSignedUp, auth.profileLoaded, auth.profilIllisible, profileCompleted, etapeEnregistree, state.screen]);
 
+  // RETOUR DE CONNEXION REFUSÉ (04/12/2026, retourConnexion.ts) : l'écran de connexion s'ouvre, avec le message (auth.error) au-dessus
+  // de ses boutons, pour que la personne sache qu'il faut réessayer.
+  useEffect(() => {
+    if (!ready || !auth.connexionEchouee) return;
+    auth.oublierConnexionEchouee();
+    if (!signedIn) actions.goLogin();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, auth.connexionEchouee, signedIn]);
+
   // Récupération du mot de passe (recette du 26/09/2026) : ouverte depuis le
   // lien de l'e-mail, elle passe devant tout le reste — la session qu'elle
   // ouvre ne doit mener nulle part avant que le mot de passe soit choisi.

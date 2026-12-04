@@ -11,6 +11,7 @@ import { estTrancheAge, trancheDepuisNaissance, type TrancheAge } from "./ageMin
 import { effacerDonneesLocales } from "./donneesLocales";
 import { compteToutJusteCree, consumeSignupIntent, forgetSignupIntent } from "./signupIntent";
 import { lireRetourLien, messageErreurNouveauMotDePasse, PARAM_RECUPERATION } from "./motDePasse";
+import { lireErreurConnexion, urlSansErreur } from "./retourConnexion";
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import type { PluginListenerHandle } from "@capacitor/core";
@@ -82,6 +83,12 @@ export interface AuthContextValue {
    */
   saveColorimetrie: (c: Colorimetrie) => Promise<void>;
   clearError: () => void;
+  /**
+   * RETOUR DE CONNEXION REFUSÉ (04/12/2026, retourConnexion.ts) : vrai quand l'app s'ouvre sur un retour de Google ou d'Apple que
+   * Supabase a refusé ; le message est dans `error`. App ouvre alors l'écran de connexion, puis appelle `oublierConnexionEchouee`.
+   */
+  connexionEchouee: boolean;
+  oublierConnexionEchouee: () => void;
   /**
    * RÉINITIALISATION DU MOT DE PASSE (recette du 26/09/2026, cf. motDePasse.ts).
    * `recuperation` : "active" quand l'app s'ouvre depuis le lien de l'e-mail
@@ -175,6 +182,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profilChargeReel, setProfilChargeReel] = useState(false);
   const [profilIllisible, setProfilIllisible] = useState(false);
   const [recuperation, setRecuperation] = useState<AuthContextValue["recuperation"]>("aucune");
+  const [connexionEchouee, setConnexionEchouee] = useState(false);
 
   const loadProfile = useCallback(async (authUser: User) => {
     const { data, error: errLecture } = await getSupabase().from("profiles").select("*").eq("id", authUser.id).maybeSingle();
@@ -222,6 +230,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (retour === "recuperation") setRecuperation("active");
     else if (retour === "lien_invalide") setRecuperation("lien_invalide");
+    // Retour de Google ou d'Apple refusé par Supabase (04/12/2026, retourConnexion.ts) : le message, et l'URL nettoyée.
+    const erreurConnexion = lireErreurConnexion(window.location.href);
+    if (erreurConnexion) {
+      setError(erreurConnexion);
+      setConnexionEchouee(true);
+      window.history.replaceState(null, "", urlSansErreur(window.location.href));
+    }
 
     if (!isSupabaseConfigured) {
       // Lecture localStorage après montage uniquement : le rendu serveur n'y a pas accès,
@@ -271,6 +286,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         void Browser.close().catch(() => {});
         if (retour.erreur) {
           if (retour.recuperation) setRecuperation("lien_invalide");
+          else {
+            // Même message que sur le web (04/12/2026, retourConnexion.ts).
+            setError(lireErreurConnexion(url) ?? "La connexion n'a pas abouti. Réessaie dans un instant.");
+            setConnexionEchouee(true);
+          }
           return;
         }
         if (retour.code) await supabase.auth.exchangeCodeForSession(retour.code);
@@ -537,6 +557,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     saveProfile,
     saveColorimetrie,
     clearError: () => setError(null),
+    connexionEchouee,
+    oublierConnexionEchouee: () => setConnexionEchouee(false),
     recuperation,
     demanderLienReinitialisation,
     enregistrerNouveauMotDePasse,
