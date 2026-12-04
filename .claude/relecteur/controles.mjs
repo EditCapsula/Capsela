@@ -35,7 +35,7 @@ const regles = [
   { id: "adresse-email", quand: (f) => !/legal\//.test(f), test: (l) => /[\w.+-]+@(gmail|yahoo|hotmail|outlook|icloud|orange|free)\.\w+/i.test(l), texte: "Adresse e-mail personnelle dans un fichier commité (placeholder ADRESSE_DU_COMPTE)" },
   { id: "migration", quand: (f) => /^supabase\/migrations\/.*\.sql$/.test(f), test: (l, ctx) => ctx.premiere, texte: "Nouvelle migration : montrer le SQL dans la conversation ; la fonctionnalité doit marcher avant qu'elle soit exécutée" },
   { id: "migration-destructive", quand: (f) => /^supabase\/migrations\/.*\.sql$/.test(f), test: (l) => /^\s*(drop\s+(table|schema|column)|truncate|delete\s+from|alter\s+table\s+\S+\s+drop\s+column)\b/i.test(l), texte: "Instruction destructive hors bloc « Annuler » commenté (règle : aucune migration destructive). Un « drop policy/trigger if exists » suivi de sa recréation n'en est pas une" },
-  { id: "texte-brut-traduit", quand: (f) => INTERFACE.test(f), test: (l) => /t\(\s*`/.test(l), texte: "t() sur un gabarit : la traduction (en.ts) se fait par le texte français exact, un gabarit n'y est jamais" },
+  { id: "texte-brut-traduit", quand: (f) => INTERFACE.test(f), test: (l) => /(?<![\w$.])t\(\s*`/.test(l), texte: "t() sur un gabarit : la traduction (en.ts) se fait par le texte français exact, un gabarit n'y est jamais" },
 ];
 
 const indices = [];
