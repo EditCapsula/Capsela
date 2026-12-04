@@ -139,6 +139,9 @@ import Card from "@/components/Card";
 import Badge from "@/components/Badge";
 import { CarteDuLook, LignePieceLook } from "@/components/DetailLook";
 import { degres } from "@/lib/unites";
+import { IconeTuile } from "@/components/PlanifierUI";
+import { iconeDuTemps } from "@/components/FeuillePrevisions";
+import { libelle } from "@/lib/traductions/libellesDonnees";
 import { estPieceDeValise, piecesPourLaSituation, piecesReserveesDuProfil } from "@/lib/piecesDeValise";
 import { libelleQuantite, nombreDePieces, quantiteDe, quantitesValides, reglerQuantite, volumeAvecQuantites } from "@/lib/quantitesValise";
 import { bagageQuiConvient, LINGE_PAR_JOUR, quantiteLinge, quantitesDeLaValise, UNITE_LINGE } from "@/lib/quantitesProposees";
@@ -1690,6 +1693,36 @@ export default function ValiseScreen() {
                 </div>
               </Card>
             )}
+            {/* LA MÉTÉO JOUR APRÈS JOUR (04/12/2026, demandé en capture d'un planificateur de voyage : « la météo jour après jour sur la durée
+                du voyage ») : une carte par jour du séjour que la prévision couvre — le jour, sa date, le temps, la maximale et la minimale.
+                Seulement la prévision : un jour qu'elle ne couvre pas n'a pas de carte (la phrase ci-dessus le dit). */}
+            {meteosEtape1 && prevision?.p && prevision.cle === clePrevision && (() => {
+              const p = prevision.p;
+              const cartes = jours.flatMap((j) => {
+                const m = previsionPour(p, j, "Toute la journée");
+                return m ? [{ jour: j, m }] : [];
+              });
+              if (cartes.length < 2) return null;
+              return (
+                <div className="mt-3 -mx-6 px-6 flex gap-[10px] overflow-x-auto pb-1 [scrollbar-width:none]" aria-label="Météo jour après jour">
+                  {cartes.map(({ jour: j, m }) => {
+                    const d = dateDe(j);
+                    return (
+                      <div key={j} className="flex-shrink-0 w-[84px] rounded-[16px] bg-card border border-border px-2 py-[12px] flex flex-col items-center text-center">
+                        <span className="t-titre-ligne text-ink">{["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."][d.getDay()]}</span>
+                        <span className="text-[11.5px] text-muted">{d.getDate()} {["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][d.getMonth()]}</span>
+                        <span className="text-terracotta my-[8px]" aria-hidden="true">
+                          <IconeTuile nom={iconeDuTemps(m.label)} taille={26} />
+                        </span>
+                        <span className="text-[14px] font-semibold text-ink tabular-nums">{degres(m.tempMax)}</span>
+                        <span className="text-[12px] text-muted tabular-nums">{degres(m.tempMin)}</span>
+                        <span className="sr-only">{libelle(m.label)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
             {/* Aucune prévision pour ces dates : on le dit, sans température (la prévision ne va pas au-delà de quelques jours). */}
             {jours.length > 0 && dureeOk && !(meteosEtape1 && amplitudeEtape1) && clePrevision == null && (
               <div className="text-[12px] text-muted-3 leading-[1.5] mt-4">

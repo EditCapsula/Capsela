@@ -21,7 +21,8 @@ const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août"
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-function icone(label: string): IconePlanifier {
+/** Le pictogramme d'un temps (« Pluvieux », « Éclaircies »…), partagé avec la météo de la valise. */
+export function iconeDuTemps(label: string): IconePlanifier {
   if (/neig/i.test(label)) return "neige";
   if (/pluie|pluv|orag|averse|bruine/i.test(label)) return "pluie";
   if (/éclairc|eclairc/i.test(label)) return "eclaircie";
@@ -54,7 +55,7 @@ export default function FeuillePrevisions({ open, onClose }: { open: boolean; on
             const contenu = (
               <>
                 <span className="text-terracotta flex-shrink-0" aria-hidden="true">
-                  <IconeTuile nom={icone(j.label)} taille={26} />
+                  <IconeTuile nom={iconeDuTemps(j.label)} taille={26} />
                 </span>
                 <span className="w-[86px] flex-shrink-0">
                   <span className="block t-titre-ligne text-ink">{nomJour}</span>
