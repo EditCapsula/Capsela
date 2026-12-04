@@ -102,6 +102,24 @@ export function estChaussureFermeeChaude(i: Pick<Item, "cat" | "shoeType" | "nam
   return /mocassin|derby|derbies|bottine|botte/i.test(i.name || "");
 }
 /** Les chaussures du pool sans les fermées et chaudes, par forte chaleur et s'il reste une autre paire ; sinon le pool tel quel. */
+/**
+ * R-S35 ET R-S36 — PAR GRAND FROID (04/12/2026, signalé à 0°, minimale -2° : une robe chemise, des collants et des ballerines, « pour ces
+ * températures la tenue n'est pas assez chaude » ; arbitré le même jour : « chaussures fermées » et « une maille sur la robe », à 5° et
+ * moins). Le manteau reste proposé à part (« Pour l'extérieur ») : ces deux règles portent sur la tenue elle-même.
+ *   · R-S35 : des bottines ou des bottes (estChaussureDeGrandFroid). Dure : sans paire chaude, aucune paire, et la tenue le signale.
+ *     Hors Sport (R-S29 : des baskets), hors maison (R-B13 : des chaussons) ; en soirée, où R-S25 veut une paire habillée, préférence
+ *     molle seulement (l'arbitrage du 01/11/2026 n'a pas été rouvert).
+ *   · R-S36 : une maille (pull, gilet, cardigan) par-dessus une robe — jamais sur une robe pull (R-B26), jamais un col roulé, pas si la
+ *     tenue porte déjà une maille ou une veste (même rôle de couche, 21/08/2026). Sans maille dans le pool, rien n'est forcé. Hors Sport.
+ */
+export const SEUIL_GRAND_FROID = 5;
+export const CHAUSSURES_DE_GRAND_FROID: ShoeType[] = ["Bottines", "Bottes"];
+export function estChaussureDeGrandFroid(i: Pick<Item, "cat" | "shoeType" | "name">): boolean {
+  if (i.cat !== "chaussures") return false;
+  if (i.shoeType) return CHAUSSURES_DE_GRAND_FROID.includes(i.shoeType);
+  return /bottine|botte|boots/i.test(i.name || "");
+}
+
 export function chaussuresPourLaChaleur<T extends Pick<Item, "cat" | "shoeType" | "name">>(pool: T[], weather?: Pick<Weather, "temp"> | null): T[] {
   if (!weather || weather.temp < SEUIL_CHAUSSURES_FERMEES) return pool;
   const legeres = pool.filter((i) => !estChaussureFermeeChaude(i));
@@ -466,6 +484,8 @@ export interface LeviersMesure {
   robeBrasNusSansVeste?: boolean;
   /** R-B27 (03/12/2026) : `true` rend le comportement d'avant — un blazer peut accompagner un sweat. Mesure seulement. */
   blazerAvecSweat?: boolean;
+  /** R-S35 et R-S36 (04/12/2026) : `true` rend le comportement d'avant — ni chaussures chaudes, ni maille sur la robe par grand froid. */
+  sansReglesDeGrandFroid?: boolean;
   /** Reproduit le comportement d'AVANT le 03/12/2026 : un t-shirt par temps frais, sans veste, ne recevait une couche qu'au hasard (R-S34). */
   tshirtSansCouche?: boolean;
   /** Reproduit le comportement d'AVANT le 03/12/2026 : en Voyage, une robe habillée ou épaules nues par temps frais pouvait être le socle (R-S33). */
@@ -1909,6 +1929,22 @@ export function generateOutfit(
     const robeLayer = rand(harmoniser(candidatsCouleur(robeLayerCandidates, [], colo), chosen, false));
     if (robeLayer) { chosen.push(robeLayer); ids.push(robeLayer.id); }
   }
+  // R-S36 — par grand froid, une maille sur la robe (cf. SEUIL_GRAND_FROID).
+  if (
+    !leviers?.sansReglesDeGrandFroid &&
+    occasion !== "sport" &&
+    weather.temp <= SEUIL_GRAND_FROID &&
+    chosen.some((c) => c.cat === "robe") &&
+    !chosen.some(estRobePull) &&
+    !hasVeste &&
+    !chosen.some((c) => c.cat === "pull" || c.cat === "veste")
+  ) {
+    const mailles = poolFor(["pull"], false).filter(
+      (i) => i.cat === "pull" && !ids.includes(i.id) && !isColRoule(i) && (leviers?.blazerAvecSweat || blazerEtSweatCompatibles(i, chosen))
+    );
+    const maille = rand(harmoniser(candidatsCouleur(mailles, [], colo), chosen, false));
+    if (maille) { chosen.push(maille); ids.push(maille.id); }
+  }
   // R-B8 — superposition hauts/pulls_gilets (TOP_LAYER_CATS) : une 2e pièce
   // n'est ajoutée que si la 1ère (déjà choisie) est "base" et que la
   // candidate est "calque" — jamais 2 calques, jamais de calque en contexte
@@ -2047,6 +2083,8 @@ export function generateOutfit(
   let paireHabilleeManquante = false;
   // R-S29 : un vêtement de sport sans aucune paire de baskets dans le pool — signalé comme un manque, plus bas.
   let basketsManquantes = false;
+  // R-S35 : aucune paire chaude par grand froid, alors que le pool a des chaussures — signalé comme un manque, plus bas.
+  let paireChaudeManquante = false;
   const sh = (() => {
     // Les baskets sont déjà exclues en amont si l'occasion est habillée (R-B6, hardCategoryFilter).
     let shoePool = poolFor(["chaussures"], true).filter((i) => i.cat === "chaussures");
@@ -2092,6 +2130,15 @@ export function generateOutfit(
     // courtes ») — des cuissardes (estCuissarde) ne partent qu'avec un bas court : short, jupe ou robe courte, combishort
     // (cuissardesPossibles, forme.ts). Dure, comme R-S29 : jamais relâchée ; les autres paires restent.
     if (!leviers?.cuissardesAvecToutBas && !cuissardesPossibles(chosen)) shoePool = shoePool.filter((i) => !estCuissarde(i));
+    // R-S35 — par grand froid, des bottines ou des bottes (cf. SEUIL_GRAND_FROID).
+    if (!leviers?.sansReglesDeGrandFroid && weather.temp <= SEUIL_GRAND_FROID && occasion !== "sport" && !estContexteMaison(occasion, workMode)) {
+      const chaudes = shoePool.filter(estChaussureDeGrandFroid);
+      const molle = (gender === "femme" && occasion === "soiree") || chosen.some((c) => (TOP_LAYER_CATS.includes(c.cat) || BOTTOMS.includes(c.cat)) && vetementDeSport(c));
+      if (chaudes.length || !molle) {
+        if (!chaudes.length && shoePool.length) paireChaudeManquante = true;
+        shoePool = chaudes;
+      }
+    }
     // R-S28 — en Rendez-vous · Activité, des chaussures décontractées d'abord (baskets, ballerines, mocassins…, jamais l'escarpin). Molle.
     if (decontracteEnActivite) {
       const decontractees = shoePool.filter((i) => formalityOf(i) <= 1);
@@ -2174,7 +2221,7 @@ export function generateOutfit(
     if (!hasCat(["haut"])) missingCats.push("haut");
     if (!hasCat(BOTTOMS)) missingCats.push("bas");
   }
-  if (!hasCat(["chaussures"]) || paireHabilleeManquante || basketsManquantes) missingCats.push("chaussures");
+  if (!hasCat(["chaussures"]) || paireHabilleeManquante || basketsManquantes || paireChaudeManquante) missingCats.push("chaussures");
   if (missingWarmth) missingCats.push("chaud");
 
   return { ids: Array.from(new Set(ids)), missingCats, occasionRelachee };

@@ -1631,7 +1631,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     // composeWardrobePool.
     const poolGeneration =
       s.occasion && !secours
-        ? composeWardrobePool(pool, capsule, CAT_KEYS, { completerPourOccasion: s.occasion, saison: w, exclureHorsOccasion: true, pieceAdaptee: true, genre: profile.gender, workMode: s.workMode })
+        ? composeWardrobePool(pool, capsule, CAT_KEYS, { completerPourOccasion: s.occasion, saison: w, exclureHorsOccasion: true, pieceAdaptee: true, genre: profile.gender, workMode: s.workMode, temperature: w.temp })
         : pool;
     // DIVERSIFICATION SUR CINQ JOURS (01/10/2026, diversite.ts). La date du jour
     // consulté recalcule la météo (w), l'occasion (s.occasion) ET la fenêtre des

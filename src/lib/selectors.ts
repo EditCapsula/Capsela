@@ -1,7 +1,7 @@
 import { premiereAppellation } from "./barre";
 import { CATLABEL, CATS, MONTHS_FR, OCCASION_STYLE_PREFS, OCC_LABELS, occasionShortLabel, type Weather } from "./data";
 import { chaussureHabillee, estDenim, formalityOf } from "./attributes";
-import { estContexteMaison } from "./logic";
+import { estChaussureDeGrandFroid, estContexteMaison, SEUIL_GRAND_FROID } from "./logic";
 import { isCatalogId } from "./catalog";
 import { contexteCapsule, estDeSaison, occasionsOf, saisonCalendairePour, type ContexteSaisonnier } from "./capsule";
 import type { CapsuleSeason, CategoryKey, FiltrePieces, HistoryEntry, Item, OccasionKey, SavedLook, Season, WorkMode } from "./types";
@@ -762,6 +762,8 @@ export function composeWardrobePool(
     genre?: string | null;
     /** Le mode de travail (04/12/2026) : en Télétravail, les chaussures adaptées sont des chaussons (R-B13). Absent : comme avant. */
     workMode?: WorkMode | null;
+    /** La température du jour (04/12/2026) : par grand froid, les chaussures adaptées sont des bottines ou des bottes (R-S35). Absente : comme avant. */
+    temperature?: number | null;
   }
 ): Item[] {
   const saisonConcernee = options?.completerPourSaison ?? null;
@@ -782,7 +784,14 @@ export function composeWardrobePool(
  *   · une occasion qui a ses types de chaussures (R-S16, OCCASION_STYLE_PREFS : cérémonie…) : l'un de ces types.
  * Toute autre pièce est adaptée : rien n'est inventé là où le moteur n'a pas de préférence.
  */
-export function adapteeALOccasion(i: Item, occasion: OccasionKey, genre?: string | null, workMode?: WorkMode | null): boolean {
+/** R-S35 (04/12/2026) : le grand froid décide des chaussures adaptées — hors Sport, hors maison, hors soirée d'une femme (R-S25). */
+function grandFroidPourLesChaussures(occasion: OccasionKey, genre?: string | null, workMode?: WorkMode | null, temperature?: number | null): boolean {
+  return temperature != null && temperature <= SEUIL_GRAND_FROID && occasion !== "sport" && !estContexteMaison(occasion, workMode ?? undefined) && !(occasion === "soiree" && genre === "femme");
+}
+export function adapteeALOccasion(i: Item, occasion: OccasionKey, genre?: string | null, workMode?: WorkMode | null, temperature?: number | null): boolean {
+  // PAR GRAND FROID, DES BOTTINES OU DES BOTTES (04/12/2026, R-S35) : sans quoi des ballerines du dressing gardaient la catégorie et la
+  // capsule ne prêtait pas ses bottines, que le moteur exige à 5° et moins.
+  if (i.cat === "chaussures" && grandFroidPourLesChaussures(occasion, genre, workMode, temperature)) return estChaussureDeGrandFroid(i);
   // À LA MAISON, DES CHAUSSONS (04/12/2026, signalé en Télétravail : « pourquoi je n'ai pas de chaussures proposées d'office ? »). Le
   // moteur n'y admet que des chaussures d'intérieur (R-B13, estContexteMaison) ; les paires du dressing, adaptées au « Travail »,
   // gardaient pourtant la catégorie, la capsule ne prêtait pas ses chaussons, et le moteur écartait tout : la tenue partait sans
@@ -799,7 +808,8 @@ export function adapteeALOccasion(i: Item, occasion: OccasionKey, genre?: string
   return true;
 }
 /** L'occasion a-t-elle une préférence pour cette catégorie (celles que lit adapteeALOccasion) ? */
-function aUnePreference(cat: CategoryKey, occasion: OccasionKey, genre?: string | null, workMode?: WorkMode | null): boolean {
+function aUnePreference(cat: CategoryKey, occasion: OccasionKey, genre?: string | null, workMode?: WorkMode | null, temperature?: number | null): boolean {
+  if (cat === "chaussures" && grandFroidPourLesChaussures(occasion, genre, workMode, temperature)) return true;
   if (cat === "chaussures" && estContexteMaison(occasion, workMode ?? undefined)) return true;
   if (occasion === "soiree" && genre === "femme" && cat === "chaussures") return true;
   if (occasion === "voyage") return cat === "chaussures" || VETEMENTS.includes(cat);
@@ -815,7 +825,7 @@ function composerParOccasion(
   items: Item[],
   capsule: Item[],
   cats: readonly CategoryKey[],
-  options?: { completerPourOccasion?: OccasionKey | null; saison?: ContexteSaisonnier | null; exclureHorsOccasion?: boolean; pieceAdaptee?: boolean; genre?: string | null; workMode?: WorkMode | null }
+  options?: { completerPourOccasion?: OccasionKey | null; saison?: ContexteSaisonnier | null; exclureHorsOccasion?: boolean; pieceAdaptee?: boolean; genre?: string | null; workMode?: WorkMode | null; temperature?: number | null }
 ): Item[] {
   const occasion = options?.completerPourOccasion ?? null;
   const saison = options?.saison ?? null;
@@ -839,6 +849,7 @@ function composerParOccasion(
     const declaree = (i: Item) => !i.occasion?.length || i.occasion.includes(occasion) || bonnesPourLeTrajet(i, occasion);
     const genre = options?.genre ?? null;
     const workMode = options?.workMode ?? null;
+    const temperature = options?.temperature ?? null;
     // Des chaussons à la maison (04/12/2026) : déclarés pour le seul Cocooning, ils restent bons pour le télétravail (comme
     // declaredOccasionOk dans le moteur, 02/12/2026).
     const declareeOuChausson = (i: Item) => declaree(i) || (i.cat === "chaussures" && i.shoeType === "Chaussures d'intérieur" && estContexteMaison(occasion, workMode ?? undefined));
@@ -846,12 +857,12 @@ function composerParOccasion(
     const utilisable = (i: Item) => occasionsOf(i).includes(occasion) && (!saison || estDeSaison(i, saison));
     // Adaptée ET de saison ; sans occasion déclarée (la plupart des chaussures du catalogue), c'est son adéquation qui la justifie — une
     // pièce déclarée pour d'AUTRES occasions, non. Le même critère pour le dressing et pour la capsule.
-    const convient = (i: Item) => declareeOuChausson(i) && (!saison || estDeSaison(i, saison)) && adapteeALOccasion(i, occasion, genre, workMode);
+    const convient = (i: Item) => declareeOuChausson(i) && (!saison || estDeSaison(i, saison)) && adapteeALOccasion(i, occasion, genre, workMode, temperature);
     // Seulement là où l'occasion a une préférence : ailleurs, le relais de la capsule reste celui d'avant.
-    const adaptation = options?.pieceAdaptee && aUnePreference(cat, occasion, genre, workMode);
+    const adaptation = options?.pieceAdaptee && aUnePreference(cat, occasion, genre, workMode, temperature);
     if (adaptation && !gardees.some(convient)) {
       const adaptees = capsule.filter((i) => i.cat === cat && !gardees.some((r) => r.id === i.id) && convient(i));
-      if (adaptees.length) return [...gardees.filter((i) => adapteeALOccasion(i, occasion, genre, workMode)), ...adaptees];
+      if (adaptees.length) return [...gardees.filter((i) => adapteeALOccasion(i, occasion, genre, workMode, temperature)), ...adaptees];
     }
     // Une pièce du dressing qui convient suffit : la capsule ne vient pas la concurrencer.
     if (adaptation && gardees.some(convient)) return gardees;
@@ -989,5 +1000,5 @@ export function poolDePlanification(e: { items: Item[]; capsule: Item[]; occasio
   // ses escarpins, et le moteur — qui, lui, applique R-S25 — n'avait plus aucune paire. La tenue du jour le passait déjà (store.tsx).
   return e.dressingSeul
     ? e.items
-    : composeWardrobePool(e.items, e.capsule, e.categories, { completerPourOccasion: e.occasion, saison: e.meteo, exclureHorsOccasion: true, completerPourSaison: e.meteo, pieceAdaptee: true, genre: e.genre ?? null, workMode: e.workMode ?? null });
+    : composeWardrobePool(e.items, e.capsule, e.categories, { completerPourOccasion: e.occasion, saison: e.meteo, exclureHorsOccasion: true, completerPourSaison: e.meteo, pieceAdaptee: true, genre: e.genre ?? null, workMode: e.workMode ?? null, temperature: e.meteo.temp });
 }
