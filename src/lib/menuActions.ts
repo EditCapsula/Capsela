@@ -1,3 +1,4 @@
+import { barreDuBasVisible } from "./barreDuBas";
 import type { Screen } from "./types";
 
 /**
@@ -58,7 +59,15 @@ export function definirActionContextuelle(action: ActionContextuelle | null): vo
 }
 export const actionContextuelle = () => actionCtx;
 
-/** Le menu est-il proposé ? Sur une page principale, sans état qui le masque, sans clavier ouvert. */
+/**
+ * Le menu est-il proposé ? Sur une page principale, sans état qui le masque, sans clavier ouvert.
+ *
+ * PARTOUT OÙ EST LA BARRE DU BAS (04/12/2026, demandé en capture de « Demander un avis » : « pourquoi le + a disparu ? », puis choix A).
+ * Depuis la barre en pastille (03/12/2026), la pastille réserve la place du « + » à sa droite : sur un écran de détail (fiche d'une
+ * pièce, création d'un look, avis partagé), la place restait vide. Ces écrans posent leur barre d'actions AU-DESSUS de la barre du bas,
+ * pleine largeur : le « + » ne la recouvre plus. Planifier, parcours sans barre du bas, garde le sien sur son accueil
+ * (ECRANS_MENU_ACTIONS ; ses étapes le masquent).
+ */
 export function menuActionsVisible(p: { screen: Screen; masque: boolean; clavier: boolean }): boolean {
-  return ECRANS_MENU_ACTIONS.has(p.screen) && !p.masque && !p.clavier;
+  return (ECRANS_MENU_ACTIONS.has(p.screen) || barreDuBasVisible(p.screen)) && !p.masque && !p.clavier;
 }
