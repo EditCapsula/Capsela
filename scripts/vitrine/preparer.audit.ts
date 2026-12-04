@@ -17,6 +17,8 @@ import { profilAudit } from "../harnaisAudit";
  */
 const URL_SB = process.env.SUPABASE_URL;
 const CLE = process.env.SB_SECRET_KEY;
+/** Les destinations de valise des captures (captures.mjs) : leur prévision réelle est préparée avec le reste. */
+const DESTINATIONS = ["Bangkok"];
 const STYLES = (process.env.VITRINE_STYLES || "minimaliste,casual_chic").split(",");
 /** Ce qu'un dressing d'exemple garde de chaque catégorie : de quoi remplir l'écran sans répéter. */
 const PAR_CATEGORIE: Partial<Record<CategoryKey, number>> = { haut: 4, pull: 3, pantalon: 2, jean: 2, jupe: 1, robe: 2, veste: 2, manteau: 1, chaussures: 3, sac: 2 };
@@ -65,6 +67,16 @@ describe("vitrine — données des captures", () => {
         ? { city: "Paris", country: "FR", timezone: prev.timezone ?? 3600, slots: prev.slots, jours: lireJoursPrevision(prev.jours) }
         : null,
     };
+    // La prévision réelle de chaque destination de valise : sans elle, la valise de Bangkok recevait la météo de Paris.
+    const previsions: Record<string, unknown> = {};
+    for (const ville of DESTINATIONS) {
+      const { data: p } = await sb.functions.invoke("weather", { body: { city: ville, mode: "forecast" } });
+      if (Array.isArray(p?.slots)) {
+        previsions[ville.toLowerCase()] = { city: ville, country: p.country ?? "", timezone: p.timezone ?? 0, slots: p.slots, jours: lireJoursPrevision(p.jours) };
+      }
+      console.log(`Prévision ${ville} : ${Array.isArray(p?.slots) ? p.slots.length + " créneaux" : "absente"}.`);
+    }
+    Object.assign(donnees, { previsions });
     mkdirSync("public/vitrine", { recursive: true });
     writeFileSync("public/vitrine/donnees.json", JSON.stringify(donnees));
     console.log(`Vitrine : ${lignes.length} lignes, dressing femme ${dressing.femme.length}, homme ${dressing.homme.length}, météo ${donnees.meteo ? `${donnees.meteo.temp}° ${donnees.meteo.label}` : "absente"}, prévision ${donnees.prevision ? donnees.prevision.slots.length + " créneaux" : "absente"}.`);
