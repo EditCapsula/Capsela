@@ -152,12 +152,13 @@ export default function TabBar() {
     >
       {/* LE VOILE SOUS LA BARRE (04/12/2026, demandé : « mets un petit voile derrière le menu », menu fermé). La barre flottante laissait
           le contenu défiler net jusque sous la pastille et le « + » : un dégradé crème, du fond vers le haut, l'efface doucement. Purement
-          visuel : il ne prend aucun toucher. */}
+          visuel : il ne prend aucun toucher. Sa hauteur (04/12/2026, demandé : « il doit s'arrêter au même niveau que le haut du menu ») :
+          celle de la pastille (60) et de son écart au bas (14), safe-area comprise. */}
       <div
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 -z-10 pointer-events-none"
         style={{
-          height: "calc(100% + 12px)",
+          height: "calc(74px + env(safe-area-inset-bottom))",
           background: "linear-gradient(to top, var(--color-cream) 0%, color-mix(in srgb, var(--color-cream) 85%, transparent) 45%, transparent 100%)",
         }}
       />
