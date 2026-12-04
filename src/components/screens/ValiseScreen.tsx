@@ -1733,16 +1733,15 @@ export default function ValiseScreen() {
         )}
 
         {/* Dès la première question : d'où viennent les pièces — le dressing d'abord, la capsule pour ce qui manque (05/11/2026,
-            completerAvecCapsule). Le nombre dit, et le chemin pour compléter le dressing. */}
-        {questions && etape === 1 && (
+            completerAvecCapsule). Le nombre dit, et le chemin pour compléter le dressing. Plus rien quand le dressing est vide (04/12/2026,
+            demandé : « pas besoin de faire référence au dressing vide puisque tu vas pousser des pièces d'une capsule »). */}
+        {questions && etape === 1 && dressing.length > 0 && (
           <div className="mt-5">
             <CarteInfo glyphe={G_CINTRE}>
-              {dressing.length
-                ? // Accordé au nombre (13/11/2026, vu sur une capture : « avec les 1 pièce de ton dressing, complétées »).
-                  dressing.length > 1
-                  ? `Ta valise sera composée avec les ${dressing.length} pièces de ton dressing, complétées si besoin par ta capsule.`
-                  : "Ta valise sera composée avec la pièce de ton dressing, complétée si besoin par ta capsule."
-                : "Ton dressing est encore vide : ta valise sera composée avec les pièces de ta capsule."}{" "}
+              {/* Accordé au nombre (13/11/2026, vu sur une capture : « avec les 1 pièce de ton dressing, complétées »). */}
+              {dressing.length > 1
+                ? `Ta valise sera composée avec les ${dressing.length} pièces de ton dressing, complétées si besoin par ta capsule.`
+                : "Ta valise sera composée avec la pièce de ton dressing, complétée si besoin par ta capsule."}{" "}
               <button onClick={actions.openAddEtRevenir} className="text-terracotta cursor-pointer">
                 Ajouter des pièces
               </button>
