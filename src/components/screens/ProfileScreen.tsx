@@ -33,6 +33,7 @@ import {
   applyGenderChange,
   champsProfilStyle,
   completudeProfil,
+  etapeDuChamp,
   prochaineActionProfil,
   VISUELS_ETAPE_STYLE_FEMME,
   styleConfigFor,
@@ -123,14 +124,11 @@ export default function ProfileScreen() {
 
   // Accès direct à UNE information : son éditeur, puis retour ici
   // (profileSetupReturn retient l'écran d'appel).
-  const ouvrirChamp = (cle: ChampProfilStyle) => {
-    if (cle === "genre") setGenreOuvert(true);
-    else if (cle === "style") actions.goProfileSetup("style", true);
-    else if (cle === "morphologie") actions.goProfileSetup("morpho", true);
-    else if (cle === "mise_en_valeur") actions.goProfileSetup("mise_en_valeur", true);
-    else if (cle === "coupes") actions.goProfileSetup("coupes", true);
-    else if (cle === "palette") actions.goProfileSetup("pal_couleurs", true);
-    else actions.goProfileSetup("taille", true);
+  // Depuis la carte « presque complet » (`enchainer`, 04/12/2026) : les informations manquantes s'enchaînent, puis retour ici.
+  const ouvrirChamp = (cle: ChampProfilStyle, enchainer = false) => {
+    const etape = etapeDuChamp(cle);
+    if (etape === null) setGenreOuvert(true);
+    else actions.goProfileSetup(etape, true, { enchainer });
   };
 
   // L'offre, telle que premium.ts la lit (27/09/2026) — « inconnu » n'est
@@ -289,7 +287,7 @@ export default function ProfileScreen() {
               </div>
             </div>
           </div>
-          <Button variante="principal" className="mt-[14px]" onClick={() => ouvrirChamp(prochaine.cle)}>
+          <Button variante="principal" className="mt-[14px]" onClick={() => ouvrirChamp(prochaine.cle, true)}>
             {prochaine.cta}
           </Button>
         </div>

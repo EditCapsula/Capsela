@@ -52,6 +52,9 @@ import {
   stylesDuGenre,
   tailleBasLabelFor,
   taillesBasFor,
+  etapeDuChamp,
+  pointuresFor,
+  prochaineActionProfil,
   type Intensite,
   type Profile,
 } from "@/lib/profile";
@@ -372,6 +375,12 @@ export default function ProfileSetupScreen() {
   // parcours qu'une fois ; le bouton dit qu'elle est en cours. Un échec rend la main.
   // Un toucher est un événement « discret » : React applique `creation` avant le suivant, un double toucher trouve donc le verrou posé.
   const [creation, setCreation] = useState(false);
+  /** L'étape de la prochaine information manquante, autre que celle qu'on vient d'ouvrir ; null s'il n'y en a plus (ou c'est le genre). */
+  const etapeSuivanteManquante = (p: Profile): string | null => {
+    const prochaine = prochaineActionProfil(p);
+    const etape = prochaine ? etapeDuChamp(prochaine.cle) : null;
+    return etape && etape !== state.profileSetupStep ? etape : null;
+  };
   const finish = async (vers: "dressing" | "capsule" = "dressing") => {
     if (creation) return;
     setCreation(true);
@@ -385,8 +394,13 @@ export default function ProfileSetupScreen() {
     // La fin du parcours efface l'étape gardée : un profil terminé n'a plus rien à reprendre.
     const { onboardingEtape: _fini, ...prefs } = draft.prefs;
     void _fini;
-    await saveProfile({ ...draft, prefs, completed: true });
-    if (state.profileSetupFromEdit) actions.go(state.profileSetupReturn);
+    const enregistre = { ...draft, prefs, completed: true };
+    await saveProfile(enregistre);
+    // LES ÉTAPES MANQUANTES À LA SUITE (04/12/2026, profileSetupEnchainer) : l'information suivante qui manque s'ouvre, jusqu'à la
+    // dernière, puis retour à l'écran d'appel. Jamais deux fois la même étape (une information restée vide ne fait pas boucler).
+    const suivante = state.profileSetupFromEdit && state.profileSetupEnchainer ? etapeSuivanteManquante(enregistre) : null;
+    if (suivante) actions.goProfileSetup(suivante, true, { enchainer: true, retour: state.profileSetupReturn });
+    else if (state.profileSetupFromEdit) actions.go(state.profileSetupReturn);
     // Le parcours mène au dressing : l'écran Dressing vide (01/11/2026, demandé), qui explique par quoi commencer, garde « Ajouter ma
     // première pièce » et propose la capsule et des idées de looks. Avant (07/10/2026) : l'ajout d'une pièce s'ouvrait directement.
     // « Voir ma capsule » (15/11/2026, bloc « Ta première capsule » de la synthèse) : la même fin de parcours, puis l'écran Capsule.
@@ -643,13 +657,14 @@ export default function ProfileSetupScreen() {
             ))}
           </div>
           <div className="t-surtitre text-muted mt-[22px] mb-[11px]">Pointure</div>
-          <Input
-            inputMode="numeric"
-            className="w-[120px]"
-            placeholder="Ex. 39"
-            value={draft.pointure ?? ""}
-            onChange={(e) => patch({ pointure: e.target.value.replace(/[^0-9]/g, "").slice(0, 2) || null })}
-          />
+          {/* La pointure en liste, comme les tailles (04/12/2026, demandé ; pointuresFor). */}
+          <div className="flex gap-2 flex-wrap">
+            {pointuresFor(draft.gender, draft.pointure).map((t) => (
+              <button key={t} onClick={() => patch({ pointure: t })} className={chipCls(draft.pointure === t)}>
+                {t}
+              </button>
+            ))}
+          </div>
         </div>
   );
 
@@ -941,7 +956,7 @@ export default function ProfileSetupScreen() {
     }
     if (meta.key === "colorimetrie_resultat") {
       return {
-        libelle: isLast ? (state.profileSetupFromEdit ? "Enregistrer les modifications" : "Créer mon dressing") : "Continuer",
+        libelle: isLast ? (state.profileSetupFromEdit ? (state.profileSetupEnchainer && etapeSuivanteManquante(draft) ? "Continuer" : "Enregistrer les modifications") : "Créer mon dressing") : "Continuer",
         onClick: () => next(),
         actif: true,
         // Refaire le test : le questionnaire depuis le début, réponses effacées. Le résultat actuel reste tant qu'un nouveau n'est pas trouvé.
@@ -966,7 +981,9 @@ export default function ProfileSetupScreen() {
             ? creation
               ? "Création de ton dressing…"
               : state.profileSetupFromEdit
-              ? "Enregistrer les modifications"
+              ? state.profileSetupEnchainer && etapeSuivanteManquante(draft)
+                ? "Continuer"
+                : "Enregistrer les modifications"
               : // « Créer mon dressing » (07/10/2026, brief d'optimisation) : ce qui s'ouvre est le dressing (l'écran Dressing vide
                 // depuis le 01/11/2026), plus l'accueil.
                 "Créer mon dressing"

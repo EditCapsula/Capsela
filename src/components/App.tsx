@@ -364,7 +364,9 @@ function Screens() {
         {state.screen === "avisEnregistre" && <AvisEnregistreScreen />}
         {state.screen === "avisTous" && <AvisTousScreen />}
         {state.screen === "neverworn" && <NeverWornScreen />}
-        {state.screen === "profileSetup" && <ProfileSetupScreen />}
+        {/* La clé de l'étape (04/12/2026) : une étape enchaînée (profileSetupEnchainer) rouvre le questionnaire sur le même écran ; sans
+            nouvelle clé, il gardait son étape et son verrou d'enregistrement. */}
+        {state.screen === "profileSetup" && <ProfileSetupScreen key={state.profileSetupFromEdit ? `edition-${state.profileSetupStep}` : "parcours"} />}
         {state.screen === "profile" && <ProfileScreen />}
         {state.screen === "preferences" && <PreferencesScreen />}
         {state.screen === "legal" && <LegalScreen />}

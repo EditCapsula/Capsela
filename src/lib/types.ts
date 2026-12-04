@@ -368,6 +368,12 @@ export interface AppState {
   /** Clé de l'étape (ex. "taille"), pas un index — le nombre d'étapes n'est plus fixe (Tâche 4, arbitrages 20/08/2026). */
   profileSetupStep: string;
   profileSetupFromEdit: boolean;
+  /**
+   * LES ÉTAPES MANQUANTES À LA SUITE (04/12/2026, signalé : « quand je passe une étape je retourne sur la page du profil au lieu de passer à
+   * la suite »). Ouvert depuis la carte « Ton profil est presque complet », le questionnaire enchaîne les informations qui manquent
+   * encore, puis revient à l'écran d'appel. Faux : une seule étape, comme avant.
+   */
+  profileSetupEnchainer?: boolean;
   /** Écran vers lequel revenir en terminant une édition ciblée (ex. "profile" depuis Mon profil, "account" depuis Mon compte). */
   profileSetupReturn: Screen;
   onbStep: number;
