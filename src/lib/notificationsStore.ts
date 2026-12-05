@@ -88,6 +88,24 @@ export async function demarrerNotifications(userId: string | null): Promise<void
   if (profilActuel !== undefined) actualiserNotificationsDuProfil(profilActuel);
 }
 
+/**
+ * TIRER POUR RECHARGER (05/12/2026, demandé : « je dois pouvoir tirer sur l'écran pour le recharger si jamais j'ai une notification en
+ * attente ») : relit le compte sans repasser par le premier chargement. Sans compte (démo, déconnectée), rien à relire.
+ */
+export async function rechargerNotifications(): Promise<void> {
+  const userId = utilisateur;
+  if (!userId) return;
+  const compte = await lireNotificationsDuCompte(userId);
+  if (utilisateur !== userId) return;
+  if (!compte) {
+    publier({ compte: "indisponible" });
+    return;
+  }
+  const liste = fusionnerNotifications(etat.liste, compte);
+  publier({ liste, compte: "ok", plusAnciennes: etat.plusAnciennes || compte.length >= PAGE_NOTIFICATIONS });
+  garderLocales(liste);
+}
+
 /** La dernière clé du profil connue (prochaineActionProfil) ; undefined tant que l'app ne l'a pas dite. */
 let profilActuel: string | null | undefined = undefined;
 
