@@ -20,6 +20,8 @@ const ACCROCHES = {
   "3-capsule": ["Une capsule", "à ton style"],
   "4-valise": ["Ta valise,", "prête en un instant"],
   "5-style": ["Un style", "qui te ressemble"],
+  // 05/12/2026 : l'onglet « L'esprit du séjour » de la valise. Accroche à valider par la propriétaire, comme les autres.
+  "6-esprit": ["Des conseils", "pour chaque voyage"],
 };
 const FORMATS = { apple: [1290, 2796], google: [1080, 1920] };
 
@@ -74,10 +76,10 @@ const cartes = produits
   .map((x) => `<figure><img src="data:image/png;base64,${readFileSync(x.fichier).toString("base64")}"><figcaption>${x.genre} · ${x.ecran}</figcaption></figure>`)
   .join("");
 const planche = `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;padding:30px;background:#e9e2d6;font:600 20px system-ui}
-.g{display:grid;grid-template-columns:repeat(5,300px);gap:24px}img{width:300px;display:block;border-radius:12px}figcaption{margin-top:8px}</style></head>
+.g{display:grid;grid-template-columns:repeat(6,300px);gap:24px}img{width:300px;display:block;border-radius:12px}figcaption{margin-top:8px}</style></head>
 <body><div class="g">${cartes}</div></body></html>`;
 writeFileSync(path.join(SORTIE, "planche.html"), planche);
-const ctx = await browser.newContext({ viewport: { width: 1700, height: 900 } });
+const ctx = await browser.newContext({ viewport: { width: 2030, height: 900 } });
 const p = await ctx.newPage();
 await p.setContent(planche, { waitUntil: "load" });
 await p.screenshot({ path: path.join(SORTIE, "planche.png"), fullPage: true });

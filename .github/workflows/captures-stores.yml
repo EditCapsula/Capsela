@@ -42,6 +42,10 @@ jobs:
           npm install --no-save playwright@1.51.1
           npx playwright install --with-deps chromium
       - name: Capturer les écrans
+        # La clé sert au seul relais de « L'esprit du séjour » (captures.mjs) : elle reste dans le script, jamais dans l'app construite.
+        env:
+          SUPABASE_URL: https://tkrbzrazejrxavtfspll.supabase.co
+          SB_SECRET_KEY: ${{ secrets.SB_SECRET_KEY }}
         run: |
           set -euo pipefail
           python3 -m http.server 3000 --directory out > /dev/null 2>&1 &

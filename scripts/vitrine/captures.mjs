@@ -28,6 +28,29 @@ const PROFILS = {
   homme: { displayName: "Thomas", trancheAge: "25_34", gender: "homme", city: "Paris", styles: ["minimaliste", "casual_chic"], completed: true, tailleHaut: "M", tailleBas: "42", pointure: "43", prefs },
 };
 
+/*
+ * LE RELAIS DE « L'ESPRIT DU SÉJOUR » (05/12/2026, cf. src/lib/vitrine.ts) : la demande de l'app vers /vitrine/conseils part d'ici vers
+ * la fonction `conseils-valise`, avec la clé du workflow. Sans clé (machine locale), le relais n'existe pas : la carte montre les
+ * faits du rappel, comme sans IA.
+ */
+const SB_URL = process.env.SUPABASE_URL;
+const SB_CLE = process.env.SB_SECRET_KEY;
+async function relaisConseils(route) {
+  try {
+    const r = await fetch(`${SB_URL}/functions/v1/conseils-valise`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SB_CLE}`, apikey: SB_CLE, "Content-Type": "application/json" },
+      body: route.request().postData() ?? "{}",
+    });
+    const texte = await r.text();
+    console.log(`  conseils-valise : ${r.status}${r.ok ? "" : ` ${texte.slice(0, 120)}`}`);
+    await route.fulfill({ status: r.status, contentType: "application/json", body: texte });
+  } catch (err) {
+    console.log(`  conseils-valise : échec ${err?.message ?? err}`);
+    await route.fulfill({ status: 502, contentType: "application/json", body: "{}" });
+  }
+}
+
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function attendreImages(page) {
@@ -49,6 +72,7 @@ for (const [genre, profil] of Object.entries(PROFILS)) {
   const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 3, locale: "fr-FR", hasTouch: true });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log("  ERREUR", e.message.slice(0, 160)));
+  if (SB_URL && SB_CLE) await page.route("**/vitrine/conseils", relaisConseils);
   await page.goto(BASE);
   await page.evaluate((p) => {
     localStorage.clear();
@@ -114,9 +138,24 @@ for (const [genre, profil] of Object.entries(PROFILS)) {
   await pause(1500);
   await ecran(page, "4-valise", genre);
 
+  // 6. L'ESPRIT DU SÉJOUR (05/12/2026, demandé : « régénère-les avec l'onglet L'esprit du séjour ») : la même valise, son quatrième
+  // onglet, une fois les conseils rédigés (jusqu'à 30 s) ; la rangée d'onglets en haut de l'écran.
+  await page.getByRole("tab", { name: "L'esprit du séjour" }).click({ timeout: 4000 }).catch(() => console.log("  pas d'onglet L'esprit du séjour"));
+  await page.getByText("Tout en douceur").waitFor({ timeout: 30000 }).catch(() => console.log("  conseils non rédigés : la carte montre les faits"));
+  await pause(800);
+  await page.evaluate(() => {
+    const cible = document.querySelector('[role=tablist][aria-label="Contenu de la valise"]');
+    const zone = cible?.closest(".overflow-y-auto, .scrollarea");
+    const ascendant = zone?.parentElement?.closest(".overflow-y-auto, .scrollarea") ?? zone;
+    if (cible && ascendant) ascendant.scrollTop += cible.getBoundingClientRect().top - 110;
+  });
+  await pause(1200);
+  await ecran(page, "6-esprit", genre);
+
   // 5. Le profil stylistique : l'étape du style.
   await page.goto(BASE);
   await pause(5000);
+  // (la page rechargée garde le relais : page.route vaut pour toute la vie de la page)
   await page.getByRole("button", { name: /^Refuser$/i }).first().click({ timeout: 2000 }).catch(() => {});
   await page.getByRole("button", { name: "Mon profil" }).first().click({ timeout: 5000 }).catch(() => console.log("  pas d'avatar"));
   await pause(1200);
