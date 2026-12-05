@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { conseilsLus, donneesPropres, inviteConseils, type DonneesConseils } from "../../../supabase/functions/_shared/conseilsValise.ts";
-import { rappelDeRepli, rappelsDeLaValise } from "../conseilsValise";
+import { periodeEnClair, rappelDeRepli, rappelsDeLaValise } from "../conseilsValise";
 import type { Item } from "../types";
 
 // Les conseils d'une valise (04/12/2026) : ce qui part vers le modèle, ce qui en revient, et les faits du rappel.
 const D: DonneesConseils = {
   destination: "Lisbonne",
+  periode: "du 7 au 12 décembre",
   jours: 6,
   meteo: [{ jour: "2026-12-07", temps: "Pluvieux", tempMin: 12, tempMax: 17, pluie: 70, uv: 2 }],
   pieces: [
@@ -15,27 +16,46 @@ const D: DonneesConseils = {
   looks: 6,
   rappels: ["Risque de pluie jusqu'à 70 % (le lundi 7) : prévois un parapluie ou une veste imperméable."],
 };
-const note = (texte: string) => ({ note: texte, rappel: "Prends un parapluie : la pluie est probable lundi." });
-const LONG =
-  "Pour Lisbonne en décembre, la valise mise sur des matières qui respirent et des couches faciles à superposer. La **Chemise en lin** blanche se porte seule les après-midis doux, sur le **Pantalon large** beige qui reste élégant du matin au dîner. La palette claire s'accorde d'un jour à l'autre et chaque pièce sert plusieurs tenues.";
+// « L'esprit du séjour » (05/12/2026) : un titre en deux temps et trois conseils d'une phrase.
+const ESPRIT = {
+  titre: "Lisbonne,",
+  titreSuite: "entre deux averses.",
+  douceur: "La **Chemise en lin** se superpose sous une maille fine pour les matinées fraîches et les soirées sur les quais.",
+  pas: "Des chaussures fermées à semelle souple affrontent les pavés mouillés de lundi sans sacrifier le confort de marche.",
+  associer: "Le blanc et le beige du **Pantalon large** se répondent d'une tenue à l'autre, du matin jusqu'au dîner.",
+};
 
 describe("conseils de la valise — le contrôle", () => {
-  it("accepte une note qui ne cite que des pièces de la valise", () => {
-    expect(conseilsLus(note(LONG), D)).toEqual({ note: LONG, rappel: "Prends un parapluie : la pluie est probable lundi." });
+  it("accepte un esprit du séjour qui ne cite que des pièces de la valise", () => {
+    expect(conseilsLus(ESPRIT, D)).toEqual(ESPRIT);
   });
-  it("refuse une pièce qui n'est pas dans la valise, un mot interdit, une note trop courte", () => {
-    expect(conseilsLus(note(LONG.replace("**Pantalon large**", "**Blazer noir**")), D)).toBeNull();
-    expect(conseilsLus(note(LONG + " Une coupe qui sait cacher les hanches."), D)).toBeNull();
-    expect(conseilsLus(note("Trop court."), D)).toBeNull();
+  it("refuse une pièce absente, un mot interdit, un conseil trop court ou trop long, un titre trop long", () => {
+    expect(conseilsLus({ ...ESPRIT, associer: ESPRIT.associer.replace("**Pantalon large**", "**Blazer noir**") }, D)).toBeNull();
+    expect(conseilsLus({ ...ESPRIT, douceur: ESPRIT.douceur + " Une coupe qui sait cacher les hanches." }, D)).toBeNull();
+    expect(conseilsLus({ ...ESPRIT, pas: "Trop court." }, D)).toBeNull();
+    expect(conseilsLus({ ...ESPRIT, pas: (ESPRIT.pas + " ").repeat(3) }, D)).toBeNull();
+    expect(conseilsLus({ ...ESPRIT, titre: "Un titre beaucoup trop long pour tenir en tête" }, D)).toBeNull();
+    expect(conseilsLus({ ...ESPRIT, titre: "**Chemise en lin**" }, D)).toBeNull();
   });
-  it("pas de rappel sans fait à rappeler", () => {
-    expect(conseilsLus(note(LONG), { ...D, rappels: [] })?.rappel).toBeNull();
+  it("l'ancienne forme (une note d'un bloc) ne passe pas", () => {
+    expect(conseilsLus({ note: "Une note d'avant.", rappel: null }, D)).toBeNull();
   });
   it("les données sont bornées et nettoyées ; sans pièce, rien ne part", () => {
     const d = donneesPropres({ ...D, destination: 'Lis"bonne\n' });
     expect(d?.destination).toBe("Lis bonne");
+    expect(d?.periode).toBe("du 7 au 12 décembre");
     expect(donneesPropres({ ...D, pieces: [] })).toBeNull();
     expect(inviteConseils(D)).toContain("Chemise en lin (haut, Blanc, Lin)");
+    expect(inviteConseils(D)).toContain("Période : du 7 au 12 décembre.");
+  });
+});
+
+describe("conseils de la valise — la période en clair", () => {
+  it("un mois, deux mois, un jour, aucun", () => {
+    expect(periodeEnClair(["2026-12-14", "2026-12-15", "2026-12-20"])).toBe("du 14 au 20 décembre");
+    expect(periodeEnClair(["2026-12-28", "2027-01-03"])).toBe("du 28 décembre au 3 janvier");
+    expect(periodeEnClair(["2026-12-14"])).toBe("le 14 décembre");
+    expect(periodeEnClair([])).toBe("");
   });
 });
 
