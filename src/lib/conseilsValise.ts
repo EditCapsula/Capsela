@@ -10,7 +10,7 @@
 import { getSupabase, isSupabaseConfigured } from "./supabase";
 import type { ValiseGardee } from "./valises";
 import type { Item } from "./types";
-import type { DonneesConseils } from "../../supabase/functions/_shared/conseilsValise";
+import type { ConseilsLus, DonneesConseils } from "../../supabase/functions/_shared/conseilsValise";
 
 /** Seuils du rappel : un jour de pluie probable, un soleil fort (indice UV de 6, « élevé »). */
 export const SEUIL_PLUIE = 50;
@@ -55,6 +55,7 @@ export function rappelDeRepli(faits: string[]): string | null {
 export function donneesConseils(valise: ValiseGardee, pieces: Item[], jours: number, faits: string[]): DonneesConseils {
   return {
     destination: valise.destination,
+    periode: periodeEnClair(valise.meteos.map((m) => m.jour)),
     jours,
     meteo: valise.meteos.map((m) => ({
       jour: m.jour,
@@ -70,7 +71,17 @@ export function donneesConseils(valise: ValiseGardee, pieces: Item[], jours: num
   };
 }
 
-const CLE = "capsela.conseilsValise.";
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/** « du 14 au 20 décembre », « du 28 décembre au 3 janvier » ; vide sans jour. */
+export function periodeEnClair(jours: string[]): string {
+  if (!jours.length) return "";
+  const [a, b] = [jours[0], jours[jours.length - 1]].map((j) => j.split("-").map(Number));
+  if (a[1] === b[1]) return a[2] === b[2] ? `le ${a[2]} ${MOIS[a[1] - 1]}` : `du ${a[2]} au ${b[2]} ${MOIS[a[1] - 1]}`;
+  return `du ${a[2]} ${MOIS[a[1] - 1]} au ${b[2]} ${MOIS[b[1] - 1]}`;
+}
+
+// « L'esprit du séjour » (05/12/2026) : une autre forme que la note d'avant, donc une autre clé — une note gardée n'est pas relue.
+const CLE = "capsela.espritSejour.";
 const empreinte = (d: DonneesConseils) => {
   const s = JSON.stringify(d);
   let h = 0;
@@ -78,12 +89,9 @@ const empreinte = (d: DonneesConseils) => {
   return String(h >>> 0);
 };
 
-export interface Conseils {
-  note: string;
-  rappel: string | null;
-}
+export type Conseils = ConseilsLus;
 
-/** La note de la styliste pour cette valise : gardée sur l'appareil, sinon demandée. null : pas de note (échec, ou démo). */
+/** L'esprit du séjour pour cette valise : gardée sur l'appareil, sinon demandée. null : pas de note (échec, ou démo). */
 export async function conseilsDeLaValise(d: DonneesConseils): Promise<Conseils | null> {
   const cle = CLE + empreinte(d);
   try {
@@ -95,7 +103,7 @@ export async function conseilsDeLaValise(d: DonneesConseils): Promise<Conseils |
   if (!isSupabaseConfigured) return null;
   try {
     const { data, error } = await getSupabase().functions.invoke("conseils-valise", { body: d });
-    const c = !error && data?.conseils && typeof data.conseils.note === "string" ? (data.conseils as Conseils) : null;
+    const c = !error && data?.conseils && typeof data.conseils.titre === "string" && typeof data.conseils.douceur === "string" ? (data.conseils as Conseils) : null;
     if (c) {
       try {
         localStorage.setItem(cle, JSON.stringify(c));

@@ -182,7 +182,7 @@ const DOW = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
 
 /** Les quatre vues du résultat (maquette V2) : Aperçu, Looks, Pièces (tous les groupes, avec filtre de provenance), Checklist. */
 /** Les trois onglets de la valise (07/11/2026, refonte : « À emporter » d'abord, l'Aperçu supprimé). */
-type Onglet = "pieces" | "looks" | "checklist" | "conseils";
+type Onglet = "pieces" | "looks" | "checklist" | "esprit";
 
 /** « 16 → 20 oct. », « 30 sept. → 8 oct. » */
 function libellePeriode(depart: string, retour: string): string {
@@ -2257,8 +2257,13 @@ function Resultat({
       })
     : [];
   const previsionAttendue = villesPrevision.some((v) => !(v in previsionsVives));
-  /** Un écran étroit (moins de 385 px) : les onglets de la valise y défilent, « Indispensables » y devient « Essentiels ». */
-  const etroit = typeof window !== "undefined" && window.innerWidth < 385;
+  /** Un écran étroit (moins de 360 px) : « Indispensables » y devient « Essentiels », le même onglet. */
+  const etroit = typeof window !== "undefined" && window.innerWidth < 360;
+  const rangeeOnglets = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const actif = rangeeOnglets.current?.querySelector<HTMLElement>("[role=tab][aria-selected=true]");
+    actif?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [onglet]);
   // Hors de l'horizon de prévision (dates passées ou lointaines, 31/10/2026) : les températures habituelles du lieu que le calcul a
   // reçues, dites comme telles — jamais « prévus ». Une valise composée sans climatologie (repli sur la météo d'aujourd'hui) n'en a pas.
   const habituelles = amplitudeHabituelle(valise.meteos);
@@ -3500,21 +3505,21 @@ function Resultat({
 
       {/* LES ONGLETS (07/11/2026, refonte : « la liste des pièces à emporter doit devenir le contenu principal ») : À emporter, ouvert
           par défaut, Tenues, Indispensables, chacun avec son nombre. L'Aperçu est supprimé : ce qu'il montrait est dans ces trois onglets. */}
-      {/* Sous 385 px (05/12/2026, quatre onglets avec Conseils) : la rangée défile plutôt que de couper « À emporter · 10 ». */}
-      <div className={etroit ? "mt-5 -mx-6 px-6 overflow-x-auto [scrollbar-width:none]" : "mt-5"}>
+      {/* Quatre onglets (05/12/2026) : la rangée défile plutôt que de couper un libellé ; l'onglet choisi vient se placer en vue. */}
+      <div ref={rangeeOnglets} className="mt-5 -mx-6 px-6 overflow-x-auto [scrollbar-width:none]">
         <SegmentedControl
           ariaLabel="Contenu de la valise"
           serre
-          defilant={etroit}
+          defilant
           segments={[
             { key: "pieces", label: `À emporter · ${totalAEmporter}` },
             { key: "looks", label: `Tenues · ${looks.length}` },
             // « Indispensables · 32 » ne tient pas à côté des autres sous 360 px : « Essentiels », le même onglet. Avec l'onglet Conseils
             // (05/12/2026), sous 385 px : mesuré, la rangée tient tout juste à 390 px.
             { key: "checklist", label: `${typeof window !== "undefined" && etroit ? "Essentiels" : "Indispensables"} · ${affaires.length}` },
-            // LES CONSEILS (05/12/2026, demandé : « Note de styliste est à déplacer dans un onglet et à renommer par Conseils ») : la note
-            // et le rappel, qui allongeaient l'en-tête de la valise, ont leur onglet.
-            { key: "conseils", label: "Conseils" },
+            // L'ESPRIT DU SÉJOUR (05/12/2026, cahier des charges de la propriétaire) : les conseils de la valise ont leur onglet, sans
+            // compteur ; la note et le rappel, qui allongeaient l'en-tête, n'y sont plus.
+            { key: "esprit", label: "L'esprit du séjour" },
           ]}
           actif={onglet}
           onChange={setOnglet}
@@ -3522,8 +3527,8 @@ function Resultat({
       </div>
 
       {/* 4 · QU'EST-CE QUE JE VAIS PORTER ? Une grande carte éditoriale à la fois. */}
-      {/* LES CONSEILS (05/12/2026) : la note rédigée pour cette valise et le rappel (conseilsValise.ts), demandés à l'ouverture de l'onglet. */}
-      {onglet === "conseils" && <ConseilsStyliste valise={{ ...valise, looks }} pieces={pieces} nbJours={nbJours} />}
+      {/* L'ESPRIT DU SÉJOUR (05/12/2026) : rédigé pour cette valise (conseilsValise.ts), demandé à l'ouverture de l'onglet. */}
+      {onglet === "esprit" && <EspritDuSejour valise={{ ...valise, looks }} pieces={pieces} nbJours={nbJours} />}
 
       {onglet === "looks" && (
         <>
@@ -4198,13 +4203,25 @@ function Pied({ gardeeOu, ajuster, recommencer, periode }: { gardeeOu: "compte" 
   );
 }
 
+/** Les icônes des trois conseils : un trait fin, comme les autres glyphes de la valise. */
+const G_DOUCEUR = svg(<path d="M19.5 4.5C12 4.5 6.5 9 6 17.5M6 17.5l-2 2M6 17.5c5.5 0 10-3.5 11-9.5M10 13.5h4.5" {...trait} />, 18);
+const G_PAS = svg(<path d="M3.5 17.5h17v-1.2c0-1.3-.9-2.3-2.2-2.6l-4.3-1-2.5-3.7L8 10.2 4.6 8.5 3.5 17.5zM7 13.5l1.5-1M10 13l1.5-1" {...trait} />, 18);
+const G_ASSOCIER = svg(
+  <>
+    <circle cx="9.5" cy="12" r="5" {...trait} />
+    <circle cx="14.5" cy="12" r="5" {...trait} />
+  </>,
+  18
+);
+
 /**
- * LA NOTE DE LA STYLISTE ET LE RAPPEL (04/12/2026, demandé en capture d'un planificateur de voyage ; arbitré : rédigés par une IA, le
- * rappel couvrant la pluie, le soleil, le lavage et les chaussures). La note n'apparaît que si la fonction l'a rédigée et que son contrôle
- * l'a acceptée — sinon, rien (jamais un texte de remplacement inventé). Le rappel s'affiche toujours quand la valise a des faits à
- * rappeler : la phrase de l'IA, sinon les faits tels quels.
+ * L'ESPRIT DU SÉJOUR (05/12/2026, demandé : « le texte de cette note est beaucoup trop mécanique, il faudrait le présenter de façon plus
+ * premium », puis un cahier des charges) : une carte éditoriale — la signature, un titre en deux temps (Bodoni, le second en italique
+ * terracotta), la destination et la période, puis trois conseils d'une phrase, chacun avec son icône : « Tout en douceur », « Le bon
+ * pas », « L'art d'associer ». Rédigés par l'IA pour cette valise et contrôlés (conseilsValise.ts) ; une rubrique n'apparaît que si elle
+ * a été rédigée. Sans réponse de l'IA : les faits du rappel, tels quels — jamais un conseil générique de remplacement.
  */
-function ConseilsStyliste({ valise, pieces, nbJours }: { valise: ValiseGardee; pieces: Item[]; nbJours: number }) {
+function EspritDuSejour({ valise, pieces, nbJours }: { valise: ValiseGardee; pieces: Item[]; nbJours: number }) {
   const faits = useMemo(() => rappelsDeLaValise(valise, pieces, nbJours), [valise, pieces, nbJours]);
   const donnees = useMemo(() => donneesConseils(valise, pieces, nbJours, faits), [valise, pieces, nbJours, faits]);
   const cle = JSON.stringify(donnees);
@@ -4219,48 +4236,59 @@ function ConseilsStyliste({ valise, pieces, nbJours }: { valise: ValiseGardee; p
   }, [cle]);
   const c = conseils?.cle === cle ? conseils.c : null;
   const enAttente = conseils?.cle !== cle;
-  // La phrase de l'IA ; sans elle, les faits en liste.
-  const rappelIA = c?.rappel ?? null;
-  // Les pièces citées entre ** ** passent en gras : le contrôle a vérifié qu'elles sont bien dans la valise.
-  const enGras = (texte: string) => texte.split(/\*\*(.+?)\*\*/g).map((bout, i) => (i % 2 ? <strong key={i} className="font-semibold text-ink">{bout}</strong> : bout));
-  // Rien à conseiller : l'onglet le dit, sans texte de remplacement.
+  // Les pièces citées entre ** ** passent en demi-gras : le contrôle a vérifié qu'elles sont bien dans la valise.
+  const enGras = (texte: string) => texte.split(/\*\*(.+?)\*\*/g).map((bout, i) => (i % 2 ? <span key={i} className="font-semibold text-ink">{bout}</span> : bout));
   if (!c && !faits.length && !enAttente) return <div className="text-[13px] text-muted leading-[1.5] mt-5">Pas de conseil pour cette valise pour le moment.</div>;
+  const rubriques = c
+    ? ([
+        [G_DOUCEUR, "Tout en douceur", c.douceur],
+        [G_PAS, "Le bon pas", c.pas],
+        [G_ASSOCIER, "L'art d'associer", c.associer],
+      ] as const).filter(([, , texte]) => texte)
+    : [];
   return (
-    <div className="flex flex-col gap-[10px] mt-5 mb-4">
-      {(c || enAttente) && (
-        <Card className="px-[16px] py-[14px] bg-warm-bg border-warm-border">
-          <div className="t-surtitre text-terracotta flex items-center gap-[6px]">
-            <span aria-hidden="true">{G_ETINCELLE}</span>
-            Conseils
-          </div>
-          {c ? (
-            <p className="text-[13px] text-ink-soft leading-[1.55] mt-[8px]">{enGras(c.note)}</p>
-          ) : (
-            <div className="mt-[10px] flex flex-col gap-[6px]" role="status" aria-label="Rédaction de la note en cours">
-              <span className="h-[10px] rounded-full bg-border w-full motion-safe:animate-pulse" />
-              <span className="h-[10px] rounded-full bg-border w-[92%] motion-safe:animate-pulse" />
-              <span className="h-[10px] rounded-full bg-border w-[70%] motion-safe:animate-pulse" />
-            </div>
-          )}
-        </Card>
+    <Card className="mt-5 mb-4 px-[20px] pt-[20px] pb-[8px] bg-warm-bg border-warm-border">
+      <div className="t-surtitre text-terracotta flex items-center gap-[6px]">
+        <span aria-hidden="true">{G_ETINCELLE}</span>
+        L&apos;esprit du séjour
+      </div>
+      {c && (
+        <h2 className="t-titre-section text-ink mt-[12px]">
+          {c.titre} <span className="italic text-terracotta">{c.titreSuite}</span>
+        </h2>
       )}
-      {faits.length > 0 && (
-        <Card className="px-[16px] py-[14px]">
-          <div className="t-surtitre text-terracotta">N&apos;oublie pas</div>
-          {rappelIA ? (
-            <p className="text-[13px] text-ink-soft leading-[1.55] mt-[8px]">{rappelIA}</p>
-          ) : (
-            <ul className="mt-[8px] flex flex-col gap-[6px]">
-              {faits.map((f) => (
-                <li key={f} className="text-[13px] text-ink-soft leading-[1.5] flex gap-[8px]">
-                  <span aria-hidden="true" className="text-terracotta flex-shrink-0">·</span>
-                  {f}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+      <div className="text-[12px] text-muted mt-[6px]">
+        {valise.destination} · {libellePeriode(valise.depart, valise.retour)}
+      </div>
+      {enAttente ? (
+        <div className="mt-[16px] mb-[14px] flex flex-col gap-[8px]" role="status" aria-label="Rédaction des conseils en cours">
+          <span className="h-[10px] rounded-full bg-border w-full motion-safe:animate-pulse" />
+          <span className="h-[10px] rounded-full bg-border w-[88%] motion-safe:animate-pulse" />
+          <span className="h-[10px] rounded-full bg-border w-[64%] motion-safe:animate-pulse" />
+        </div>
+      ) : rubriques.length ? (
+        <ul className="mt-[14px]">
+          {rubriques.map(([icone, titre, texte]) => (
+            <li key={titre} className="flex gap-[14px] py-[14px] border-t border-warm-border">
+              <span aria-hidden="true" className="w-[34px] h-[34px] rounded-full bg-card text-terracotta flex items-center justify-center flex-shrink-0">
+                {icone}
+              </span>
+              <div className="min-w-0">
+                <div className="t-titre-ligne text-ink">{titre}</div>
+                <p className="text-[13px] text-ink-soft leading-[1.5] mt-[3px]">{enGras(texte)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="mt-[14px]">
+          {faits.map((f) => (
+            <li key={f} className="text-[13px] text-ink-soft leading-[1.5] py-[12px] border-t border-warm-border">
+              {f}
+            </li>
+          ))}
+        </ul>
       )}
-    </div>
+    </Card>
   );
 }
