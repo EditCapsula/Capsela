@@ -91,11 +91,12 @@ export function inviteConseils(d: DonneesConseils): string {
     `Pièces de la valise : ${pieces}.`,
     d.rappels.length ? `Faits utiles : ${d.rappels.join(" ; ")}.` : "",
     "Réponds en JSON : { \"titre\": \"…\", \"titreSuite\": \"…\", \"douceur\": \"…\", \"pas\": \"…\", \"associer\": \"…\" }.",
-    "- titre et titreSuite : un titre éditorial en deux temps, lié à la destination et à la saison, 2 à 6 mots chacun, le second finit par un point (ex. titre « Cap sur », titreSuite « le froid nordique. »). Aucun adjectif accordé au genre de la personne (ni « prête », ni « prêt »).",
+    "- titre et titreSuite : un titre éditorial en deux temps, lié à la destination et à la saison, 2 à 6 mots chacun, le second finit par un point (ex. titre « Cap sur », titreSuite « le froid nordique. »).",
     "- douceur (« Tout en douceur ») : matières, confort thermique, superpositions, d'après le climat et les pièces.",
     "- pas (« Le bon pas ») : chaussures, confort de marche, protection contre la pluie ou la chaleur, d'après les conditions du séjour.",
     "- associer (« L'art d'associer ») : harmonies de couleurs, associations, polyvalence des pièces pour plusieurs tenues.",
     "Chaque conseil : une seule phrase de 15 à 20 mots, concrète, propre à cette valise. Tu peux citer une ou deux pièces EXACTEMENT comme dans la liste, entourées de ** (ex. **Chemise en lin**). Aucune autre pièce. Ne répète ni le nombre de tenues, ni le nombre de pièces, ni la durée.",
+    "Aucun adjectif ni participe accordé au genre de la personne, dans le titre comme dans les conseils (ni « prête », ni « protégé ») : tourne la phrase autrement.",
     "Règles : aucune donnée qui ne figure pas ci-dessus (ni lieu, ni température, ni pièce) ; aucun avis sur le corps ; jamais les mots cacher, dissimuler, camoufler, corriger, défaut, grossir, amincir, flatteur ; pas d'émoji.",
   ]
     .filter(Boolean)

@@ -36,19 +36,25 @@ const PROFILS = {
 const SB_URL = process.env.SUPABASE_URL;
 const SB_CLE = process.env.SB_SECRET_KEY;
 async function relaisConseils(route) {
-  try {
-    const r = await fetch(`${SB_URL}/functions/v1/conseils-valise`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${SB_CLE}`, apikey: SB_CLE, "Content-Type": "application/json" },
-      body: route.request().postData() ?? "{}",
-    });
-    const texte = await r.text();
-    console.log(`  conseils-valise : ${r.status}${r.ok ? "" : ` ${texte.slice(0, 120)}`}`);
-    await route.fulfill({ status: r.status, contentType: "application/json", body: texte });
-  } catch (err) {
-    console.log(`  conseils-valise : échec ${err?.message ?? err}`);
-    await route.fulfill({ status: 502, contentType: "application/json", body: "{}" });
+  // Jusqu'à trois demandes : une réponse que le contrôle de la fonction refuse donne { conseils: null }, et la suivante peut passer.
+  let dernier = { status: 502, texte: "{}" };
+  for (let essai = 1; essai <= 3; essai++) {
+    try {
+      const r = await fetch(`${SB_URL}/functions/v1/conseils-valise`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${SB_CLE}`, apikey: SB_CLE, "Content-Type": "application/json" },
+        body: route.request().postData() ?? "{}",
+      });
+      const texte = await r.text();
+      const redige = r.ok && JSON.parse(texte)?.conseils != null;
+      console.log(`  conseils-valise : ${r.status}, essai ${essai}${redige ? ", rédigés" : r.ok ? ", refusés par le contrôle" : ` ${texte.slice(0, 120)}`}`);
+      dernier = { status: r.status, texte };
+      if (redige || !r.ok) break;
+    } catch (err) {
+      console.log(`  conseils-valise : échec ${err?.message ?? err}`);
+    }
   }
+  await route.fulfill({ status: dernier.status, contentType: "application/json", body: dernier.texte });
 }
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -141,7 +147,7 @@ for (const [genre, profil] of Object.entries(PROFILS)) {
   // 6. L'ESPRIT DU SÉJOUR (05/12/2026, demandé : « régénère-les avec l'onglet L'esprit du séjour ») : la même valise, son quatrième
   // onglet, une fois les conseils rédigés (jusqu'à 30 s) ; la rangée d'onglets en haut de l'écran.
   await page.getByRole("tab", { name: "L'esprit du séjour" }).click({ timeout: 4000 }).catch(() => console.log("  pas d'onglet L'esprit du séjour"));
-  await page.getByText("Tout en douceur").waitFor({ timeout: 30000 }).catch(() => console.log("  conseils non rédigés : la carte montre les faits"));
+  await page.getByText("Tout en douceur").waitFor({ timeout: 60000 }).catch(() => console.log("  conseils non rédigés : la carte montre les faits"));
   await pause(800);
   await page.evaluate(() => {
     const cible = document.querySelector('[role=tablist][aria-label="Contenu de la valise"]');
