@@ -7,7 +7,9 @@ import AppHeader from "@/components/AppHeader";
 import Card from "@/components/Card";
 import { useAuth } from "@/lib/auth";
 import { LIBELLES_PERIODES, anciennete, grouperParPeriode, type NotificationCapsela } from "@/lib/centreNotifications";
-import { chargerNotificationsPlusAnciennes, marquerNotificationLue, toutMarquerLu, useNotifications } from "@/lib/notificationsStore";
+import { chargerNotificationsPlusAnciennes, marquerNotificationLue, rechargerNotifications, toutMarquerLu, useNotifications } from "@/lib/notificationsStore";
+import { noterMiseAJourDisponible } from "@/lib/verifierMiseAJour";
+import { useTirerPourRecharger } from "@/components/TirerPourRecharger";
 import { useCapsela } from "@/lib/store";
 
 /**
@@ -88,9 +90,13 @@ export default function NotificationsScreen() {
   };
 
   const vide = !chargement && groupes.length === 0;
+  // TIRER POUR RECHARGER (05/12/2026, demandé) : relit le compte et revérifie la version du store ; aussi dans le menu « ••• ».
+  const recharger = () => Promise.all([rechargerNotifications(), noterMiseAJourDisponible()]);
+  const { zone, indicateur, enCours } = useTirerPourRecharger(recharger);
 
   return (
-    <div className="scrollarea absolute inset-0 overflow-y-auto px-6 pt-[6px] pb-safe-nav">
+    <div ref={zone} className="scrollarea absolute inset-0 overflow-y-auto overscroll-y-contain px-6 pt-[6px] pb-safe-nav">
+      {indicateur}
       {/* « Mes notifications. » dans le bandeau commun, le menu « ••• » à la place de l'avatar (13/11/2026, tableau validé). */}
       <AppHeader
         onBack={actions.quitterNotifications}
@@ -192,6 +198,18 @@ export default function NotificationsScreen() {
       )}
 
       <BottomSheet title="Notifications" open={menu} onClose={() => setMenu(false)}>
+        <button
+          type="button"
+          disabled={enCours}
+          onClick={() => {
+            setMenu(false);
+            void recharger();
+          }}
+          className="w-full text-left px-1 py-[14px] text-[13px] text-ink cursor-pointer border-b border-divider"
+          style={{ minHeight: 52 }}
+        >
+          Actualiser
+        </button>
         <button
           type="button"
           disabled={nonLues === 0}
