@@ -182,7 +182,7 @@ const DOW = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
 
 /** Les quatre vues du résultat (maquette V2) : Aperçu, Looks, Pièces (tous les groupes, avec filtre de provenance), Checklist. */
 /** Les trois onglets de la valise (07/11/2026, refonte : « À emporter » d'abord, l'Aperçu supprimé). */
-type Onglet = "pieces" | "looks" | "checklist";
+type Onglet = "pieces" | "looks" | "checklist" | "conseils";
 
 /** « 16 → 20 oct. », « 30 sept. → 8 oct. » */
 function libellePeriode(depart: string, retour: string): string {
@@ -1143,22 +1143,44 @@ export default function ValiseScreen() {
    * destination et les dates posées ; gardée pour la génération, qui ne la
    * redemande pas.
    */
-  const clePrevision = nomVille.length > 1 && dureeOk && joursEntre(aujourdhui, depart) <= HORIZON_PREVISION_JOURS ? `${ville ? `${ville.lat},${ville.lon}` : nomVille.toLowerCase()}` : null;
-  const [prevision, setPrevision] = useState<{ cle: string; p: Prevision | null } | null>(null);
+  /**
+   * UNE PRÉVISION PAR DESTINATION (05/12/2026, signalé sur une capture : Praia puis São Vicente, la météo ne montrait que Praia) : chaque
+   * étape du séjour a sa prévision, demandée pour ses seuls jours quand le premier entre dans l'horizon. Une seule destination : une seule
+   * étape, comme avant. Gardées pour la génération, qui ne les redemande pas (previsionGardee).
+   */
+  const cleEtapes = JSON.stringify(etapes);
+  const cleJours = jours.join(",");
+  const etapesMeteo = useMemo(
+    () =>
+      dureeOk
+        ? joursParEtape(etapes, jours).flatMap(({ etape: e, jours: js }) => {
+            const nom = villeDuLieu(e.destination.trim());
+            if (nom.length < 2 || joursEntre(aujourdhui, js[0]) > HORIZON_PREVISION_JOURS) return [];
+            const coords = e.lat != null && e.lon != null ? { name: nom, country: "", state: "", lat: e.lat, lon: e.lon } : null;
+            return [{ cle: coords ? `${coords.lat},${coords.lon}` : nom.toLowerCase(), nom, ville: coords as VilleSuggeree | null, jours: js }];
+          })
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dureeOk, cleEtapes, cleJours, aujourdhui]
+  );
+  const clesPrevision = etapesMeteo.map((e) => e.cle).join("|");
+  const [previsions, setPrevisions] = useState<Record<string, Prevision | null>>({});
   useEffect(() => {
-    if (!clePrevision || prevision?.cle === clePrevision) return;
+    const manquantes = etapesMeteo.filter((e) => !(e.cle in previsions));
+    if (!manquantes.length) return;
     let annule = false;
     const t = setTimeout(() => {
-      previsionGardee(ville ? ville.name : destination.trim(), ville)
-        .catch(() => null)
-        .then((p) => !annule && setPrevision({ cle: clePrevision, p }));
+      for (const e of manquantes)
+        void previsionGardee(e.ville ? e.ville.name : e.nom, e.ville)
+          .catch(() => null)
+          .then((p) => !annule && setPrevisions((s) => ({ ...s, [e.cle]: p })));
     }, 600);
     return () => {
       annule = true;
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clePrevision]);
+  }, [clesPrevision]);
 
   /**
    * LA MÉTÉO DE CHAQUE JOUR DU SÉJOUR : la prévision quand elle couvre le jour ; sinon (au-delà de l'horizon, ou sans réponse) les
@@ -1188,8 +1210,14 @@ export default function ValiseScreen() {
       }
       return { jour: j, temp: weather.temp, label: weather.label, prevue: false };
     });
-  const meteosEtape1 = prevision && prevision.cle === clePrevision ? meteosDe(prevision.p) : null;
-  const amplitudeEtape1 = meteosEtape1 ? amplitudePrevue(meteosEtape1) : null;
+  /** La météo de chaque destination arrivée : sa prévision, sur ses jours ; une destination sans réponse n'a pas de carte. */
+  const meteosParDestination = etapesMeteo.flatMap((e) => {
+    if (!(e.cle in previsions)) return [];
+    const p = previsions[e.cle];
+    const meteos = meteosDe(p, e.jours);
+    const amplitude = amplitudePrevue(meteos);
+    return amplitude ? [{ ...e, p, meteos, amplitude }] : [];
+  });
 
   const etapeValide =
     etape === 1 ? destination.trim().length > 1 && depart >= premierJour && dureeOk && etapesCompletes : etape === 2 ? bagage != null && lavage != null : true;
@@ -1279,7 +1307,7 @@ export default function ValiseScreen() {
       Promise.all(
         etapesRep.map(async (e) => {
           const cle = e.ville ? `${e.ville.lat},${e.ville.lon}` : villeDuLieu(e.nom).toLowerCase();
-          const p = prevision && prevision.cle === cle ? prevision.p : await previsionGardee(e.ville ? e.ville.name : villeDuLieu(e.nom), e.ville).catch(() => null);
+          const p = cle in previsions ? previsions[cle] : await previsionGardee(e.ville ? e.ville.name : villeDuLieu(e.nom), e.ville).catch(() => null);
           // Les jours que la prévision ne couvre pas : la climatologie du lieu, à la date au milieu de ces jours (un seul appel).
           const sansPrevision = e.jours.filter((j) => !(p && previsionPour(p, j, "Toute la journée")));
           const climat =
@@ -1675,65 +1703,75 @@ export default function ValiseScreen() {
             )}
             {/* Le résumé météo n'existe que si la prévision a répondu pour au
                 moins un jour du séjour — jamais une température supposée. */}
-            {meteosEtape1 && amplitudeEtape1 && (
-              <Card className="flex items-start gap-[12px] mt-5 px-[16px] py-[14px]">
+            {meteosParDestination.map((d) => (
+              <Card key={d.cle} className="flex items-start gap-[12px] mt-5 px-[16px] py-[14px]">
                 <span className="flex-shrink-0 text-terracotta mt-[2px]">{G_METEO}</span>
                 <div className="min-w-0">
-                  <div className="text-[13px] text-ink">{nomVille}</div>
+                  <div className="text-[13px] text-ink">{d.nom}</div>
                   <div className="t-titre-ligne text-ink mt-[2px]">
-                    {libelleAmplitude(amplitudeEtape1)} prévus
-                    {amplitudeEtape1.jours < jours.length && (
+                    {libelleAmplitude(d.amplitude)} prévus
+                    {d.amplitude.jours < d.jours.length && (
                       <span className="text-[12px] text-muted font-sans">
                         {" "}
-                        · {amplitudeEtape1.jours} {amplitudeEtape1.jours > 1 ? "premiers jours" : "premier jour"}
+                        · {d.amplitude.jours} {d.amplitude.jours > 1 ? "premiers jours" : "premier jour"}
                       </span>
                     )}
                   </div>
-                  <div className="text-[12px] text-muted leading-[1.45] mt-[4px]">{conseilMeteo(meteosEtape1)}</div>
-                  {couvertureMeteo(meteosEtape1).sansPrevision.length > 0 && (
+                  <div className="text-[12px] text-muted leading-[1.45] mt-[4px]">{conseilMeteo(d.meteos)}</div>
+                  {couvertureMeteo(d.meteos).sansPrevision.length > 0 && (
                     <div className="text-[12px] text-muted-3 leading-[1.45] mt-[6px]">
-                      {couvertureMeteo(meteosEtape1).sansPrevision.join(", ")} : prévisions météo non disponibles. Capsela adapte les tenues selon la saison et le type de séjour.
+                      {couvertureMeteo(d.meteos).sansPrevision.join(", ")} : prévisions météo non disponibles. Capsela adapte les tenues selon la saison et le type de séjour.
                     </div>
                   )}
                 </div>
               </Card>
-            )}
+            ))}
             {/* LA MÉTÉO JOUR APRÈS JOUR (04/12/2026, demandé en capture d'un planificateur de voyage : « la météo jour après jour sur la durée
                 du voyage ») : une carte par jour du séjour que la prévision couvre — le jour, sa date, le temps, la maximale et la minimale.
-                Seulement la prévision : un jour qu'elle ne couvre pas n'a pas de carte (la phrase ci-dessus le dit). */}
-            {meteosEtape1 && prevision?.p && prevision.cle === clePrevision && (() => {
-              const p = prevision.p;
-              const cartes = jours.flatMap((j) => {
-                const m = previsionPour(p, j, "Toute la journée");
-                return m ? [{ jour: j, m }] : [];
+                Seulement la prévision : un jour qu'elle ne couvre pas n'a pas de carte (la phrase ci-dessus le dit). Plusieurs destinations
+                (05/12/2026) : chaque jour lit la prévision de SA ville, et le nom de la ville surmonte ses jours. */}
+            {(() => {
+              const groupes = meteosParDestination.flatMap((d) => {
+                const p = d.p;
+                if (!p) return [];
+                const cartes = d.jours.flatMap((j) => {
+                  const m = previsionPour(p, j, "Toute la journée");
+                  return m ? [{ jour: j, m, extra: p.jours?.find((x) => x.cle === j) }] : [];
+                });
+                return cartes.length ? [{ cle: d.cle, nom: d.nom, cartes }] : [];
               });
-              if (cartes.length < 2) return null;
+              if (groupes.reduce((n, g) => n + g.cartes.length, 0) < 2) return null;
+              const plusieurs = groupes.length > 1;
               return (
-                <div className="mt-3 -mx-6 px-6 flex gap-[10px] overflow-x-auto pb-1 [scrollbar-width:none]" aria-label="Météo jour après jour">
-                  {cartes.map(({ jour: j, m }) => {
-                    const d = dateDe(j);
-                    return (
-                      <div key={j} className="flex-shrink-0 w-[84px] rounded-[16px] bg-card border border-border px-2 py-[12px] flex flex-col items-center text-center">
-                        <span className="t-titre-ligne text-ink">{["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."][d.getDay()]}</span>
-                        <span className="text-[11.5px] text-muted">{d.getDate()} {["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][d.getMonth()]}</span>
-                        <span className="text-terracotta my-[8px]" aria-hidden="true">
-                          <IconeTuile nom={iconeDuTemps(m.label)} taille={26} />
-                        </span>
-                        <span className="text-[14px] font-semibold text-ink tabular-nums">{degres(m.tempMax)}</span>
-                        <span className="text-[12px] text-muted tabular-nums">{degres(m.tempMin)}</span>
-                        {(() => {
-                          const extra = p.jours?.find((x) => x.cle === j);
-                          return extra ? <span className="mt-[6px]"><PluieEtUv pluie={extra.pluie} uv={extra.uv} centre /></span> : null;
-                        })()}
-                        <span className="sr-only">{libelle(m.label)}</span>
+                <div className="mt-3 -mx-6 px-6 flex gap-[16px] overflow-x-auto pb-1 [scrollbar-width:none]" aria-label="Météo jour après jour">
+                  {groupes.map((g) => (
+                    <div key={g.cle} className="flex-shrink-0">
+                      {plusieurs && <div className="text-[12px] text-muted mb-[6px] truncate max-w-full">{g.nom}</div>}
+                      <div className="flex gap-[10px]">
+                        {g.cartes.map(({ jour: j, m, extra }) => {
+                          const d = dateDe(j);
+                          return (
+                            <div key={j} className="flex-shrink-0 w-[84px] rounded-[16px] bg-card border border-border px-2 py-[12px] flex flex-col items-center text-center">
+                              <span className="t-titre-ligne text-ink">{["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."][d.getDay()]}</span>
+                              <span className="text-[11.5px] text-muted">{d.getDate()} {["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][d.getMonth()]}</span>
+                              <span className="text-terracotta my-[8px]" aria-hidden="true">
+                                <IconeTuile nom={iconeDuTemps(m.label)} taille={26} />
+                              </span>
+                              <span className="text-[14px] font-semibold text-ink tabular-nums">{degres(m.tempMax)}</span>
+                              <span className="text-[12px] text-muted tabular-nums">{degres(m.tempMin)}</span>
+                              {extra ? <span className="mt-[6px]"><PluieEtUv pluie={extra.pluie} uv={extra.uv} centre /></span> : null}
+                              <span className="sr-only">{plusieurs ? `${g.nom}, ` : ""}{libelle(m.label)}</span>
+                            </div>
+                          );
+                        })}
                       </div>
-                    );
-                  })}
+                    </div>
+                  ))}
                 </div>
               );
             })()}
             {/* Aucune prévision pour ces dates : on le dit, sans température (la prévision ne va pas au-delà de quelques jours). */}
-            {jours.length > 0 && dureeOk && !(meteosEtape1 && amplitudeEtape1) && clePrevision == null && (
+            {jours.length > 0 && dureeOk && meteosParDestination.length === 0 && etapesMeteo.length === 0 && (
               <div className="text-[12px] text-muted-3 leading-[1.5] mt-4">
                 Prévisions météo non disponibles pour ces dates. Capsela adapte les tenues selon la saison et le type de séjour.
               </div>
@@ -2181,23 +2219,33 @@ function Resultat({
    */
   const aujourdhui = jourLocal();
   const joursAVenir = valise.meteos.map((m) => m.jour).filter((j) => j >= aujourdhui);
-  // Un road trip : la ville du premier jour à venir (etapesSejour.ts) ; jamais l'itinéraire entier, qui n'est pas un lieu.
-  const villePrevision = joursAVenir.length > 0 && joursEntre(aujourdhui, joursAVenir[0]) <= HORIZON_PREVISION_JOURS ? destinationDuJour(valise, joursAVenir[0]) : null;
-  const [previsionVive, setPrevisionVive] = useState<{ ville: string; p: Prevision | null } | null>(null);
+  /**
+   * UN ROAD TRIP : CHAQUE VILLE, SA PRÉVISION (05/12/2026, signalé : Praia puis São Vicente, seule Praia était lue — et deux tenues de
+   * São Vicente étaient dites contraires à la météo de Praia). Chaque jour à venir lit la prévision de SA ville (etapesSejour.ts) ;
+   * jamais l'itinéraire entier, qui n'est pas un lieu. Une ville dont le premier jour dépasse l'horizon n'est pas demandée.
+   */
+  const villesPrevision = [...new Set(joursAVenir.map((j) => destinationDuJour(valise, j)))].filter((v) => {
+    const premier = joursAVenir.find((j) => destinationDuJour(valise, j) === v);
+    return premier != null && joursEntre(aujourdhui, premier) <= HORIZON_PREVISION_JOURS;
+  });
+  const cleVilles = villesPrevision.join("|");
+  const [previsionsVives, setPrevisionsVives] = useState<Record<string, Prevision | null>>({});
   useEffect(() => {
-    if (!villePrevision) return;
     let annule = false;
-    previsionGardee(villePrevision)
-      .catch(() => null)
-      .then((p) => !annule && setPrevisionVive({ ville: villePrevision, p }));
+    for (const v of villesPrevision)
+      void previsionGardee(v)
+        .catch(() => null)
+        .then((p) => !annule && setPrevisionsVives((s) => ({ ...s, [v]: p })));
     return () => {
       annule = true;
     };
-  }, [villePrevision]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cleVilles]);
   /** Les jours du séjour que la prévision du moment couvre — vide tant qu'elle n'est pas arrivée, ou si elle manque. */
-  // Seuls les jours passés dans cette ville : la prévision de Lisbonne ne dit rien des jours à Porto.
-  const joursDeLaVille = villePrevision ? joursAVenir.filter((j) => destinationDuJour(valise, j) === villePrevision) : [];
-  const meteosPrevues = previsionVive && previsionVive.ville === villePrevision ? meteosPrevuesDuSejour(previsionVive.p, joursDeLaVille) : [];
+  // Chaque ville sur ses seuls jours : la prévision de Lisbonne ne dit rien des jours à Porto.
+  const meteosPrevues = villesPrevision
+    .flatMap((v) => (v in previsionsVives ? meteosPrevuesDuSejour(previsionsVives[v], joursAVenir.filter((j) => destinationDuJour(valise, j) === v)) : []))
+    .sort((x, y) => x.jour.localeCompare(y.jour));
   const amplitude = amplitudePrevue(meteosPrevues);
   // Les tenues qu'aucun jour prévu ne permet de porter (30/11/2026, meteoDuLook.ts) : seulement sur la prévision, jamais sur l'habituel.
   // Un calcul léger (quelques looks, quelques jours) : sans mémo.
@@ -2208,7 +2256,9 @@ function Resultat({
         return joursPrevus.every((m) => lookContreLaMeteo(p, m));
       })
     : [];
-  const previsionAttendue = villePrevision != null && !(previsionVive && previsionVive.ville === villePrevision);
+  const previsionAttendue = villesPrevision.some((v) => !(v in previsionsVives));
+  /** Un écran étroit (moins de 385 px) : les onglets de la valise y défilent, « Indispensables » y devient « Essentiels ». */
+  const etroit = typeof window !== "undefined" && window.innerWidth < 385;
   // Hors de l'horizon de prévision (dates passées ou lointaines, 31/10/2026) : les températures habituelles du lieu que le calcul a
   // reçues, dites comme telles — jamais « prévus ». Une valise composée sans climatologie (repli sur la météo d'aujourd'hui) n'en a pas.
   const habituelles = amplitudeHabituelle(valise.meteos);
@@ -3330,9 +3380,6 @@ function Resultat({
         ].join(" · ")}
       </div>
 
-      {/* 3 · LES CONSEILS DE LA STYLISTE (04/12/2026, conseilsValise.ts) : la note rédigée pour cette valise, et le rappel. */}
-      <ConseilsStyliste valise={{ ...valise, looks }} pieces={pieces} nbJours={nbJours} />
-
       {/* LES ACTIVITÉS PRÉVUES (07/11/2026, refonte) : les sous-occasions du séjour, une fois chacune, sans le trajet. */}
       {activitesPrevues.length > 0 && <div className="text-[12px] text-muted-3 leading-[1.45] mt-[4px]">{activitesPrevues.join(" · ")}</div>}
 
@@ -3453,15 +3500,21 @@ function Resultat({
 
       {/* LES ONGLETS (07/11/2026, refonte : « la liste des pièces à emporter doit devenir le contenu principal ») : À emporter, ouvert
           par défaut, Tenues, Indispensables, chacun avec son nombre. L'Aperçu est supprimé : ce qu'il montrait est dans ces trois onglets. */}
-      <div className="mt-5">
+      {/* Sous 385 px (05/12/2026, quatre onglets avec Conseils) : la rangée défile plutôt que de couper « À emporter · 10 ». */}
+      <div className={etroit ? "mt-5 -mx-6 px-6 overflow-x-auto [scrollbar-width:none]" : "mt-5"}>
         <SegmentedControl
           ariaLabel="Contenu de la valise"
           serre
+          defilant={etroit}
           segments={[
             { key: "pieces", label: `À emporter · ${totalAEmporter}` },
             { key: "looks", label: `Tenues · ${looks.length}` },
-            // « Indispensables · 32 » ne tient pas à côté des deux autres sous 360 px : « Essentiels », le même onglet.
-            { key: "checklist", label: `${typeof window !== "undefined" && window.innerWidth < 360 ? "Essentiels" : "Indispensables"} · ${affaires.length}` },
+            // « Indispensables · 32 » ne tient pas à côté des autres sous 360 px : « Essentiels », le même onglet. Avec l'onglet Conseils
+            // (05/12/2026), sous 385 px : mesuré, la rangée tient tout juste à 390 px.
+            { key: "checklist", label: `${typeof window !== "undefined" && etroit ? "Essentiels" : "Indispensables"} · ${affaires.length}` },
+            // LES CONSEILS (05/12/2026, demandé : « Note de styliste est à déplacer dans un onglet et à renommer par Conseils ») : la note
+            // et le rappel, qui allongeaient l'en-tête de la valise, ont leur onglet.
+            { key: "conseils", label: "Conseils" },
           ]}
           actif={onglet}
           onChange={setOnglet}
@@ -3469,6 +3522,9 @@ function Resultat({
       </div>
 
       {/* 4 · QU'EST-CE QUE JE VAIS PORTER ? Une grande carte éditoriale à la fois. */}
+      {/* LES CONSEILS (05/12/2026) : la note rédigée pour cette valise et le rappel (conseilsValise.ts), demandés à l'ouverture de l'onglet. */}
+      {onglet === "conseils" && <ConseilsStyliste valise={{ ...valise, looks }} pieces={pieces} nbJours={nbJours} />}
+
       {onglet === "looks" && (
         <>
         {/* LES TENUES DU SÉJOUR (07/11/2026, refonte) : en galerie, filtrables par sous-occasion ; chaque carte ouvre la tenue. Puis le
@@ -4167,14 +4223,15 @@ function ConseilsStyliste({ valise, pieces, nbJours }: { valise: ValiseGardee; p
   const rappelIA = c?.rappel ?? null;
   // Les pièces citées entre ** ** passent en gras : le contrôle a vérifié qu'elles sont bien dans la valise.
   const enGras = (texte: string) => texte.split(/\*\*(.+?)\*\*/g).map((bout, i) => (i % 2 ? <strong key={i} className="font-semibold text-ink">{bout}</strong> : bout));
-  if (!c && !faits.length && !enAttente) return null;
+  // Rien à conseiller : l'onglet le dit, sans texte de remplacement.
+  if (!c && !faits.length && !enAttente) return <div className="text-[13px] text-muted leading-[1.5] mt-5">Pas de conseil pour cette valise pour le moment.</div>;
   return (
     <div className="flex flex-col gap-[10px] mt-5 mb-4">
       {(c || enAttente) && (
         <Card className="px-[16px] py-[14px] bg-warm-bg border-warm-border">
           <div className="t-surtitre text-terracotta flex items-center gap-[6px]">
             <span aria-hidden="true">{G_ETINCELLE}</span>
-            Note de la styliste
+            Conseils
           </div>
           {c ? (
             <p className="text-[13px] text-ink-soft leading-[1.55] mt-[8px]">{enGras(c.note)}</p>
