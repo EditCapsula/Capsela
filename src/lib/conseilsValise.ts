@@ -8,6 +8,7 @@
  * une même valise ne la redemande pas.
  */
 import { getSupabase, isSupabaseConfigured } from "./supabase";
+import { conseilsVitrine } from "./vitrine";
 import type { ValiseGardee } from "./valises";
 import type { Item } from "./types";
 import type { ConseilsLus, DonneesConseils } from "../../supabase/functions/_shared/conseilsValise";
@@ -100,7 +101,11 @@ export async function conseilsDeLaValise(d: DonneesConseils): Promise<Conseils |
   } catch {
     // stockage illisible : on redemande
   }
-  if (!isSupabaseConfigured) return null;
+  if (!isSupabaseConfigured) {
+    // La vitrine des stores (vitrine.ts) : la fonction par le relais du script de capture ; la démo, rien.
+    const c = (await conseilsVitrine(d)) as Conseils | null;
+    return c && typeof c.titre === "string" && typeof c.douceur === "string" ? c : null;
+  }
   try {
     const { data, error } = await getSupabase().functions.invoke("conseils-valise", { body: d });
     const c = !error && data?.conseils && typeof data.conseils.titre === "string" && typeof data.conseils.douceur === "string" ? (data.conseils as Conseils) : null;

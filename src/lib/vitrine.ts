@@ -36,6 +36,21 @@ export function donneesVitrine(): Promise<DonneesVitrine | null> {
   return promesse;
 }
 
+/**
+ * « L'ESPRIT DU SÉJOUR » EN VITRINE (05/12/2026, demandé : des visuels des stores avec cet onglet). La vitrine n'a pas de compte : la
+ * demande part vers /vitrine/conseils, que le script de capture (scripts/vitrine/captures.mjs) relaie à la fonction `conseils-valise`
+ * avec la clé du workflow — la clé ne quitte jamais le script, l'app construite ne la connaît pas. Sans relais : null, comme en démo.
+ */
+export async function conseilsVitrine(donnees: unknown): Promise<unknown> {
+  if (!estVitrine) return null;
+  try {
+    const r = await fetch("/vitrine/conseils", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(donnees) });
+    return r.ok ? ((await r.json()) as { conseils?: unknown }).conseils ?? null : null;
+  } catch {
+    return null;
+  }
+}
+
 /** La prévision d'une ville en vitrine : celle de la destination quand elle a été préparée, sinon celle de Paris (comme avant). */
 export async function previsionVitrine(ville: string): Promise<Prevision | null> {
   const d = await donneesVitrine();

@@ -82,7 +82,14 @@ async function main() {
     }
     if (fnError || !data?.image_url) {
       failed++;
-      console.log(`échec (${fnError?.message || data?.status || "réponse invalide"})`);
+      // La réponse de la fonction (06/12/2026) : « non-2xx » seul ne dit pas pourquoi (plafond, OpenAI, verrou…).
+      let detail = "";
+      try {
+        detail = fnError?.context ? (await fnError.context.text()).slice(0, 300) : "";
+      } catch {
+        detail = "";
+      }
+      console.log(`échec (${fnError?.message || data?.status || "réponse invalide"})${detail ? ` — ${detail}` : ""}`);
     } else {
       ok++;
       console.log("ok");

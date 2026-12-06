@@ -54,7 +54,7 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABAS
 const SERVICE_ROLE_KEY = process.env.SB_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const BUCKET = "catalog-images";
-const MODEL = "gpt-image-1";
+const MODEL = "gpt-image-2"; // 06/12/2026 : gpt-image-1 n'existe plus pour la clé du projet (modeles-openai.audit.ts).
 const QUALITY = "medium"; // décidé en chat le 20/08/2026 — assets permanents, visibles dès le premier écran.
 // 3 par défaut (permet de choisir le meilleur — un même prompt peut donner
 // des fonds/échelles/lumières différents d'un appel à l'autre, limite du
