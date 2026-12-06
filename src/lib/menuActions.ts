@@ -11,7 +11,7 @@ import type { Screen } from "./types";
  * (fiche d'une pièce, création d'un look, avis partagé). Il remplace le « + » propre au Dressing et à « Dernières pièces » (même
  * place, même forme) : deux boutons « + » au même endroit ne se seraient pas distingués.
  */
-export const ECRANS_MENU_ACTIONS: ReadonlySet<Screen> = new Set<Screen>(["home", "tenues", "wardrobe", "dernieresPieces", "capsule", "history", "looks", "calendrier", "planifier"]);
+export const ECRANS_MENU_ACTIONS: ReadonlySet<Screen> = new Set<Screen>(["home", "tenues", "wardrobe", "dernieresPieces", "capsule", "history", "looks", "calendrier", "planifier", "valise"]);
 
 /**
  * Un écran peut le masquer le temps d'un état qui occupe le bas de l'écran — la sélection du Dressing et sa barre « Retirer ».
