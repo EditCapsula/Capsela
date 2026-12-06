@@ -57,10 +57,11 @@
     <!-- Notification de la tenue du jour (04/11/2026, src/lib/notifications.ts) : inexacte, elle n'a pas besoin des alarmes exactes,
          que Google Play réserve aux réveils et aux agendas. Le plugin les déclare ; on les retire. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
-    <!-- Capsela (17/10/2026) : la position pour la météo de la ville (Android 12+ veut l'approximative déclarée avec la précise),
-         et l'appareil photo pour ajouter une pièce, importer une tenue ou demander un avis de styliste. -->
+    <!-- Capsela (17/10/2026) : la position pour la météo de la ville, et l'appareil photo pour ajouter une pièce, importer une tenue ou
+         demander un avis de styliste. LA POSITION APPROXIMATIVE SEULEMENT (06/12/2026, demande de Google Play sur ACCESS_FINE_LOCATION,
+         échéance du 27/01/2027) : la météo n'a besoin que de la ville ; la précise n'est plus déclarée. Le plugin de géolocalisation
+         demande alors l'approximative (alias coarseLocation), weather.ts aussi. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- L'identifiant publicitaire (05/11/2026, erreur de la Play Console) : la vidéo récompensée passe par AdMob (src/lib/publicite.ts)
          et la déclaration d'identifiant publicitaire dit « oui ». Déclarée ici plutôt que laissée à la fusion des manifestes du SDK :

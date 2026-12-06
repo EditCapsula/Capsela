@@ -52,13 +52,19 @@ describe("par grand froid, une tenue chaude", () => {
     expect(avant.robesAvecMaille).toBeLessThan(avant.robes);
   });
 
-  it("en Voyage, la préférence pour les baskets ne prive pas de bottines (relevé à la recette du 04/12/2026)", () => {
+  it("en Voyage par grand froid, des chaussures fermées : bottines ou baskets (relevé le 04/12/2026, baskets admises le 06/12/2026)", () => {
     const pool = [...CAPSULE, p(5005, "chaussures", "Baskets blanches", { shoeType: "Baskets" as ShoeType }), p(5006, "pantalon", "Pantalon chino"), p(5007, "haut", "T-shirt", { rolePiece: "base" })];
     for (let i = 0; i < 60; i++) {
       const r = generateOutfitWithFallback(pool, froid, "voyage", "Présentiel", "Verre", [], "homme", null);
-      expect(r.ids.some((id) => id === 5001)).toBe(true);
+      expect(r.ids.some((id) => id === 5001 || id === 5005)).toBe(true);
       expect(r.missingCats).not.toContain("chaussures");
     }
+  });
+
+  it("chaussures de grand froid : bottines, bottes et baskets ; ni ballerines, ni mocassins, ni sandales (06/12/2026)", () => {
+    const c = (shoeType: string) => estChaussureDeGrandFroid({ cat: "chaussures", shoeType: shoeType as ShoeType, name: "" });
+    expect(["Bottines", "Bottes", "Baskets"].map(c)).toEqual([true, true, true]);
+    expect(["Ballerines", "Mocassins", "Sandales", "Escarpins"].map(c)).toEqual([false, false, false, false]);
   });
 
   it("au-dessus de 5°, rien ne change", () => {

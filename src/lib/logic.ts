@@ -106,18 +106,21 @@ export function estChaussureFermeeChaude(i: Pick<Item, "cat" | "shoeType" | "nam
  * R-S35 ET R-S36 — PAR GRAND FROID (04/12/2026, signalé à 0°, minimale -2° : une robe chemise, des collants et des ballerines, « pour ces
  * températures la tenue n'est pas assez chaude » ; arbitré le même jour : « chaussures fermées » et « une maille sur la robe », à 5° et
  * moins). Le manteau reste proposé à part (« Pour l'extérieur ») : ces deux règles portent sur la tenue elle-même.
- *   · R-S35 : des bottines ou des bottes (estChaussureDeGrandFroid). Dure : sans paire chaude, aucune paire, et la tenue le signale.
+ *   · R-S35 : des bottines, des bottes ou des baskets (estChaussureDeGrandFroid). Dure : sans paire fermée, aucune paire, et la tenue le
+ *     signale. Les baskets s'y ajoutent le 06/12/2026 (précisé par la propriétaire : « tu peux mettre des baskets par grand froid ») :
+ *     « chaussures fermées » visait les ballerines, mocassins et sandales ; écrire « bottines ou bottes » seulement faisait aussi
+ *     entrer R-S35 en conflit avec R-S29 (un sweat part en baskets).
  *     Hors Sport (R-S29 : des baskets), hors maison (R-B13 : des chaussons) ; en soirée, où R-S25 veut une paire habillée, préférence
  *     molle seulement (l'arbitrage du 01/11/2026 n'a pas été rouvert).
  *   · R-S36 : une maille (pull, gilet, cardigan) par-dessus une robe — jamais sur une robe pull (R-B26), jamais un col roulé, pas si la
  *     tenue porte déjà une maille ou une veste (même rôle de couche, 21/08/2026). Sans maille dans le pool, rien n'est forcé. Hors Sport.
  */
 export const SEUIL_GRAND_FROID = 5;
-export const CHAUSSURES_DE_GRAND_FROID: ShoeType[] = ["Bottines", "Bottes"];
+export const CHAUSSURES_DE_GRAND_FROID: ShoeType[] = ["Bottines", "Bottes", "Baskets"];
 export function estChaussureDeGrandFroid(i: Pick<Item, "cat" | "shoeType" | "name">): boolean {
   if (i.cat !== "chaussures") return false;
   if (i.shoeType) return CHAUSSURES_DE_GRAND_FROID.includes(i.shoeType);
-  return /bottine|botte|boots/i.test(i.name || "");
+  return /bottine|botte|boots|basket|sneaker/i.test(i.name || "");
 }
 
 export function chaussuresPourLaChaleur<T extends Pick<Item, "cat" | "shoeType" | "name">>(pool: T[], weather?: Pick<Weather, "temp"> | null): T[] {
@@ -486,6 +489,11 @@ export interface LeviersMesure {
   robeBrasNusSansVeste?: boolean;
   /** R-S29 possible (04/12/2026) : `true` rend le comportement d'avant — un vêtement de sport tiré même sans baskets admises. Mesure seulement. */
   sportPossibleIgnore?: boolean;
+  /**
+   * R-S29 possible par grand froid (06/12/2026) : `true` rend le comportement d'avant — la paire « compatible avec le sport » était
+   * cherchée sans tenir compte de R-S35, donc un sweat partait en baskets par -2°. Mesure seulement.
+   */
+  sportPossibleSansGrandFroid?: boolean;
   /** R-B27 (03/12/2026) : `true` rend le comportement d'avant — un blazer peut accompagner un sweat. Mesure seulement. */
   blazerAvecSweat?: boolean;
   /** R-S35 et R-S36 (04/12/2026) : `true` rend le comportement d'avant — ni chaussures chaudes, ni maille sur la robe par grand froid. */
@@ -1386,8 +1394,18 @@ export function generateOutfit(
 
   // Une paire admise pour l'occasion va-t-elle avec un vêtement de sport (R-S29 : baskets, chaussons) ? Calculé une fois, à la demande.
   let sportChausseMemo: boolean | null = null;
+  /*
+   * PAR GRAND FROID (06/12/2026, relevé à la recette homme Streetwear : 18 tenues en baskets à 5° et moins, avec un sweat) : R-S35 ne
+   * garde que des bottines ou des bottes ; la paire qui va avec un vêtement de sport doit donc être AUSSI une paire de grand froid.
+   * Sinon le sweat était tiré, R-S29 imposait les baskets et R-S35, qui cède devant R-S29, laissait partir des baskets par -2°. Avec
+   * cette condition, sans paire qui tienne les deux règles, « R-S29 possible » écarte le sweat et les bottines passent. Aucune règle
+   * n'est relâchée : c'est la vérification préalable qui suit enfin R-S35.
+   */
+  const grandFroidChaussures =
+    !leviers?.sansReglesDeGrandFroid && !leviers?.sportPossibleSansGrandFroid && weather.temp <= SEUIL_GRAND_FROID && occasion !== "sport" && !estContexteMaison(occasion, workMode);
   const sportChausse = (): boolean => {
-    if (sportChausseMemo == null) sportChausseMemo = poolFor(["chaussures"], true).some((i) => i.cat === "chaussures" && chaussureAvecSport(i));
+    if (sportChausseMemo == null)
+      sportChausseMemo = poolFor(["chaussures"], true).some((i) => i.cat === "chaussures" && chaussureAvecSport(i) && (!grandFroidChaussures || estChaussureDeGrandFroid(i)));
     return sportChausseMemo;
   };
   const poolFor = (cats: CategoryKey[], essential = false): Item[] => {
