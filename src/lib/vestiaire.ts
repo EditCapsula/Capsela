@@ -434,7 +434,10 @@ export function rowToCatalogItem(row: VestiaireRow): CatalogItem | null {
     imagePrompt: row.image_prompt || undefined,
     imageGeneratedAt: row.image_generated_at || undefined,
     imageVersion: row.image_version ?? undefined,
-    affiliateImageUrl: row.affiliate_image_url || undefined,
+    // LA PHOTO DU PARTENAIRE, SEULEMENT EN STOCK (06/12/2026, demandé : « s'il n'y a plus de stock pour une pièce on revient sur le
+    // visuel précédent ») : épuisée chez le marchand, la pièce reprend son visuel généré (url_image, jamais modifié) ; de retour en
+    // stock, sa photo détourée revient (fonction visuel-partenaire).
+    affiliateImageUrl: row.affiliation_disponible === false ? undefined : row.affiliate_image_url || undefined,
     imageHeroUrl: row.url_image_hero || undefined,
     niveauTendance: mapNiveauTendance(row.niveau_tendance),
     silhouetteMode: row.silhouette_mode || undefined,

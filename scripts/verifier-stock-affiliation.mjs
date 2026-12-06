@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
-import { decider, lireCsv } from "./stockAffiliation.mjs";
+import { aDetourer, COLONNES_PHOTO, decider, empreintePhoto, lireCsv } from "./stockAffiliation.mjs";
 
 const { FLUX_URL, SUPABASE_URL, SB_SECRET_KEY } = process.env;
 const ecrire = (process.env.ECRIRE ?? "oui") !== "non";
@@ -42,12 +42,15 @@ if (octets[0] === 0x50 && octets[1] === 0x4b) {
 } else if (octets[0] === 0x1f && octets[1] === 0x8b) texte = gunzipSync(octets).toString("utf8");
 else texte = octets.toString("utf8");
 const lignes = lireCsv(texte);
+// Les colonnes de photo présentes dans le flux (06/12/2026) : le rapport le dit, pour vérifier le format sans rien écrire.
+const colonnesPhoto = lignes.length ? COLONNES_PHOTO.filter((c) => c in lignes[0]) : [];
+console.log(`Colonnes de photo du flux : ${colonnesPhoto.join(", ") || "aucune"}.`);
 
 // 2. Les pièces du catalogue qui ont un lien.
 const supabase = createClient(SUPABASE_URL, SB_SECRET_KEY);
 const { data: pieces, error } = await supabase
   .from("vestiaire_universel")
-  .select("id, name, lien_affiliation, affiliation_disponible")
+  .select("id, name, lien_affiliation, affiliation_disponible, affiliate_image_url")
   .not("lien_affiliation", "is", null);
 if (error) arreter(/affiliation_disponible/.test(error.message) ? "La colonne affiliation_disponible n'existe pas : exécute la migration 0072." : `Lecture du catalogue refusée : ${error.message}`);
 
@@ -61,8 +64,15 @@ try {
 const changes = resultats.filter((r) => r.avant !== r.apres);
 console.log(`${lignes.length} lignes dans le flux, ${resultats.length} pièces vérifiées, ${changes.length} changement(s).`);
 resume(`### Stock des pièces affiliées\n\n${resultats.length} pièces vérifiées, ${changes.length} changement(s)${ecrire ? "" : " (lecture seule : rien n'est écrit)"}.\n`);
-resume("| Pièce | Variante | État | Bouton « Acheter » |\n| --- | --- | --- | --- |");
-for (const r of resultats) resume(`| ${r.id} · ${r.nom} | ${r.variante} | ${r.raison} | ${r.apres ? "affiché" : "masqué"}${r.avant !== r.apres ? " (changé)" : ""} |`);
+const visuelActuel = new Map((pieces ?? []).map((p) => [p.id, p.affiliate_image_url]));
+resume(`Colonnes de photo du flux : ${colonnesPhoto.join(", ") || "aucune"}.\n`);
+resume("| Pièce | Variante | État | Bouton « Acheter » | Photo du partenaire |\n| --- | --- | --- | --- | --- |");
+for (const r of resultats)
+  resume(
+    `| ${r.id} · ${r.nom} | ${r.variante} | ${r.raison} | ${r.apres ? "affiché" : "masqué"}${r.avant !== r.apres ? " (changé)" : ""} | ${
+      !r.photo ? "aucune dans le flux" : aDetourer(r.photo, visuelActuel.get(r.id)) ? "à détourer" : "déjà détourée"
+    } |`
+  );
 
 if (!ecrire) process.exit(0);
 const maintenant = new Date().toISOString();
@@ -71,3 +81,22 @@ for (const r of resultats) {
   if (e) arreter(`Écriture refusée pour la pièce ${r.id} : ${e.message}`);
 }
 for (const r of changes) console.log(`::notice::${r.nom} (${r.id}) : ${r.raison}, « Acheter » ${r.apres ? "réaffiché" : "masqué"}.`);
+
+// LA PHOTO DU PARTENAIRE, DÉTOURÉE (06/12/2026, fonction visuel-partenaire) : seulement si la pièce n'en a pas encore, ou si le
+// partenaire a changé sa photo (empreinte dans le nom du fichier). Détourée même en rupture : l'app ne la montre que tant que la pièce
+// est en stock (vestiaire.ts), et la reprend dès son retour. Un échec n'arrête rien : la pièce garde son visuel généré.
+let detourees = 0;
+for (const r of resultats) {
+  if (!aDetourer(r.photo, visuelActuel.get(r.id))) continue;
+  const rep = await fetch(`${SUPABASE_URL}/functions/v1/visuel-partenaire`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${SB_SECRET_KEY}`, apikey: SB_SECRET_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ item_id: r.id, photo_url: r.photo, empreinte: empreintePhoto(r.photo) }),
+  }).catch(() => null);
+  const corps = rep ? await rep.text().catch(() => "") : "";
+  if (rep?.ok) {
+    detourees++;
+    console.log(`::notice::${r.nom} (${r.id}) : photo du partenaire détourée.`);
+  } else console.log(`::warning::${r.nom} (${r.id}) : détourage impossible (${rep?.status ?? "réseau"}) ${corps.slice(0, 160)}`);
+}
+resume(`\n${detourees} photo(s) du partenaire détourée(s).`);

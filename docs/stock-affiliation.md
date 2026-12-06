@@ -22,12 +22,22 @@ Chaque matin, la tâche « Vérifier le stock des pièces affiliées » (`.githu
 
 Sans le secret, la tâche affiche un avertissement et ne fait rien. Avant la migration, elle s'arrête en disant qu'elle manque. Dans les deux cas, l'app affiche « Acheter » comme avant.
 
+## La photo du partenaire, détourée (06/12/2026)
+
+Demandé : « on affiche de façon détourée les visuels du partenaire, mais s'il n'y a plus de stock pour une pièce on revient sur le visuel précédent ».
+
+- **Source** : la même tâche du matin lit la photo de chaque pièce dans le flux (`image_link` au format Google, sinon les colonnes du format Awin classique). Le rapport dit quelles colonnes de photo le flux contient.
+- **Détourage** : la fonction `visuel-partenaire` télécharge la photo, la détoure avec Photoroom (la clé `PHOTOROOM_API_KEY` du détourage du dressing), la range dans `catalog-images/affilie/{id}-{empreinte}.webp` et la rattache à la pièce (`affiliate_image_url`). Réservée à la clé privilégiée.
+- **Une seule fois par photo** : l'empreinte de l'adresse de la photo est dans le nom du fichier ; la photo n'est détourée de nouveau que si le partenaire en change.
+- **Stock** : l'app montre la photo du partenaire tant que la pièce est en stock. Épuisée, elle reprend son visuel généré (`url_image`, jamais modifié) ; de retour en stock, la photo du partenaire revient.
+- **Échec** : un détourage qui échoue est signalé dans le rapport ; la pièce garde son visuel généré.
+
 ## « As-tu acheté cette pièce ? »
 
-Après un clic sur « Acheter », l'app pose la question quand on y revient : l'app a été quittée puis rouverte, ou, si elle ne l'a pas été, au bout d'une seconde et demie.
+Après un clic sur « Acheter », la question revient **deux jours plus tard** (06/12/2026), à l'ouverture de l'app, avec la photo de la pièce sur laquelle la personne a cliqué (`rappelsAchat.ts`).
 
 - **Oui** : le formulaire d'ajout s'ouvre, prérempli avec la pièce. Une fois enregistrée, la pièce rejoint le dressing, et l'app revient au Dressing.
 - **Non, pas encore** : la réponse est notée sur l'appareil (`reponsesAchat.ts`), et l'app confirme « C'est noté ».
-- **Fermer sans répondre** : rien n'est noté.
+- **Fermer sans répondre** : aucune réponse n'est notée, et le rappel est retiré.
 
 Les réponses ne servent à rien d'autre aujourd'hui : aucune règle de l'app n'en dépend.
