@@ -486,6 +486,11 @@ export interface LeviersMesure {
   robeBrasNusSansVeste?: boolean;
   /** R-S29 possible (04/12/2026) : `true` rend le comportement d'avant — un vêtement de sport tiré même sans baskets admises. Mesure seulement. */
   sportPossibleIgnore?: boolean;
+  /**
+   * R-S29 possible par grand froid (06/12/2026) : `true` rend le comportement d'avant — la paire « compatible avec le sport » était
+   * cherchée sans tenir compte de R-S35, donc un sweat partait en baskets par -2°. Mesure seulement.
+   */
+  sportPossibleSansGrandFroid?: boolean;
   /** R-B27 (03/12/2026) : `true` rend le comportement d'avant — un blazer peut accompagner un sweat. Mesure seulement. */
   blazerAvecSweat?: boolean;
   /** R-S35 et R-S36 (04/12/2026) : `true` rend le comportement d'avant — ni chaussures chaudes, ni maille sur la robe par grand froid. */
@@ -1386,8 +1391,18 @@ export function generateOutfit(
 
   // Une paire admise pour l'occasion va-t-elle avec un vêtement de sport (R-S29 : baskets, chaussons) ? Calculé une fois, à la demande.
   let sportChausseMemo: boolean | null = null;
+  /*
+   * PAR GRAND FROID (06/12/2026, relevé à la recette homme Streetwear : 18 tenues en baskets à 5° et moins, avec un sweat) : R-S35 ne
+   * garde que des bottines ou des bottes ; la paire qui va avec un vêtement de sport doit donc être AUSSI une paire de grand froid.
+   * Sinon le sweat était tiré, R-S29 imposait les baskets et R-S35, qui cède devant R-S29, laissait partir des baskets par -2°. Avec
+   * cette condition, sans paire qui tienne les deux règles, « R-S29 possible » écarte le sweat et les bottines passent. Aucune règle
+   * n'est relâchée : c'est la vérification préalable qui suit enfin R-S35.
+   */
+  const grandFroidChaussures =
+    !leviers?.sansReglesDeGrandFroid && !leviers?.sportPossibleSansGrandFroid && weather.temp <= SEUIL_GRAND_FROID && occasion !== "sport" && !estContexteMaison(occasion, workMode);
   const sportChausse = (): boolean => {
-    if (sportChausseMemo == null) sportChausseMemo = poolFor(["chaussures"], true).some((i) => i.cat === "chaussures" && chaussureAvecSport(i));
+    if (sportChausseMemo == null)
+      sportChausseMemo = poolFor(["chaussures"], true).some((i) => i.cat === "chaussures" && chaussureAvecSport(i) && (!grandFroidChaussures || estChaussureDeGrandFroid(i)));
     return sportChausseMemo;
   };
   const poolFor = (cats: CategoryKey[], essential = false): Item[] => {

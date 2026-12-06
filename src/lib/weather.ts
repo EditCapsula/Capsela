@@ -67,7 +67,8 @@ async function lirePositionNative(): Promise<{ pos: PositionLue } | { raison: Ra
       // `?.` (14/11/2026) : une réponse vide du plugin (annotations retirées par R8, proguard-rules.pro) n'est pas un refus.
       const accordee = statut?.location === "granted" || statut?.coarseLocation === "granted";
       if (!accordee) {
-        const demande = await Geolocation.requestPermissions({ permissions: ["location", "coarseLocation"] });
+        // L'approximative seulement (06/12/2026) : la précise n'est plus déclarée sur Android (AndroidManifest.xml) ; la ville suffit.
+        const demande = await Geolocation.requestPermissions({ permissions: ["coarseLocation"] });
         if (!demande) return { raison: "indisponible" };
         if (demande.location !== "granted" && demande.coarseLocation !== "granted") return { raison: "refusee" };
       }
@@ -75,9 +76,10 @@ async function lirePositionNative(): Promise<{ pos: PositionLue } | { raison: Ra
         const pos = await Geolocation.getCurrentPosition({ timeout: 8000, maximumAge: 10 * 60 * 1000, enableHighAccuracy: false });
         return { pos: { coords: { latitude: pos.coords.latitude, longitude: pos.coords.longitude } } };
       } catch (e) {
-        // Sans position récente, la localisation « économe » (réseau) peut ne rien rendre à temps : un second essai par le GPS.
+        // Sans position récente, la localisation « économe » (réseau) peut ne rien rendre à temps : un second essai, plus patient. Toujours
+        // en précision approximative (06/12/2026) : la précise demanderait une permission que l'app ne déclare plus.
         if (raisonErreurPosition(e) !== "delai" && raisonErreurPosition(e) !== "indisponible") throw e;
-        const pos = await Geolocation.getCurrentPosition({ timeout: 15000, maximumAge: 10 * 60 * 1000, enableHighAccuracy: true });
+        const pos = await Geolocation.getCurrentPosition({ timeout: 15000, maximumAge: 30 * 60 * 1000, enableHighAccuracy: false });
         return { pos: { coords: { latitude: pos.coords.latitude, longitude: pos.coords.longitude } } };
       }
     } catch (e) {
