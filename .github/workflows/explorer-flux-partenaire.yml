@@ -10,6 +10,12 @@ on:
       filtre:
         description: "Expression régulière sur le titre (vide : les sacs)"
         default: ""
+  # Lancée aussi quand le script change sur une branche de travail : un workflow neuf ne se déclenche à la main qu'une fois sur main.
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "scripts/explorer-flux-partenaire.mjs"
+      - ".github/workflows/explorer-flux-partenaire.yml"
 
 permissions:
   contents: read
