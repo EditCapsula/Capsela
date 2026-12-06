@@ -20,7 +20,9 @@ import { toWebp } from "../_shared/webp.ts";
 
 const BUCKET = "dressing-photos";
 const DEFAULT_DAILY_LIMIT_PER_USER = 30;
-const DEFAULT_MODEL = "gpt-image-1";
+// gpt-image-2 depuis le 06/12/2026 : OpenAI ne connaît plus gpt-image-1 pour la clé du projet (« The model 'gpt-image-1' does not
+// exist », vérifié par scripts/modeles-openai.audit.ts : gpt-image-2, 2.5 et 2.6 seulement). Le secret IMAGE_GENERATION_MODEL prime.
+const DEFAULT_MODEL = "gpt-image-2";
 const DEFAULT_QUALITY = "low";
 /** La durée des liens rendus : celle des photos du dressing (DUREE_URL_PHOTO_DRESSING_S, 24 h). */
 const DUREE_URL_S = 24 * 3600;

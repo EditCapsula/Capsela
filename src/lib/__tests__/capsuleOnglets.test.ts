@@ -162,6 +162,29 @@ describe("Composer", () => {
     });
   });
 
+  describe("pas de maille sur une robe pull (règle du moteur, 06/12/2026)", () => {
+    const g = piecesParEmplacement([
+      sugg(piece(1, { cat: "haut", name: "T-shirt blanc" })),
+      sugg(piece(4, { cat: "pantalon" })),
+      sugg(piece(6, { cat: "chaussures" })),
+      sugg(piece(10, { cat: "robe", name: "Robe chemise" })),
+      sugg(piece(11, { cat: "robe", name: "Robe pull écrue" })),
+      sugg(piece(20, { cat: "pull", name: "Pull col V" })),
+    ]);
+    const ids = (sel: ReturnType<typeof selectionDeDepart>) => piecesComposees(g, sel).map((e) => e.item.id);
+
+    it("le cas signalé : la maille posée, faire défiler les robes jusqu'à la robe pull retire la maille", () => {
+      const robeChemise = choisir(selectionDeDepart(g, "Hiver"), "robe", 0, g);
+      expect(ids(robeChemise)).toEqual([10, 20, 6]);
+      expect(ids(avancer(robeChemise, "robe", g, 1))).toEqual([11, 6]);
+    });
+
+    it("poser une maille sur la robe pull retire la robe : le haut et le bas reviennent", () => {
+      const robePull = choisir(selectionDeDepart(g, "Hiver"), "robe", 1, g);
+      expect(ids(choisir(robePull, "maille", 0, g))).toEqual([1, 4, 20, 6]);
+    });
+  });
+
   it("« Pourquoi cette tenue ? » ne dit que ce que les pièces rendent vrai", () => {
     expect(raisonsComposition([piece(1), piece(2, { cat: "pantalon" })], profil())).toEqual([
       "Des couleurs voisines ou complémentaires, qui s'accordent.",

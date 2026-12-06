@@ -5,7 +5,7 @@ import { CATS } from "./data";
 import { colorimetrieUtilisable } from "./colorimetrie";
 import { libelleStyles, paletteColorName, paletteHexes, silhouetteForme, STYLE_ID_TO_CATALOG_LABEL, styleLabel, stylesLabels, type Profile, type StyleId } from "./profile";
 import { raisonsSuggestion } from "./capsuleEcran";
-import { estSweat, estVesteBlazer, isColRoule } from "./logic";
+import { estRobePull, estSweat, estVesteBlazer, isColRoule } from "./logic";
 import type { CapsuleSeason, CategoryKey, Item } from "./types";
 import { degresUnite } from "./unites";
 
@@ -119,7 +119,7 @@ export function selectionDeDepart(groupes: Record<CleEmplacement, EntreeCapsule[
   const pull = maillePosee(groupes, sel);
   if (pull && isColRoule(pull) && (sel.haut ?? -1) >= 0) sel.haut = -1;
   // La première pièce de chaque emplacement peut être une brassière : la composition de départ reste en pièces de ville (R-S30).
-  return blazerSansSweat(cuissardesEtBas(coherenceSport(sel, null, groupes), null, groupes), null, groupes);
+  return robePullSansMaille(blazerSansSweat(cuissardesEtBas(coherenceSport(sel, null, groupes), null, groupes), null, groupes), null, groupes);
 }
 
 /**
@@ -193,7 +193,7 @@ export function choisir(sel: SelectionComposer, cle: CleEmplacement, index: numb
  */
 function exclusivite(sel: SelectionComposer, touche: CleEmplacement, groupes: Record<CleEmplacement, EntreeCapsule[]>): SelectionComposer {
   let out = sel;
-  if (touche === "robe" && (out.robe ?? -1) >= 0) return cuissardesEtBas(out, touche, groupes);
+  if (touche === "robe" && (out.robe ?? -1) >= 0) return robePullSansMaille(cuissardesEtBas(out, touche, groupes), touche, groupes);
   if ((touche === "haut" || touche === "bas") && (out.robe ?? -1) >= 0) out = { ...out, robe: -1 };
   const pull = maillePosee(groupes, out);
   const hautPose = (out.haut ?? -1) >= 0;
@@ -221,6 +221,28 @@ function exclusivite(sel: SelectionComposer, touche: CleEmplacement, groupes: Re
   out = sportEtBaskets(out, touche, groupes);
   out = cuissardesEtBas(out, touche, groupes);
   out = blazerSansSweat(out, touche, groupes);
+  out = robePullSansMaille(out, touche, groupes);
+  return out;
+}
+
+/**
+ * PAS DE MAILLE SUR UNE ROBE PULL (06/12/2026, signalé sur « Ma sélection du moment » : une robe pull écrue et un pull col roulé noir,
+ * l'emplacement Robes parcouru à la main ; règle déjà tenue par le moteur, estRobePull). Composer ne passe pas par le moteur : la règle
+ * est reprise ici, comme le blazer et le sweat. Ce que l'on vient de toucher est gardé : poser une robe pull retire la maille ; poser
+ * une maille sur une robe pull retire la robe, et le haut et le bas reviennent. Pour la composition de départ (`touche` null), la
+ * maille s'efface.
+ */
+function robePullSansMaille(sel: SelectionComposer, touche: CleEmplacement | null, groupes: Record<CleEmplacement, EntreeCapsule[]>): SelectionComposer {
+  const pr = position(sel, "robe", groupes.robe.length);
+  const robe = pr >= 0 ? groupes.robe[pr].item : null;
+  if (!robe || !estRobePull(robe) || position(sel, "maille", groupes.maille.length) < 0) return sel;
+  if (touche !== "maille") return { ...sel, maille: -1 };
+  let out: SelectionComposer = { ...sel, robe: -1 };
+  const pull = maillePosee(groupes, out);
+  if (position(out, "bas", groupes.bas.length) < 0 && groupes.bas.length > 0) out = { ...out, bas: basAccorde(groupes, out) };
+  if (position(out, "haut", groupes.haut.length) < 0 && groupes.haut.length > 0 && !(pull && isColRoule(pull)) && !emplacementFacultatif("haut", groupes, out)) {
+    out = { ...out, haut: 0 };
+  }
   return out;
 }
 

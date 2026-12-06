@@ -20,7 +20,7 @@
 // jamais transmise au frontend. Déployer avec :
 //   supabase functions deploy generate-catalog-image
 //   supabase secrets set OPENAI_API_KEY=sk-...
-//   supabase secrets set IMAGE_GENERATION_MODEL=gpt-image-1   (optionnel, défaut ci-dessous)
+//   supabase secrets set IMAGE_GENERATION_MODEL=gpt-image-2   (optionnel, défaut ci-dessous)
 //   supabase secrets set IMAGE_GENERATION_QUALITY=low          (optionnel, défaut ci-dessous)
 //   supabase secrets set MAX_IMAGE_GENERATIONS_PER_DAY=50      (optionnel, défaut ci-dessous)
 //
@@ -59,7 +59,9 @@ const BUCKET = "catalog-images";
 // perceptiblement genré (comme un vêtement), contrairement à un bijou ou un
 // accessoire générique.
 const GENRE_AGNOSTIC_CATEGORIES = new Set(["bijou", "accessoire"]);
-const DEFAULT_MODEL = "gpt-image-1";
+// gpt-image-2 depuis le 06/12/2026 : OpenAI ne connaît plus gpt-image-1 pour la clé du projet (« The model 'gpt-image-1' does not
+// exist », vérifié par scripts/modeles-openai.audit.ts : gpt-image-2, 2.5 et 2.6 seulement). Le secret IMAGE_GENERATION_MODEL prime.
+const DEFAULT_MODEL = "gpt-image-2";
 const DEFAULT_QUALITY = "low";
 // Relevé 21/08/2026 (50 → 200) : backlog catalogue ~196 articles sans visuel,
 // coût estimé ~0.02$/image donc ~4$ pour tout traiter — plafond quotidien

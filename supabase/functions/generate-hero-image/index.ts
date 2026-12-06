@@ -27,7 +27,9 @@ import { ADMIN_KEY_MISSING, getAdminKey } from "../_shared/adminKey.ts";
 import { estAppelantAdmin } from "../_shared/protection.ts";
 
 const BUCKET = "catalog-images";
-const DEFAULT_MODEL = "gpt-image-1";
+// gpt-image-2 depuis le 06/12/2026 : OpenAI ne connaît plus gpt-image-1 pour la clé du projet (« The model 'gpt-image-1' does not
+// exist », vérifié par scripts/modeles-openai.audit.ts : gpt-image-2, 2.5 et 2.6 seulement). Le secret IMAGE_GENERATION_MODEL prime.
+const DEFAULT_MODEL = "gpt-image-2";
 const DEFAULT_QUALITY = "medium";
 
 Deno.serve(async (req) => {
