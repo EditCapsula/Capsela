@@ -46,7 +46,6 @@ import {
   MORPHOLOGIES,
   MORPHOLOGY_LABELS,
   MORPHO_HINTS,
-  VISUELS_SILHOUETTE,
   PAL_COULEURS,
   TAILLES_HAUT,
   stylesDuGenre,
@@ -75,6 +74,8 @@ import {
   type PreferencesSilhouette,
 } from "@/lib/preferencesSilhouette";
 import Card from "@/components/Card";
+import IllustrationSilhouette from "@/components/IllustrationSilhouette";
+import { QUESTIONS_QUIZ, numeroQuestion, repondre, type EtatQuiz } from "@/lib/quizSilhouette";
 import SyntheseProfil from "@/components/SyntheseProfil";
 import { dureeDecompteSynthese, libelleDecompte } from "@/lib/syntheseProfil";
 import { currentSeasonKey } from "@/lib/capsule";
@@ -230,6 +231,34 @@ function PaletteDots({
  * visuels à produire), la carte garde son libellé seul — jamais une image d'un autre genre.
  */
 
+/**
+ * UNE CARTE À VISUEL CENTRÉ (06/12/2026, silhouettes plus petites, maquette validée) : l'illustration au centre, le libellé dessous,
+ * la même coche et les mêmes états que CarteChoix.
+ */
+function CarteCentree({ libelle, visuel, on, onClick }: { libelle: string; visuel: React.ReactNode; on: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={on}
+      className={
+        "relative rounded-tuile border-[1.5px] cursor-pointer flex flex-col items-center gap-[8px] px-[10px] pt-[12px] pb-[12px] text-center transition-[border-color,box-shadow,background-color] duration-[180ms] ease-out motion-reduce:transition-none " +
+        (on ? "border-terracotta" : "border-border")
+      }
+      style={{ background: on ? "var(--color-selected-bg)" : "var(--color-card)", boxShadow: on ? "0 0 0 1px var(--color-terracotta)" : "none" }}
+    >
+      {visuel}
+      <span className="t-titre-vignette text-ink">{libelle}</span>
+      {on && (
+        <span className="absolute top-[9px] right-[9px] w-[21px] h-[21px] rounded-full flex items-center justify-center bg-terracotta">
+          <svg width="11" height="9" viewBox="0 0 11 9" fill="none" className="coche-style">
+            <path d="M1 4.5L4 7.5L10 1" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      )}
+    </button>
+  );
+}
+
 function CarteChoix({ libelle, visuel, on, onClick }: { libelle: string; visuel: string | null; on: boolean; onClick: () => void }) {
   return (
     <button
@@ -308,6 +337,8 @@ export default function ProfileSetupScreen() {
     sansPresentationDejaFaite(Math.max(0, STEPS.findIndex((s) => s.key === (state.profileSetupStep || "genre"))))
   );
   const [guideOpen, setGuideOpen] = useState(false);
+  /** Le quiz silhouette (06/12/2026, quizSilhouette.ts) : ouvert par la carte « Je ne sais pas » ; null, les cartes. */
+  const [quiz, setQuiz] = useState<EtatQuiz | null>(null);
   // Le parcours colorimétrie (colorimetrieParcours.ts). Repris avec les
   // réponses déjà enregistrées : revenir sur l'étape montre ce qu'on avait choisi.
   const [colo, setColo] = useState<ParcoursColorimetrie>(() => parcoursInitial(reponsesEnListe(profile.colorimetrie?.reponses)));
@@ -831,16 +862,17 @@ export default function ProfileSetupScreen() {
         <DecouverteStyles gender={draft.gender} styles={stylesDuGenre(draft.styles, draft.gender)} onChange={(styles) => patch({ styles })} onRefus={signalerRefusStyle} cibleGestes={cibleGestes} />
       )}
 
-      {meta.key === "morpho" && (
+      {meta.key === "morpho" && quiz === null && (
         <>
-          {/* SILHOUETTES ILLUSTRÉES (01/11/2026, choix de la propriétaire : contour au trait, aucun visage ni détail). Les cinq ont la même
-              hauteur, la même posture et le même trait : aucune ne paraît plus ou moins flatteuse qu'une autre (règle du projet). */}
+          {/* SILHOUETTES ILLUSTRÉES (01/11/2026, choix de la propriétaire : contour au trait, aucun visage ni détail ; 06/12/2026 : plus
+              petites, une forme pâle derrière chacune, IllustrationSilhouette). Les cinq ont la même hauteur, la même posture et le même
+              trait : aucune ne paraît plus ou moins flatteuse qu'une autre (règle du projet). « Je ne sais pas » ouvre le quiz. */}
           <div className="grid grid-cols-2 gap-[11px] mt-[22px]">
             {MORPHOLOGIES.map((m) => (
-              <CarteChoix
+              <CarteCentree
                 key={m}
                 libelle={MORPHOLOGY_LABELS[m]}
-                visuel={VISUELS_SILHOUETTE[m] ?? null}
+                visuel={<IllustrationSilhouette morphology={m} />}
                 on={draft.morphology === m}
                 onClick={() => {
                   patch({ morphology: m });
@@ -848,6 +880,18 @@ export default function ProfileSetupScreen() {
                 }}
               />
             ))}
+            <CarteCentree
+              libelle="Je ne sais pas"
+              visuel={
+                <span aria-hidden="true" className="flex items-center justify-center" style={{ width: 84, height: 112 }}>
+                  <span className="w-[64px] h-[64px] rounded-full flex items-center justify-center text-terracotta text-[28px] font-sans font-semibold" style={{ background: "color-mix(in srgb, var(--color-terracotta) 13%, transparent)" }}>
+                    ?
+                  </span>
+                </span>
+              }
+              on={false}
+              onClick={() => setQuiz({ question: "epaules" })}
+            />
           </div>
           <button onClick={() => setGuideOpen(!guideOpen)} className="flex items-center gap-[7px] mt-[18px] cursor-pointer">
             <span className="text-[12px] text-terracotta">Comment savoir quelle est ma morphologie ?</span>
@@ -863,6 +907,48 @@ export default function ProfileSetupScreen() {
             </Card>
           )}
         </>
+      )}
+
+      {/* LE QUIZ SILHOUETTE (06/12/2026, quizSilhouette.ts) : une question par écran, des réponses à toucher ; puis le résultat, allégé
+          (demandé : « exemple de page de résultat qu'il faudrait alléger ») — la silhouette, sa description, et deux choix. */}
+      {meta.key === "morpho" && quiz !== null && "question" in quiz && (
+        <div className="mt-[18px]">
+          <div className="t-surtitre text-terracotta">Question {numeroQuestion(quiz.question)}</div>
+          <div className="t-titre-carte text-ink mt-[6px]">{QUESTIONS_QUIZ[quiz.question].titre}</div>
+          <div className="flex flex-col gap-[10px] mt-[16px]">
+            {QUESTIONS_QUIZ[quiz.question].reponses.map((r) => (
+              <OptionRow key={r.valeur} label={r.libelle} on={false} onClick={() => setQuiz(repondre(quiz.question, r.valeur))} />
+            ))}
+          </div>
+          <button onClick={() => setQuiz(null)} className="mt-[18px] text-[12px] text-terracotta cursor-pointer">
+            Revenir aux silhouettes
+          </button>
+        </div>
+      )}
+      {meta.key === "morpho" && quiz !== null && "resultat" in quiz && (
+        <Card rayon="bloc" className="mt-[18px] px-5 pt-[18px] pb-5 flex flex-col items-center text-center">
+          <div className="t-surtitre text-terracotta">Ta silhouette</div>
+          <div className="mt-[12px]">
+            <IllustrationSilhouette morphology={quiz.resultat} largeur={96} />
+          </div>
+          <div className="t-titre-carte text-ink mt-[12px]">{MORPHOLOGY_LABELS[quiz.resultat]}</div>
+          <p className="text-[13px] text-muted leading-[1.5] mt-[6px]" style={{ textWrap: "pretty" }}>
+            {MORPHO_HINTS[quiz.resultat]}
+          </p>
+          <Button
+            className="mt-[18px]"
+            onClick={() => {
+              patch({ morphology: quiz.resultat });
+              setQuiz(null);
+              avancerApresChoix();
+            }}
+          >
+            C&apos;est bien moi
+          </Button>
+          <button onClick={() => setQuiz(null)} className="mt-[12px] text-[13px] text-terracotta cursor-pointer">
+            Choisir moi-même
+          </button>
+        </Card>
       )}
 
       {meta.key === "mise_en_valeur" && (

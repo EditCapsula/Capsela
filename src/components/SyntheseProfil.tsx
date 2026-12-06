@@ -1,5 +1,6 @@
 "use client";
 
+import IllustrationSilhouette from "@/components/IllustrationSilhouette";
 import type { CSSProperties, ReactNode } from "react";
 import Badge from "@/components/Badge";
 import Card from "@/components/Card";
@@ -8,7 +9,6 @@ import { libelleCoupes, libelleMiseEnValeur, miseEnValeurPosee } from "@/lib/pre
 import {
   INTENSITE_VISUELS,
   MORPHOLOGY_LABELS,
-  VISUELS_SILHOUETTE,
   genderLabel,
   paletteColorName,
   styleConfigFor,
@@ -176,12 +176,8 @@ export default function SyntheseProfil({
         <Bloc titre="Ta silhouette" modifier={modif("morpho")} aria="Modifier ma silhouette" delaiMs={suivant()}>
           {profil.morphology ? (
             <div className="flex items-center gap-4">
-              {VISUELS_SILHOUETTE[profil.morphology] && (
-                <div className="w-[84px] flex-none rounded-tuile overflow-hidden bg-photo-bg" style={{ aspectRatio: "3 / 4" }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={VISUELS_SILHOUETTE[profil.morphology]} alt="" width={300} height={400} decoding="async" className="w-full h-full object-cover block" />
-                </div>
-              )}
+              {/* La même illustration que l'étape (06/12/2026, IllustrationSilhouette : contour et forme pâle). */}
+              <IllustrationSilhouette morphology={profil.morphology} />
               <div className="min-w-0">
                 <div className="t-titre-carte text-ink">{MORPHOLOGY_LABELS[profil.morphology]}</div>
                 <p className="text-[12.5px] text-muted leading-[1.45] mt-[6px]">{phraseSilhouette(profil.morphology)}</p>
