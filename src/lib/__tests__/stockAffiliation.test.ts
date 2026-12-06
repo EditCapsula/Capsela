@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decider, disponible, indexerFlux, lireCsv, lireLienAffiliation, LIGNES_MINIMUM } from "../../../scripts/stockAffiliation.mjs";
+import { aDetourer, decider, disponible, empreintePhoto, indexerFlux, lireCsv, lireLienAffiliation, LIGNES_MINIMUM, photoDuFlux } from "../../../scripts/stockAffiliation.mjs";
 
 // 03/12/2026 : le stock des pièces affiliées, relu chaque jour dans le flux Awin (scripts/verifier-stock-affiliation.mjs).
 
@@ -58,5 +58,20 @@ describe("stock des pièces affiliées", () => {
   it("un flux incomplet n'écrit rien", () => {
     expect(() => decider([{ id: 1, name: "A", lien_affiliation: lien("7") }], flux(3))).toThrow(/incomplet/);
     expect(indexerFlux(flux(3)).parVariante.size).toBe(3);
+  });
+  it("la photo du partenaire : image_link, sinon les colonnes Awin ; rendue avec la décision (06/12/2026)", () => {
+    expect(photoDuFlux({ image_link: "https://cdn.shopify.com/a.jpg" })).toBe("https://cdn.shopify.com/a.jpg");
+    expect(photoDuFlux({ merchant_image_url: "https://x/b.jpg", image_link: "" })).toBe("https://x/b.jpg");
+    expect(photoDuFlux({ image_link: "pas une adresse" })).toBeNull();
+    const lignes = flux(LIGNES_MINIMUM, [{ advertiser_id: "116483", id: "42", availability: "in_stock", link: "", image_link: "https://x/c.jpg" }]);
+    expect(decider([{ id: 7, name: "Cabas", lien_affiliation: lien("42"), affiliation_disponible: true }], lignes)[0].photo).toBe("https://x/c.jpg");
+  });
+
+  it("aDetourer : sans visuel, ou quand la photo du partenaire change", () => {
+    const photo = "https://x/c.jpg";
+    expect(aDetourer(photo, null)).toBe(true);
+    expect(aDetourer(photo, `https://s/affilie/7-${empreintePhoto(photo)}.webp`)).toBe(false);
+    expect(aDetourer("https://x/autre.jpg", `https://s/affilie/7-${empreintePhoto(photo)}.webp`)).toBe(true);
+    expect(aDetourer(null, null)).toBe(false);
   });
 });

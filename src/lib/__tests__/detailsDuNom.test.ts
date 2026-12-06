@@ -154,4 +154,8 @@ describe("computeVisualKey — les détails du nom dans la clé", () => {
     expect(computeVisualKey({ ...base, nom: "Chemise" })).toBe("femme_haut_chemise_bleu");
     expect(computeVisualKey({ ...base, nom: "Chemise rayée" })).toBe("femme_haut_chemise_bleu_striped");
   });
+  it("illustré, montantes, colorées (06/12/2026)", () => {
+    expect(detailsDuNom("Sweat oversize illustré")).toContain("with an illustrated graphic print");
+    expect(detailsDuNom("Baskets montantes colorées")).toEqual(["high-top", "multicolour"]);
+  });
 });

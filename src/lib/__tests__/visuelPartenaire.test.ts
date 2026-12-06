@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { resolveItemImage } from "../catalogImages";
+import { item } from "./fixtures";
+
+// 06/12/2026 : la photo détourée du partenaire tant que la pièce est en stock ; épuisée, le visuel généré revient.
+describe("visuel du partenaire et stock", () => {
+  const base = {
+    id: 1, category: "sacs", name: "Cabas en cuir",
+    url_image: "https://s/genere.webp", image_status: "ready",
+    affiliate_image_url: "https://s/affilie/1-0a1b2c3d.webp", lien_affiliation: "https://www.awin1.com/cread.php",
+  } as const;
+  it("en stock (ou stock inconnu) : la photo du partenaire", () => {
+    expect(resolveItemImage(item({ ...base, affiliation_disponible: true }))).toEqual({ kind: "affiliate", url: base.affiliate_image_url });
+    expect(resolveItemImage(item({ ...base, affiliation_disponible: null })).url).toBe(base.affiliate_image_url);
+  });
+  it("épuisée : le visuel généré revient, et « Acheter » disparaît", () => {
+    const it = item({ ...base, affiliation_disponible: false });
+    expect(resolveItemImage(it)).toEqual({ kind: "generated", url: base.url_image });
+    expect(it.affLink).toBeUndefined();
+  });
+});

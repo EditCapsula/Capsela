@@ -68,9 +68,24 @@ export function disponible(ligne) {
   return null;
 }
 
-/** La disponibilité par variante (colonne `id`, sinon `?variant=` de `link`), et le marchand du flux. */
+/**
+ * LA PHOTO DU PARTENAIRE (06/12/2026, demandé : « on affiche de façon détourée les visuels du partenaire, mais s'il n'y a plus de stock
+ * pour une pièce on revient sur le visuel précédent »). Son adresse dans une ligne du flux : `image_link` au format Google, sinon
+ * les colonnes du format Awin classique. null sans photo lisible.
+ */
+export const COLONNES_PHOTO = ["image_link", "merchant_image_url", "large_image", "aw_image_url"];
+export function photoDuFlux(ligne) {
+  for (const c of COLONNES_PHOTO) {
+    const v = (ligne[c] ?? "").trim();
+    if (/^https:\/\//.test(v)) return v;
+  }
+  return null;
+}
+
+/** La disponibilité et la photo par variante (colonne `id`, sinon `?variant=` de `link`), et le marchand du flux. */
 export function indexerFlux(lignes) {
   const parVariante = new Map();
+  const photos = new Map();
   const marchands = new Set();
   for (const l of lignes) {
     if (l.advertiser_id) marchands.add(l.advertiser_id);
@@ -84,9 +99,13 @@ export function indexerFlux(lignes) {
         variante = null;
       }
     }
-    if (variante) parVariante.set(variante, parVariante.get(variante) === true ? true : d);
+    if (variante) {
+      parVariante.set(variante, parVariante.get(variante) === true ? true : d);
+      const photo = photoDuFlux(l);
+      if (photo && !photos.has(variante)) photos.set(variante, photo);
+    }
   }
-  return { parVariante, marchands };
+  return { parVariante, photos, marchands };
 }
 
 /** En dessous de ce nombre de lignes lisibles, le flux est tenu pour incomplet : rien n'est écrit (un téléchargement coupé masquerait tout). */
@@ -97,7 +116,7 @@ export const LIGNES_MINIMUM = 100;
  * flux est indisponible (retirée du site). Une pièce d'un autre marchand, ou sans variante lisible, n'est pas touchée.
  */
 export function decider(pieces, lignes) {
-  const { parVariante, marchands } = indexerFlux(lignes);
+  const { parVariante, photos, marchands } = indexerFlux(lignes);
   if (parVariante.size < LIGNES_MINIMUM) throw new Error(`Flux incomplet : ${parVariante.size} variantes lisibles (au moins ${LIGNES_MINIMUM} attendues). Rien n'est écrit.`);
   const resultats = [];
   for (const p of pieces) {
@@ -106,7 +125,23 @@ export function decider(pieces, lignes) {
     const etat = parVariante.get(l.variante);
     const dispo = etat === true;
     const raison = etat === undefined ? "absente du flux" : etat ? "en stock" : "en rupture";
-    resultats.push({ id: p.id, nom: p.name, variante: l.variante, avant: p.affiliation_disponible ?? null, apres: dispo, raison });
+    resultats.push({ id: p.id, nom: p.name, variante: l.variante, avant: p.affiliation_disponible ?? null, apres: dispo, raison, photo: photos.get(l.variante) ?? null });
   }
   return resultats;
 }
+
+/**
+ * L'empreinte d'une adresse de photo (8 caractères), portée par le nom du fichier détouré : la photo n'est détourée de nouveau que si
+ * le partenaire en change. FNV-1a, sans dépendance — l'empreinte n'a pas à être secrète, seulement stable.
+ */
+export function empreintePhoto(url) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < url.length; i++) {
+    h ^= url.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
+/** Faut-il (re)détourer la photo de cette pièce ? Oui sans visuel partenaire, ou si le visuel vient d'une autre photo. */
+export const aDetourer = (photo, visuelActuel) => Boolean(photo) && !String(visuelActuel ?? "").includes(`-${empreintePhoto(photo)}.`);

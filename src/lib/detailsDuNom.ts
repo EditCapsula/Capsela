@@ -27,6 +27,13 @@ const MOTS: Record<string, string> = {
   fleurie: "floral print",
   floral: "floral print",
   graphique: "graphic print",
+  // 06/12/2026 (signalé : « Sweat oversize illustré » dessiné uni, « Baskets montantes colorées » dessinées basses et grises).
+  "illustré": "with an illustrated graphic print",
+  "illustrée": "with an illustrated graphic print",
+  "colorées": "multicolour",
+  "colorés": "multicolour",
+  "colorée": "multicolour",
+  "coloré": "multicolour",
   // Aspect de la matière
   dentelle: "lace",
   "brodé": "embroidered",
@@ -79,6 +86,10 @@ const MOTS: Record<string, string> = {
   "croisé": "double-breasted",
   // Chaussures
   chelsea: "chelsea",
+  montantes: "high-top",
+  montants: "high-top",
+  montante: "high-top",
+  montant: "high-top",
   // Chapeaux (15/10/2026) : le « Chapeau fedora souple » (sous-type « Chapeau ») était dessiné en casquette.
   fedora: "fedora",
   // Bijoux
