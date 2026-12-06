@@ -9,6 +9,7 @@ import {
   FeuilleVille,
   I_BOUCLIER,
   I_BULLE,
+  I_ENVELOPPE,
   I_ETOILE,
   I_CALENDRIER,
   I_CLOCHE,
@@ -470,6 +471,17 @@ export default function PreferencesScreen() {
               // directement la messagerie de l'appareil vers le support ; l'adresse n'est plus affichée.
               onClick={() => {
                 window.location.href = `mailto:${EMAIL_SUPPORT}?subject=${encodeURIComponent("Capsela")}`;
+              }}
+            />
+            {/* SUGGÉRER UNE FONCTIONNALITÉ (06/12/2026, demandé en capture d'une autre app) : la messagerie s'ouvre vers le support, objet
+                prérempli, pour distinguer une idée d'une question. */}
+            <LigneProfil
+              icone={I_ENVELOPPE}
+              titre={t("Suggérer une nouvelle fonctionnalité")}
+              valeur={<Sous>{t("Une idée pour Capsela ? Dis-la-nous.")}</Sous>}
+              renseigne
+              onClick={() => {
+                window.location.href = `mailto:${EMAIL_SUPPORT}?subject=${encodeURIComponent("Suggestion de fonctionnalité")}`;
               }}
             />
           </Section>

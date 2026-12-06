@@ -124,6 +124,8 @@ export const I_QUESTION = (
 );
 /** Une étoile (Noter Capsela, 04/12/2026). */
 export const I_ETOILE = <path d="M12 4.2l2.3 4.8 5.2.7-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2-3.8-3.6 5.2-.7z" {...T} />;
+/** Une enveloppe (Suggérer une fonctionnalité, 06/12/2026). */
+export const I_ENVELOPPE = <path d="M4.5 6.5h15v11h-15zM4.8 7l7.2 5.6L19.2 7" {...T} />;
 export const I_BULLE = <path d="M4.5 11.5c0-3.9 3.4-7 7.5-7s7.5 3.1 7.5 7-3.4 7-7.5 7c-1 0-2-.2-2.9-.5L5 19.5l1-3.4c-1-1.3-1.5-2.9-1.5-4.6z" {...T} />;
 export const I_REPRENDRE = <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4" {...T} />;
 export const I_SORTIE = <path d="M13.5 4.5h-7a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h7M10.5 12h9M16.5 8.5L20 12l-3.5 3.5" {...T} />;
