@@ -76,6 +76,7 @@ import {
 import Card from "@/components/Card";
 import IllustrationSilhouette from "@/components/IllustrationSilhouette";
 import { QUESTIONS_QUIZ, numeroQuestion, repondre, type EtatQuiz } from "@/lib/quizSilhouette";
+import { CONSEILS_SILHOUETTE } from "@/lib/conseilsSilhouette";
 import SyntheseProfil from "@/components/SyntheseProfil";
 import { dureeDecompteSynthese, libelleDecompte } from "@/lib/syntheseProfil";
 import { currentSeasonKey } from "@/lib/capsule";
@@ -935,6 +936,31 @@ export default function ProfileSetupScreen() {
           <p className="text-[13px] text-muted leading-[1.5] mt-[6px]" style={{ textWrap: "pretty" }}>
             {MORPHO_HINTS[quiz.resultat]}
           </p>
+          {/* Ce que Capsela privilégie et évite pour cette silhouette (06/12/2026, conseilsSilhouette.ts) : des règles du moteur. */}
+          {CONSEILS_SILHOUETTE[quiz.resultat] && (
+            <div className="w-full text-left mt-[16px] pt-[14px] border-t border-border flex flex-col gap-[12px]">
+              {(
+                [
+                  ["Capsela privilégie", CONSEILS_SILHOUETTE[quiz.resultat].privilegier, "M5 12.5l4.5 4.5L19 7.5"],
+                  ["Capsela évite", CONSEILS_SILHOUETTE[quiz.resultat].eviter, "M6 12h12"],
+                ] as const
+              ).map(([titre, lignes, trace]) => (
+                <div key={titre}>
+                  <div className="t-surtitre text-muted">{titre}</div>
+                  <ul className="mt-[6px] flex flex-col gap-[6px]">
+                    {lignes.map((l) => (
+                      <li key={l} className="flex gap-[9px] text-[13px] text-ink-soft leading-[1.45]">
+                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" className="flex-shrink-0 mt-[3px] text-terracotta">
+                          <path d={trace} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        {l}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
           <Button
             className="mt-[18px]"
             onClick={() => {
