@@ -1,4 +1,5 @@
 import { sansBarre } from "./barre";
+import { marqueDuLien } from "./marquesPartenaires";
 import { getSupabase, isSupabaseConfigured } from "./supabase";
 import { manchesDepuis } from "./manches";
 import { aUneLongueur, longueurDepuis } from "./forme";
@@ -417,6 +418,8 @@ export function rowToCatalogItem(row: VestiaireRow): CatalogItem | null {
     // ÉPUISÉE CHEZ LE MARCHAND, PAS DE « ACHETER » (03/12/2026, migration 0072, scripts/verifier-stock-affiliation.mjs) : seulement quand
     // la vérification du stock a dit false ; jamais vérifiée (null) ou avant la migration (absente), le lien reste, comme avant.
     affLink: row.affiliation_disponible === false ? undefined : row.lien_affiliation || undefined,
+    // La marque du partenaire (06/12/2026, marquesPartenaires.ts) : seulement tant que la pièce est en stock, comme « Acheter ».
+    ...(row.affiliation_disponible !== false && marqueDuLien(row.lien_affiliation) ? { brand: marqueDuLien(row.lien_affiliation) } : {}),
     necessiteSoleil: mapNecessiteSoleil(row.necessite_soleil),
     resistePluie: row.resiste_pluie ?? undefined,
     occasion: mapOccasions(row.occasions),
