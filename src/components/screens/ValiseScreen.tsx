@@ -3,7 +3,8 @@
 import PourLExterieur from "@/components/PourLExterieur";
 import { separerCoucheExterieure } from "@/lib/coucheExterieure";
 import { lookContreLaMeteo } from "@/lib/meteoDuLook";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { masquerMenuActions } from "@/lib/menuActions";
 import AppHeader from "@/components/AppHeader";
 import BottomSheet from "@/components/BottomSheet";
 import FilEtapes from "@/components/FilEtapes";
@@ -1063,6 +1064,13 @@ export default function ValiseScreen() {
   );
 
   const [vue, setVue] = useState<Vue>({ nom: "etape" });
+  // LE « + » SUR LA VALISE COMPOSÉE (06/12/2026, signalé : « il manque le + ici »). Comme sur l'accueil de Planifier : il vit là où la
+  // barre du bas revient (le résultat, un look, une pièce) et s'efface pendant les étapes, qui posent leur propre bouton en bas.
+  const avecBarreDuBas = vue.nom === "resultat" || vue.nom === "look" || vue.nom === "piece";
+  useLayoutEffect(() => {
+    masquerMenuActions("valise-parcours", !avecBarreDuBas);
+  }, [avecBarreDuBas]);
+  useLayoutEffect(() => () => masquerMenuActions("valise-parcours", false), []);
   const [etape, setEtape] = useState(1);
   /**
    * LA VALISE AFFICHÉE vient du store (27/09/2026) : les valises sont une
