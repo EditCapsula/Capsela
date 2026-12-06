@@ -258,7 +258,6 @@ export default function PreferencesScreen() {
   const [langueOuverte, setLangueOuverte] = useState(false);
   const [unitesOuvertes, setUnitesOuvertes] = useState(false);
   const [tutorielOuvert, setTutorielOuvert] = useState(false);
-  const [contactOuvert, setContactOuvert] = useState(false);
   // Noter Capsela (04/12/2026, notation.ts) : l'adresse de l'avis selon la plateforme ; sur iPhone, la fiche App Store de Versions.
   const [notationOuverte, setNotationOuverte] = useState(false);
   const [note, setNote] = useState(0);
@@ -272,7 +271,6 @@ export default function PreferencesScreen() {
     };
   }, []);
   const urlAvis = urlNotation(plateformeStore(), ficheIos);
-  const [adresseCopiee, setAdresseCopiee] = useState(false);
   const [reinitFaite, setReinitFaite] = useState(false);
   // La notification suit le réglage (04/11/2026, notifications.ts) : chaque changement de l'interrupteur ou de l'heure la
   // reprogramme. `etatNotif` dit ce que le téléphone a répondu — autorisation refusée, ou web, où rien n'est envoyé.
@@ -319,15 +317,6 @@ export default function PreferencesScreen() {
     if (v.ecran === "home") actions.goHome();
     else if (v.ecran === "wardrobe") actions.goWardrobe();
     else if (v.ecran === "capsule") actions.goCapsule();
-  };
-
-  const copierAdresse = async () => {
-    try {
-      await navigator.clipboard.writeText(EMAIL_SUPPORT);
-      setAdresseCopiee(true);
-    } catch {
-      setAdresseCopiee(false);
-    }
   };
 
   const seDeconnecter = async () => {
@@ -475,11 +464,12 @@ export default function PreferencesScreen() {
             <LigneProfil
               icone={I_BULLE}
               titre={t("Contacter Capsela")}
-              valeur={<Sous>{EMAIL_SUPPORT}</Sous>}
+              valeur={<Sous>{t("Une question, une remarque ? Écris-nous.")}</Sous>}
               renseigne
+              // CONTACTER CAPSELA (06/12/2026, demandé : « enlève mon adresse e-mail et intègre un mailto ») : la ligne ouvre
+              // directement la messagerie de l'appareil vers le support ; l'adresse n'est plus affichée.
               onClick={() => {
-                setAdresseCopiee(false);
-                setContactOuvert(true);
+                window.location.href = `mailto:${EMAIL_SUPPORT}?subject=${encodeURIComponent("Capsela")}`;
               }}
             />
           </Section>
@@ -775,22 +765,6 @@ export default function PreferencesScreen() {
             </Rangee>
           ))}
         </Card>
-      </BottomSheet>
-
-      {/* CONTACTER CAPSELA : la messagerie s'ouvre vers l'adresse du support ; l'adresse est affichée et se copie, au cas où
-          aucune messagerie ne s'ouvre sur l'appareil. Aucun délai de réponse n'est promis. */}
-      <BottomSheet title={t("Contacter Capsela")} open={contactOuvert} onClose={() => setContactOuvert(false)}>
-        <div className="text-[13px] text-ink leading-[1.55]">{t("Une question, une remarque ? Écris-nous :")}</div>
-        <div className="text-[15px] text-ink font-medium mt-[6px] [overflow-wrap:anywhere]">{EMAIL_SUPPORT}</div>
-        <a
-          href={`mailto:${EMAIL_SUPPORT}`}
-          className="mt-[20px] rounded-full t-bouton min-h-[52px] px-5 flex w-full items-center justify-center bg-terracotta-deep active:bg-terracotta-hover text-cream"
-        >
-          {t("Écrire un e-mail")}
-        </a>
-        <Button variante="secondaire" className="mt-[10px]" onClick={copierAdresse}>
-          {adresseCopiee ? t("Adresse copiée") : t("Copier l'adresse")}
-        </Button>
       </BottomSheet>
 
       <BottomSheet title="Réinitialiser les préférences" open={confirmerReinit} onClose={() => setConfirmerReinit(false)}>

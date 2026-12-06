@@ -37,6 +37,7 @@ import { buildImagePrompt, CATEGORY_CANON, CATEGORY_FOLDER, type TrendRule, type
 import { computeVisualKey, normalizeVisualColor, normalizeVisualSubtype } from "../_shared/visualKey.ts";
 import { signatureDesDetails } from "../_shared/detailsDuNom.ts";
 import { toWebp } from "../_shared/webp.ts";
+import { detourerAvecFournisseur } from "../_shared/detourage.ts";
 import { ADMIN_KEY_MISSING, getAdminKey } from "../_shared/adminKey.ts";
 import { authentifier, consommerQuota, estAppelantAdmin, estCompteAdministrateur, jetonDepuisEntete, limiteDepuisEnv } from "../_shared/protection.ts";
 
@@ -744,24 +745,42 @@ async function mirrorToArticle(
 }
 
 async function callImageApi(apiKey: string, model: string, quality: string, prompt: string): Promise<Uint8Array> {
-  const res = await fetch("https://api.openai.com/v1/images/generations", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    // background/output_format : fond transparent si le modèle le permet
-    // (gpt-image-1) — préservé en PNG pour que la conversion WebP en aval
-    // garde le canal alpha. Repli sur fond ivoire côté frontend si jamais
-    // le modèle utilisé ne supporte pas ces deux paramètres (ignorés sans
-    // erreur par l'API dans ce cas).
-    body: JSON.stringify({ model, prompt, size: "1024x1024", quality, n: 1, background: "transparent", output_format: "png" }),
-  });
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(`Échec génération image (${res.status}) : ${detail.slice(0, 300)}`);
+  const demander = (background: "transparent" | "opaque", texte: string) =>
+    fetch("https://api.openai.com/v1/images/generations", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      // Fond transparent si le modèle le permet, en PNG pour que la conversion WebP en aval garde le canal alpha.
+      body: JSON.stringify({ model, prompt: texte, size: "1024x1024", quality, n: 1, background, output_format: "png" }),
+    });
+  const lire = async (res: Response) => {
+    const data = await res.json();
+    const b64 = data?.data?.[0]?.b64_json;
+    if (!b64) throw new Error("Réponse OpenAI sans image (b64_json manquant).");
+    return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  };
+  const res = await demander("transparent", prompt);
+  if (res.ok) return await lire(res);
+  const detail = await res.text().catch(() => "");
+  /*
+   * UN MODÈLE SANS FOND TRANSPARENT (06/12/2026 : gpt-image-2, le seul modèle stable encore ouvert à la clé, refuse « background:
+   * transparent »). L'image est alors demandée sur un fond blanc uni, puis détourée par Photoroom (_shared/detourage.ts, la clé
+   * PHOTOROOM_API_KEY du détourage des photos du dressing) : les visuels du catalogue restent détourés, comme avant. Sans clé ou si le
+   * détourage échoue, une erreur — jamais un visuel à fond blanc posé dans les compositions.
+   */
+  if (res.status === 400 && /transparent background is not supported/i.test(detail)) {
+    const opaque = await demander("opaque", `${prompt}\n\nBackground: plain, uniform pure white (#FFFFFF), nothing else in the frame.`);
+    if (!opaque.ok) {
+      const d = await opaque.text().catch(() => "");
+      throw new Error(`Échec génération image (${opaque.status}) : ${d.slice(0, 300)}`);
+    }
+    const octets = await lire(opaque);
+    const cle = Deno.env.get("PHOTOROOM_API_KEY");
+    if (!cle) throw new Error("Fond transparent indisponible pour ce modèle, et détourage non configuré (PHOTOROOM_API_KEY).");
+    const detoure = await detourerAvecFournisseur(fetch, cle, octets);
+    if (!detoure.ok) throw new Error(`Détourage du visuel impossible (${detoure.code}).`);
+    return detoure.octets;
   }
-  const data = await res.json();
-  const b64 = data?.data?.[0]?.b64_json;
-  if (!b64) throw new Error("Réponse OpenAI sans image (b64_json manquant).");
-  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  throw new Error(`Échec génération image (${res.status}) : ${detail.slice(0, 300)}`);
 }
 
 function jsonOk(body: Record<string, unknown>): Response {

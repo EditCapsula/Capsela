@@ -277,6 +277,7 @@ export const EN: Record<string, string> = {
   "Centre d'aide": "Help center",
   "Les réponses aux questions fréquentes.": "Answers to frequently asked questions.",
   "Contacter Capsela": "Contact Capsela",
+  "Une question, une remarque ? Écris-nous.": "A question or a comment? Write to us.",
   "Noter Capsela": "Rate Capsela",
   "Ta note": "Your rating",
   "Donne ton avis sur le store.": "Share your review on the store.",

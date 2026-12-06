@@ -67,68 +67,52 @@ export function VueCompte() {
   };
 
   return (
-    <Bloc titre="Identifiants">
-      <Rangee className="justify-between">
-        <span className="text-[13px] text-muted flex-shrink-0">E-mail</span>
-        <span className="text-[13px] text-ink text-right [overflow-wrap:anywhere]">{email ?? "Non renseigné"}</span>
-      </Rangee>
-      {demoMode || !email ? (
+    <>
+      <Bloc titre="Identifiants">
         <Rangee className="justify-between">
-          <span className="text-[13px] text-muted flex-shrink-0">Modifier mon mot de passe</span>
-          <span className="text-[12px] text-muted text-right">Indisponible en mode démo</span>
+          <span className="text-[13px] text-muted flex-shrink-0">E-mail</span>
+          <span className="text-[13px] text-ink text-right [overflow-wrap:anywhere]">{email ?? "Non renseigné"}</span>
         </Rangee>
-      ) : (
-        <Rangee
-          onClick={envoyerLienMotDePasse}
-          disabled={lienMotDePasse === "envoi" || lienMotDePasse === "envoye"}
-          className="justify-between disabled:cursor-default"
-        >
-          <span className="text-[13px] text-muted flex-shrink-0">Modifier mon mot de passe</span>
-          <span className="text-[12px] text-right" aria-live="polite">
-            {lienMotDePasse === "envoye" ? (
-              <span className="text-muted-3">Lien envoyé à ton adresse e-mail</span>
-            ) : lienMotDePasse === "erreur" ? (
-              <span className="text-rust">Envoi impossible — réessayer</span>
-            ) : lienMotDePasse === "envoi" ? (
-              <span className="text-muted-3">Envoi…</span>
-            ) : (
-              <span className="text-terracotta">Recevoir un lien ›</span>
-            )}
-          </span>
-        </Rangee>
-      )}
-    </Bloc>
+        {demoMode || !email ? (
+          <Rangee className="justify-between">
+            <span className="text-[13px] text-muted flex-shrink-0">Modifier mon mot de passe</span>
+            <span className="text-[12px] text-muted text-right">Indisponible en mode démo</span>
+          </Rangee>
+        ) : (
+          <Rangee
+            onClick={envoyerLienMotDePasse}
+            disabled={lienMotDePasse === "envoi" || lienMotDePasse === "envoye"}
+            className="justify-between disabled:cursor-default"
+          >
+            <span className="text-[13px] text-muted flex-shrink-0">Modifier mon mot de passe</span>
+            <span className="text-[12px] text-right" aria-live="polite">
+              {lienMotDePasse === "envoye" ? (
+                <span className="text-muted-3">Lien envoyé à ton adresse e-mail</span>
+              ) : lienMotDePasse === "erreur" ? (
+                <span className="text-rust">Envoi impossible — réessayer</span>
+              ) : lienMotDePasse === "envoi" ? (
+                <span className="text-muted-3">Envoi…</span>
+              ) : (
+                <span className="text-terracotta">Recevoir un lien ›</span>
+              )}
+            </span>
+          </Rangee>
+        )}
+      </Bloc>
+      <SuppressionCompte />
+    </>
   );
 }
 
-/** Confidentialité et données : consentements, téléchargement, légal, suppression du compte. */
-export function VueDonnees() {
-  const { email, userId, demoMode, deleteAccount, error, clearError } = useAuth();
+/**
+ * SUPPRIMER MON COMPTE (06/12/2026, demandé sur « Mon compte » : « ici on devrait retrouver le CTA Supprimer mon compte »). Le bouton
+ * et sa confirmation, posés sur « Mon compte » et toujours sur « Confidentialité et données » : un seul composant, une seule feuille.
+ */
+function SuppressionCompte() {
+  const { deleteAccount, error, clearError } = useAuth();
   const { actions } = useCapsela();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
-  const consent = useSyncExternalStore(subscribeConsent, readConsent, () => "unknown" as ConsentState);
-  // Le choix donné dans le formulaire publicitaire de Google se change ici, aussi simplement qu'il s'est donné (RGPD).
-  // La ligne n'existe que là où Google l'exige (Espace économique européen, Royaume-Uni), et seulement sur Android.
-  const choixPub = useSyncExternalStore(suivreChoixPublicitaires, choixPublicitairesDisponibles, () => false);
-  const mesureConfiguree = Boolean(idMesure());
-
-  const handleExport = async () => {
-    if (!userId) return;
-    setExporting(true);
-    setExportError(null);
-    try {
-      downloadJson(await buildDataExport(userId, email), exportFileName());
-    } catch (err) {
-      // Un export partiel serait trompeur au regard de l'article 20 : mieux vaut dire que rien n'a été produit.
-      setExportError(err instanceof Error ? err.message : "Export impossible pour le moment.");
-    } finally {
-      setExporting(false);
-    }
-  };
-
   const closeDeleteConfirm = () => {
     if (deleting) return;
     clearError();
@@ -148,50 +132,6 @@ export function VueDonnees() {
 
   return (
     <>
-      <Bloc titre="Mes données">
-        {mesureConfiguree && (
-          <Rangee className="justify-between">
-            <div className="flex-1 min-w-0 pr-2">
-              <div className="text-[13px] text-ink">Autoriser les statistiques d&apos;usage</div>
-              <div className="text-[11px] text-muted mt-[2px] leading-[1.35]">
-                Établies par Google Analytics, pour améliorer l&apos;application. Aucune incidence sur son fonctionnement.
-              </div>
-            </div>
-            <Toggle
-              on={consent === "granted"}
-              onClick={() => setConsent(consent === "granted" ? "denied" : "granted")}
-              label="Autoriser les statistiques d'usage"
-            />
-          </Rangee>
-        )}
-        {choixPub && (
-          <Rangee onClick={() => void ouvrirChoixPublicitaires()} className="justify-between">
-            <span className="flex-1 min-w-0 pr-2">
-              <span className="block text-[13px] text-ink">Choix publicitaires</span>
-              <span className="block text-[11px] text-muted mt-[2px] leading-[1.35]">
-                Pour les vidéos que tu choisis de regarder contre une tenue de plus.
-              </span>
-            </span>
-            <Chevron />
-          </Rangee>
-        )}
-        <EtatVideos />
-        {/* Masqué en mode démo, où rien n'a quitté l'appareil. */}
-        {!demoMode ? (
-          <Rangee onClick={handleExport} disabled={exporting} className="justify-between disabled:opacity-60">
-            <span className="text-[13px] text-ink">{exporting ? "Préparation du fichier…" : "Télécharger mes données"}</span>
-            <Chevron />
-          </Rangee>
-        ) : (
-          <Rangee className="text-[12px] text-muted leading-[1.45]">Mode démo : tes données restent sur cet appareil.</Rangee>
-        )}
-        <Rangee onClick={actions.goLegal} className="justify-between">
-          <span className="text-[13px] text-ink">Informations légales</span>
-          <Chevron />
-        </Rangee>
-      </Bloc>
-      {exportError && <div className="mt-[10px] text-[12px] text-rust leading-[1.5]">{exportError}</div>}
-
       <button
         onClick={() => {
           clearError();
@@ -239,6 +179,84 @@ export function VueDonnees() {
           Annuler
         </button>
       </BottomSheet>
+    </>
+  );
+}
+
+/** Confidentialité et données : consentements, téléchargement, légal, suppression du compte. */
+export function VueDonnees() {
+  const { email, userId, demoMode } = useAuth();
+  const { actions } = useCapsela();
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const consent = useSyncExternalStore(subscribeConsent, readConsent, () => "unknown" as ConsentState);
+  // Le choix donné dans le formulaire publicitaire de Google se change ici, aussi simplement qu'il s'est donné (RGPD).
+  // La ligne n'existe que là où Google l'exige (Espace économique européen, Royaume-Uni), et seulement sur Android.
+  const choixPub = useSyncExternalStore(suivreChoixPublicitaires, choixPublicitairesDisponibles, () => false);
+  const mesureConfiguree = Boolean(idMesure());
+
+  const handleExport = async () => {
+    if (!userId) return;
+    setExporting(true);
+    setExportError(null);
+    try {
+      downloadJson(await buildDataExport(userId, email), exportFileName());
+    } catch (err) {
+      // Un export partiel serait trompeur au regard de l'article 20 : mieux vaut dire que rien n'a été produit.
+      setExportError(err instanceof Error ? err.message : "Export impossible pour le moment.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+
+  return (
+    <>
+      <Bloc titre="Mes données">
+        {mesureConfiguree && (
+          <Rangee className="justify-between">
+            <div className="flex-1 min-w-0 pr-2">
+              <div className="text-[13px] text-ink">Autoriser les statistiques d&apos;usage</div>
+              <div className="text-[11px] text-muted mt-[2px] leading-[1.35]">
+                Établies par Google Analytics, pour améliorer l&apos;application. Aucune incidence sur son fonctionnement.
+              </div>
+            </div>
+            <Toggle
+              on={consent === "granted"}
+              onClick={() => setConsent(consent === "granted" ? "denied" : "granted")}
+              label="Autoriser les statistiques d'usage"
+            />
+          </Rangee>
+        )}
+        {choixPub && (
+          <Rangee onClick={() => void ouvrirChoixPublicitaires()} className="justify-between">
+            <span className="flex-1 min-w-0 pr-2">
+              <span className="block text-[13px] text-ink">Choix publicitaires</span>
+              <span className="block text-[11px] text-muted mt-[2px] leading-[1.35]">
+                Pour les vidéos que tu choisis de regarder contre une tenue de plus.
+              </span>
+            </span>
+            <Chevron />
+          </Rangee>
+        )}
+        <EtatVideos />
+        {/* Masqué en mode démo, où rien n'a quitté l'appareil. */}
+        {!demoMode ? (
+          <Rangee onClick={handleExport} disabled={exporting} className="justify-between disabled:opacity-60">
+            <span className="text-[13px] text-ink">{exporting ? "Préparation du fichier…" : "Télécharger mes données"}</span>
+            <Chevron />
+          </Rangee>
+        ) : (
+          <Rangee className="text-[12px] text-muted leading-[1.45]">Mode démo : tes données restent sur cet appareil.</Rangee>
+        )}
+        <Rangee onClick={actions.goLegal} className="justify-between">
+          <span className="text-[13px] text-ink">Informations légales</span>
+          <Chevron />
+        </Rangee>
+      </Bloc>
+      {exportError && <div className="mt-[10px] text-[12px] text-rust leading-[1.5]">{exportError}</div>}
+
+      <SuppressionCompte />
     </>
   );
 }
