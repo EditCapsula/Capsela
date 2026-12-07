@@ -19,9 +19,6 @@
 export const LIEN_GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=app.capsela";
 export const EMAIL_CONTACT = "capsela.app@gmail.com";
 
-/** La planche de l'accueil : la tenue « pluie, 4° » du film, composée par le moteur avec les pièces du catalogue. */
-export const PLANCHE_ACCUEIL = ["p-manteau.webp", "p-chemise.webp", "p-pantalon.webp", "p-bottines.webp", "p-echarpe.webp"];
-
 /** Les occasions de l'agenda de l'app, avec leurs photos éditoriales (public/editorial/occasions). */
 const OCCASIONS_FR = [
   ["quotidien", "Quotidien · Décontracté"],
@@ -53,7 +50,7 @@ export const TEXTES = {
     nav: { dressing: "Dressing", tenue: "Tenue du jour", agenda: "Agenda", valise: "Valise", premium: "Premium", telecharger: "Télécharger" },
     autreLangue: { libelle: "EN", lien: "/en/" },
     hero: {
-      sur: "Ton styliste de poche",
+      sur: "Ton dressing digital",
       titre: "La bonne tenue,\n*au bon moment.*",
       texte: "Capsela compose tes tenues avec les vêtements que tu as déjà, selon ton style, la météo et ce que tu as prévu.",
       googlePlay: "Télécharger sur Google Play",
@@ -161,7 +158,7 @@ export const TEXTES = {
     nav: { dressing: "Wardrobe", tenue: "Today's outfit", agenda: "Plans", valise: "Suitcase", premium: "Premium", telecharger: "Download" },
     autreLangue: { libelle: "FR", lien: "/" },
     hero: {
-      sur: "Your pocket stylist",
+      sur: "Your digital wardrobe",
       titre: "The right outfit,\n*at the right moment.*",
       texte: "Capsela builds outfits from the clothes you already own, based on your style, the weather and your plans.",
       googlePlay: "Get it on Google Play",
