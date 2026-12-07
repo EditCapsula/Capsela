@@ -54,14 +54,16 @@ export function emailPlausible(email: string): boolean {
  * Seuls la création d'un compte et un nouveau mot de passe sont concernés : la connexion n'applique aucun critère, un compte créé avant
  * cette règle garde son mot de passe.
  *
- * LES MÊMES ENSEMBLES QUE LE SERVEUR (07/12/2026, réglage Supabase vu à l'écran : « Lowercase, uppercase letters, digits and symbols »).
- * Supabase Auth exige au moins une minuscule, une majuscule, un chiffre et un symbole, chacun pris dans un ensemble ASCII fixe : une
- * lettre accentuée ou une espace n'y comptent pas. La liste reprend ces ensembles à l'identique, minuscule comprise — sinon l'app
- * cocherait tout et le serveur refuserait quand même.
+ * LES MÊMES ENSEMBLES QUE LE SERVEUR (07/12/2026, réglage Supabase vu à l'écran). Supabase Auth exige au moins une minuscule, une
+ * majuscule et un chiffre, chacun pris dans un ensemble ASCII fixe : une lettre accentuée n'y compte pas. La liste reprend ces ensembles
+ * à l'identique — sinon l'app cocherait tout et le serveur refuserait quand même.
+ *
+ * PAS DE SYMBOLE OBLIGATOIRE (arbitré le 07/12/2026 par la propriétaire, réglage Supabase passé à « Lowercase, uppercase letters and
+ * digits ») : la longueur compte davantage, et un symbole imposé fait abandonner des inscriptions. Rétablir un critère « symbole »
+ * ici sans rétablir le réglage du serveur, ou l'inverse, désaccorde l'app et le serveur.
  */
-export type CritereMotDePasse = "longueur" | "minuscule" | "majuscule" | "chiffre" | "symbole";
+export type CritereMotDePasse = "longueur" | "minuscule" | "majuscule" | "chiffre";
 
-const SYMBOLES_SERVEUR = "!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~";
 const contientUnDe = (ensemble: string) => (m: string) => [...m].some((c) => ensemble.includes(c));
 
 export const CRITERES_MOT_DE_PASSE: readonly { cle: CritereMotDePasse; libelle: string; respecte: (motDePasse: string) => boolean }[] = [
@@ -69,7 +71,6 @@ export const CRITERES_MOT_DE_PASSE: readonly { cle: CritereMotDePasse; libelle: 
   { cle: "minuscule", libelle: "Au moins une lettre minuscule", respecte: contientUnDe("abcdefghijklmnopqrstuvwxyz") },
   { cle: "majuscule", libelle: "Au moins une lettre majuscule", respecte: contientUnDe("ABCDEFGHIJKLMNOPQRSTUVWXYZ") },
   { cle: "chiffre", libelle: "Au moins un chiffre", respecte: contientUnDe("0123456789") },
-  { cle: "symbole", libelle: "Au moins un symbole (! ? # @ …)", respecte: contientUnDe(SYMBOLES_SERVEUR) },
 ];
 
 /** Les critères que le mot de passe ne respecte pas encore, dans l'ordre de la liste. */

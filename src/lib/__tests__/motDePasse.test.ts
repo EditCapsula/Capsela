@@ -33,18 +33,15 @@ describe("validation", () => {
     expect(validerNouveauMotDePasse("Assez-long-1", "Assez-long-2")).toBe("differents");
     expect(validerNouveauMotDePasse("Assez-long-1", "Assez-long-1")).toBeNull();
   });
-  it("les cinq critères, un par un", () => {
-    expect(criteresManquants("")).toEqual(["longueur", "minuscule", "majuscule", "chiffre", "symbole"]);
-    expect(criteresManquants("abcdefgh")).toEqual(["majuscule", "chiffre", "symbole"]);
-    expect(criteresManquants("Abcdefg1")).toEqual(["symbole"]);
-    expect(criteresManquants("ABC!")).toEqual(["longueur", "minuscule", "chiffre"]);
-    expect(motDePasseRobuste("Capsela#2026")).toBe(true);
+  it("les quatre critères, un par un — aucun symbole exigé", () => {
+    expect(criteresManquants("")).toEqual(["longueur", "minuscule", "majuscule", "chiffre"]);
+    expect(criteresManquants("abcdefgh")).toEqual(["majuscule", "chiffre"]);
+    expect(criteresManquants("ABC1")).toEqual(["longueur", "minuscule"]);
+    expect(motDePasseRobuste("Abcdefg1")).toBe(true);
   });
-  it("les ensembles du serveur (Supabase) : ni accent, ni espace", () => {
-    // Une majuscule accentuée n'est pas une majuscule pour le serveur ; une espace n'est pas un symbole.
-    expect(criteresManquants("Écrue12!")).toEqual(["majuscule"]);
-    expect(criteresManquants("Une robe 2")).toEqual(["symbole"]);
-    expect(motDePasseRobuste("Une-robe-2")).toBe(true);
+  it("les ensembles du serveur (Supabase) : une majuscule accentuée ne compte pas", () => {
+    expect(criteresManquants("Écrue123")).toEqual(["majuscule"]);
+    expect(motDePasseRobuste("Une robe 2")).toBe(true);
   });
 });
 
