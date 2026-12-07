@@ -17,11 +17,20 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { EMAIL_CONTACT, LIEN_GOOGLE_PLAY, PLANCHE_ACCUEIL, TEXTES } from "./textes.mjs";
+import { EMAIL_CONTACT, LIEN_GOOGLE_PLAY, TEXTES } from "./textes.mjs";
 import { lireMarkdown } from "../src/lib/legal/markdown.ts";
 import { DOCUMENTS_LEGAUX } from "../src/lib/legal/documents.ts";
 
 const ICI = dirname(fileURLToPath(import.meta.url));
+/** La planche de l'accueil, composée par le moteur de l'app (scripts/planche-site.audit.ts) : le site ne fait que la poser. */
+const PLANCHE = JSON.parse(readFileSync(join(ICI, "planche-accueil.json"), "utf8"));
+const planche = () =>
+  `<div class="planche" style="aspect-ratio: 100 / ${PLANCHE.hauteur}">${PLANCHE.pieces
+    .map(
+      (p) =>
+        `<img class="pl" src="/medias/${p.fichier}" alt="" style="left:${p.x.toFixed(2)}%;top:${((p.y / PLANCHE.hauteur) * 100).toFixed(2)}%;width:${p.l.toFixed(2)}%;aspect-ratio:${p.l.toFixed(2)} / ${p.h.toFixed(2)};z-index:${p.z};transform:translate(-50%,-50%)${p.angle ? ` rotate(${p.angle}deg)` : ""}">`
+    )
+    .join("")}</div>`;
 const DIST = join(ICI, "dist");
 
 const echapper = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -118,7 +127,7 @@ function accueil(t) {
     <figure class="hero-carte" role="img" aria-label="${echapper(t.hero.carte.alt)}">
       <p class="hero-carte-sur">${echapper(t.hero.carte.sur)}</p>
       <p class="hero-carte-titre">${titre(t.hero.carte.titre)}</p>
-      <div class="planche">${PLANCHE_ACCUEIL.map((p, i) => `<img class="pl pl-${i}" src="/medias/${p}" alt="">`).join("")}</div>
+      ${planche()}
     </figure>
   </section>
 

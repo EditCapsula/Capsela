@@ -19,9 +19,6 @@
 export const LIEN_GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=app.capsela";
 export const EMAIL_CONTACT = "capsela.app@gmail.com";
 
-/** La planche de l'accueil : la tenue « pluie, 4° » du film, composée par le moteur avec les pièces du catalogue. */
-export const PLANCHE_ACCUEIL = ["p-manteau.webp", "p-chemise.webp", "p-pantalon.webp", "p-bottines.webp", "p-echarpe.webp"];
-
 /** Les occasions de l'agenda de l'app, avec leurs photos éditoriales (public/editorial/occasions). */
 const OCCASIONS_FR = [
   ["quotidien", "Quotidien · Décontracté"],
