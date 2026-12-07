@@ -7,7 +7,12 @@
  * personnage généré juste avant) partent en images de référence vers /v1/images/edits — c'est ce qui fait porter au personnage les
  * pièces de l'écran, et garde le même visage d'une scène à l'autre. Une image sans référence passe par /v1/images/generations.
  *
- * Variables : OPENAI_API_KEY (secret du dépôt), SORTIE (dossier), SEULEMENT (facultatif : noms séparés par des virgules).
+ * LES VISAGES RETENUS SONT FIGÉS (07/12/2026) : un portrait de référence validé est gardé dans scripts/pub/references/<nom>.jpg ; il
+ * n'est alors plus régénéré, il sert tel quel de référence. Sans ça, chaque nouvelle génération changerait le visage des personnages.
+ * Le champ `generer` de images-pub.json limite une exécution aux images nommées (une retouche ne refait pas toute la série).
+ *
+ * Variables : OPENAI_API_KEY (secret du dépôt), SORTIE (dossier), SEULEMENT (facultatif : noms séparés par des virgules, prime sur
+ * `generer`).
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -16,7 +21,9 @@ const spec = JSON.parse(readFileSync(new URL("./images-pub.json", import.meta.ur
 const cle = process.env.OPENAI_API_KEY;
 if (!cle) throw new Error("OPENAI_API_KEY absente.");
 const sortie = process.env.SORTIE || "sorties-pub";
-const seulement = (process.env.SEULEMENT || "").split(",").map((s) => s.trim()).filter(Boolean);
+const seulementEnv = (process.env.SEULEMENT || "").split(",").map((s) => s.trim()).filter(Boolean);
+const seulement = seulementEnv.length ? seulementEnv : Array.isArray(spec.generer) ? spec.generer : [];
+const dossierReferences = new URL("./references/", import.meta.url);
 const MODELE = process.env.MODELE || "gpt-image-2";
 mkdirSync(sortie, { recursive: true });
 
@@ -38,9 +45,11 @@ function consigne(img) {
 async function generer(img) {
   const references = [];
   if (img.reference) {
+    const figee = new URL(`${img.reference}.jpg`, dossierReferences);
     const chemin = join(sortie, `${img.reference}.png`);
-    if (!existsSync(chemin)) throw new Error(`Référence absente pour ${img.nom} : ${img.reference}`);
-    references.push({ blob: new Blob([readFileSync(chemin)], { type: "image/png" }), nom: `${img.reference}.png` });
+    if (existsSync(figee)) references.push({ blob: new Blob([readFileSync(figee)], { type: "image/jpeg" }), nom: `${img.reference}.jpg` });
+    else if (existsSync(chemin)) references.push({ blob: new Blob([readFileSync(chemin)], { type: "image/png" }), nom: `${img.reference}.png` });
+    else throw new Error(`Référence absente pour ${img.nom} : ${img.reference}`);
   }
   for (const p of img.pieces) references.push({ blob: await telecharger(spec.base + p), nom: p.split("/").pop() });
   const prompt = consigne(img);
@@ -73,6 +82,10 @@ async function generer(img) {
 let echecs = 0;
 for (const img of spec.images) {
   if (seulement.length && !seulement.includes(img.nom)) continue;
+  if (existsSync(new URL(`${img.nom}.jpg`, dossierReferences))) {
+    console.log(`::notice::${img.nom} : portrait de référence figé, non régénéré.`);
+    continue;
+  }
   try {
     await generer(img);
   } catch (e) {

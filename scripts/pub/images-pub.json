@@ -1,5 +1,8 @@
 {
-  "_note": "Images de départ de la publicité de l'écran d'accueil (07/12/2026). Les tenues sont celles du moteur, validées sur planche : lui A (pluie 4°, Travail, casual chic), elle : robe blazer cintrée noire 1075, bottines à talon 1204, collants 497, manteau camel 819, sac bordeaux 942 (samedi soir, Soirée, créatif + glamour ; choisi par la propriétaire le 07/12/2026). Les visuels du catalogue servent de référence pour que la personne porte EXACTEMENT les pièces montrées à l'écran.",
+  "_note": "Images de départ de la publicité de l'écran d'accueil (07/12/2026). Les tenues sont celles du moteur, validées sur planche : lui A (pluie 4°, Travail, casual chic), elle : robe blazer cintrée noire 1075, bottines à talon 1175 (prune, choisies par la propriétaire), collants 497, manteau camel 819, sac bordeaux 942 (samedi soir, Soirée, créatif + glamour ; choisi par la propriétaire le 07/12/2026). Les visuels du catalogue servent de référence pour que la personne porte EXACTEMENT les pièces montrées à l'écran.",
+  "generer": [
+    "elle-soiree"
+  ],
   "base": "https://tkrbzrazejrxavtfspll.supabase.co/storage/v1/object/public/catalog-images/",
   "style": "Photorealistic high-end fashion advertising photograph, editorial look, natural light, warm and elegant palette of ivory, linen beige, camel, chocolate and terracotta, shallow depth of field, shot on a full-frame camera, 35mm lens. No text, no logo, no watermark, no visible phone screen content. Natural human proportions and hands.",
   "personnages": {
@@ -61,11 +64,11 @@
       "nom": "elle-soiree",
       "personnage": "elle",
       "reference": "elle-reference",
-      "prompt": "Saturday evening, she arrives at a warm, softly lit Parisian restaurant for a friend's birthday dinner, candles and golden bokeh in the background. Full body, she wears exactly the reference garments: the short fitted black double-breasted blazer dress with long sleeves, black semi-opaque tights, the black heeled ankle boots, and the small structured burgundy handbag; the camel mid-length coat is over her arm. Glamorous and creative, radiant.",
+      "prompt": "Saturday evening, she arrives at a warm, softly lit Parisian restaurant for a friend's birthday dinner, candles and golden bokeh in the background. Full body, she wears exactly the reference garments: the short fitted black double-breasted blazer dress with long sleeves, black semi-opaque tights, the plum-purple leather heeled ankle boots with an architectural block heel, and the small structured burgundy handbag; the camel mid-length coat is over her arm. Glamorous and creative, radiant.",
       "pieces": [
         "femme/robes/570-1793545538104.webp",
         "femme/accessoires/59.webp",
-        "femme/chaussures/845-1793546818439.webp",
+        "femme/chaussures/822-1793546511952.webp",
         "femme/sacs/624-1789486507376.webp",
         "femme/manteaux-exterieurs/347.webp"
       ]
