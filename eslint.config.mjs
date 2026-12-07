@@ -18,6 +18,8 @@ const eslintConfig = defineConfig([
     // Projets natifs Capacitor (17/10/2026) : ils contiennent une copie de `out/` après `cap sync` (ignorée par git).
     "ios/**",
     "android/**",
+    // Le site vitrine construit (07/12/2026, site/README.md) : des pages générées, pas du code source.
+    "site/dist/**",
   ]),
   {
     // Les Edge Functions tournent sous Deno, avec leur propre linter : les
