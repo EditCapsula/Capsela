@@ -1,22 +1,22 @@
 {
-  "_note": "Images de départ de la publicité de l'écran d'accueil (07/12/2026). Les tenues sont celles du moteur, validées sur planche : lui A (pluie 4°, Travail, casual chic), elle : robe blazer cintrée noire 1075, bottines à talon 1175 (prune, choisies par la propriétaire), collants 497, manteau camel 819, sac bordeaux 942 (samedi soir, Soirée, créatif + glamour ; choisi par la propriétaire le 07/12/2026). Les visuels du catalogue servent de référence pour que la personne porte EXACTEMENT les pièces montrées à l'écran.",
+  "_note": "Images de départ de la publicité de l'écran d'accueil (07/12/2026). Les tenues sont celles du moteur, validées sur planche : lui A (pluie 4°, Travail, casual chic), elle : robe blazer cintrée noire 1075, bottines à talon 1175 (prune, choisies par la propriétaire), collants 497, manteau camel 819, sac bordeaux 942 (samedi soir, Soirée, créatif + glamour ; choisi par la propriétaire le 07/12/2026). Les visuels du catalogue servent de référence pour que la personne porte EXACTEMENT les pièces montrées à l'écran. 07/12/2026 : lui devient un homme blanc (équilibre du casting, demandé) ; à la fenêtre il n'est PAS encore habillé — la tenue n'apparaît qu'après la proposition de l'app.",
   "generer": [
-    "elle-soiree"
+    "lui-reference",
+    "lui-fenetre-pluie",
+    "lui-rue-pluie"
   ],
   "base": "https://tkrbzrazejrxavtfspll.supabase.co/storage/v1/object/public/catalog-images/",
   "style": "Photorealistic high-end fashion advertising photograph, editorial look, natural light, warm and elegant palette of ivory, linen beige, camel, chocolate and terracotta, shallow depth of field, shot on a full-frame camera, 35mm lens. No text, no logo, no watermark, no visible phone screen content. Natural human proportions and hands.",
   "personnages": {
-    "lui": "a Black man about 35 years old, short hair, neatly groomed beard, contemporary and sophisticated, calm confident expression",
+    "lui": "a white man about 35 years old, short brown hair, neatly groomed beard, contemporary and sophisticated, calm confident expression",
     "elle": "a Black woman about 32 years old, natural curly hair, elegant and contemporary, creative chic allure, warm smile"
   },
   "images": [
     {
       "nom": "lui-reference",
       "personnage": "lui",
-      "prompt": "Character reference portrait: head and shoulders, neutral ivory studio background, soft daylight, looking at the camera. He wears a light sky-blue poplin shirt.",
-      "pieces": [
-        "homme/hauts/157-1793546908969.webp"
-      ]
+      "prompt": "Character reference portrait: head and shoulders, neutral ivory studio background, soft daylight, looking at the camera. He wears a plain white crew-neck t-shirt.",
+      "pieces": []
     },
     {
       "nom": "elle-reference",
@@ -30,14 +30,8 @@
       "nom": "lui-fenetre-pluie",
       "personnage": "lui",
       "reference": "lui-reference",
-      "prompt": "Morning in an elegant Parisian apartment with warm wood and linen tones. He stands by a tall window streaked with rain, holding his phone, glancing outside at the grey rainy sky. He is already dressed in exactly the reference garments: the sky-blue poplin shirt, the beige pleated trousers, the dark brown leather Chelsea boots; the long camel coat is draped over his arm and the thick grey scarf around his neck. Soft cool daylight from the window mixed with warm interior light.",
-      "pieces": [
-        "homme/hauts/157-1793546908969.webp",
-        "homme/pantalons/128.webp",
-        "homme/manteaux-exterieurs/370.webp",
-        "homme/chaussures/702-1792044082005.webp",
-        "homme/accessoires/375.webp"
-      ]
+      "prompt": "Early morning in an elegant Parisian apartment with warm wood and linen tones. He is NOT dressed yet: he wears a plain grey t-shirt and soft dark loungewear trousers, socks, a cup of coffee in one hand and his phone in the other, the phone screen facing away from the camera. He stands by a tall window streaked with rain and looks outside at the grey, cold, rainy sky, wondering what to wear. Soft cool daylight from the window mixed with warm interior light.",
+      "pieces": []
     },
     {
       "nom": "lui-rue-pluie",
