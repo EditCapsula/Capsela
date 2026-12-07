@@ -80,12 +80,13 @@ describe("autoriserFonctionnalite — une règle, la même des deux côtés", ()
     expect(REGLES_ACCES_SERVEUR).toEqual(REGLES_ACCES);
   });
 
-  it("phase de test — AVIS_DE_STYLISTE en accès libre : accordé sans lire premium_access", async () => {
+  it("L'œil de Capsela, Premium (07/12/2026) : refusé au gratuit et quand le statut est illisible, accordé au Premium", async () => {
+    const premium = client({ data: { actif: true, expire_le: null }, error: null });
     const gratuit = client({ data: null, error: null });
     const panne = client({ data: null, error: { message: "timeout" } });
-    expect(await autoriserFonctionnalite(gratuit, { id: "u1" }, "AVIS_DE_STYLISTE", MAINTENANT)).toEqual({ ok: true });
-    expect(await autoriserFonctionnalite(panne, { id: "u1" }, "AVIS_DE_STYLISTE", MAINTENANT)).toEqual({ ok: true });
-    expect([...gratuit.lu, ...panne.lu]).toEqual([]);
+    expect(await autoriserFonctionnalite(premium, { id: "u1" }, "AVIS_DE_STYLISTE", MAINTENANT)).toEqual({ ok: true });
+    expect((await autoriserFonctionnalite(gratuit, { id: "u1" }, "AVIS_DE_STYLISTE", MAINTENANT)).ok).toBe(false);
+    expect((await autoriserFonctionnalite(panne, { id: "u1" }, "AVIS_DE_STYLISTE", MAINTENANT)).ok).toBe(false);
   });
 
   it("PREMIUM_REQUIRED (règle du lancement) : Premium confirmé seulement", async () => {

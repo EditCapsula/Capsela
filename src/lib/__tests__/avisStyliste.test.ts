@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   APPELS_MAX,
   choisirPiecesDressing,
@@ -125,21 +125,10 @@ describe("traiterDemandeAvis — ordre des contrôles (TEST 06 à 09)", () => {
     expect(appels).toHaveLength(0);
   });
 
-  it("phase de test (ACCES_LIBRE) — compte gratuit, photo valide : 200, un appel", async () => {
-    expect(REGLES_ACCES.AVIS_DE_STYLISTE).toBe("ACCES_LIBRE");
-    const { d, appels } = deps({ premium: lecteur({ data: null, error: { message: "relation does not exist" } }) });
-    expect((await traiterDemandeAvis(AUTH, { image: IMAGE }, d)).statut).toBe(200);
-    expect(appels).toHaveLength(1);
-  });
-
-  // Règle du lancement : on bascule la règle comme le fera la réactivation
-  // du paywall, et les refus restent ceux arbitrés le 25/09/2026.
+  // L'œil de Capsela est Premium depuis le 07/12/2026 : les refus restent ceux arbitrés le 25/09/2026.
   describe("sous PREMIUM_REQUIRED", () => {
-    beforeEach(() => {
-      REGLES_ACCES.AVIS_DE_STYLISTE = "PREMIUM_REQUIRED";
-    });
-    afterEach(() => {
-      REGLES_ACCES.AVIS_DE_STYLISTE = "ACCES_LIBRE";
+    it("la règle en vigueur est PREMIUM_REQUIRED", () => {
+      expect(REGLES_ACCES.AVIS_DE_STYLISTE).toBe("PREMIUM_REQUIRED");
     });
 
     it("TEST 08 — compte gratuit qui appelle l'endpoint directement : 403, aucun appel", async () => {

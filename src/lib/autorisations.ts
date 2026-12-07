@@ -10,13 +10,10 @@ import type { EtatPremium } from "./premium";
  */
 
 /**
- * PHASE DE TEST (26/09/2026) : l'Avis de styliste est en ACCES_LIBRE tant que
- * Capsela n'est pas lancée publiquement — la propriétaire doit pouvoir le
- * tester en production sans abonnement. La logique Premium reste entière
- * (PREMIUM_REQUIRED ci-dessous, Gate, contrôle serveur) : pour remettre le
- * paywall au lancement, repasser la valeur à "PREMIUM_REQUIRED" ICI ET dans
- * supabase/functions/_shared/premium.ts (le test miroir exige les deux), puis
- * redéployer la fonction `stylist-advice`.
+ * L'ŒIL DE CAPSELA, PREMIUM (07/12/2026, décidé : « il faut remettre l'œil de Capsela en premium partout »). Fin de la phase de test
+ * ouverte le 26/09/2026 (ACCES_LIBRE pour tester en production sans abonnement). La même valeur ICI ET dans
+ * supabase/functions/_shared/premium.ts (le test miroir exige les deux) ; la fonction `stylist-advice` est redéployée par le workflow
+ * des fonctions à la fusion sur main.
  */
 /**
  * LE TICKET DE CAISSE, MASQUÉ PARTOUT (16/11/2026, décidé par la propriétaire après un retour utilisateur : « les visuels générés à titre
@@ -30,7 +27,7 @@ import type { EtatPremium } from "./premium";
 export const TICKET_DE_CAISSE_VISIBLE = false;
 
 export const REGLES_ACCES: Record<"AVIS_DE_STYLISTE" | "PREPARER_VALISE" | "LIRE_TICKET", RegleAcces> = {
-  AVIS_DE_STYLISTE: "ACCES_LIBRE",
+  AVIS_DE_STYLISTE: "PREMIUM_REQUIRED",
   // Préparer sa valise : GRATUITE depuis le 30/10/2026 (décidé : « enlève le premium de la préparation de valise »). Le 06/11/2026,
   // la propriétaire annonce qu'elle redeviendra Premium « à l'avenir » (date non fixée) : alors PREMIUM_REQUIRED ici ET dans l'autre
   // copie (test miroir). Aucun appel serveur ne la sert (tout est calculé sur l'appareil) : seule la règle client agit.
