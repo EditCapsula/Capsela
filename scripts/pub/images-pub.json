@@ -1,0 +1,74 @@
+{
+  "_note": "Images de départ de la publicité de l'écran d'accueil (07/12/2026). Les tenues sont celles du moteur, validées sur planche : lui A (pluie 4°, Travail, casual chic), elle : robe blazer cintrée noire 1075, bottines à talon 1204, collants 497, manteau camel 819, sac bordeaux 942 (samedi soir, Soirée, créatif + glamour ; choisi par la propriétaire le 07/12/2026). Les visuels du catalogue servent de référence pour que la personne porte EXACTEMENT les pièces montrées à l'écran.",
+  "base": "https://tkrbzrazejrxavtfspll.supabase.co/storage/v1/object/public/catalog-images/",
+  "style": "Photorealistic high-end fashion advertising photograph, editorial look, natural light, warm and elegant palette of ivory, linen beige, camel, chocolate and terracotta, shallow depth of field, shot on a full-frame camera, 35mm lens. No text, no logo, no watermark, no visible phone screen content. Natural human proportions and hands.",
+  "personnages": {
+    "lui": "a Black man about 35 years old, short hair, neatly groomed beard, contemporary and sophisticated, calm confident expression",
+    "elle": "a Black woman about 32 years old, natural curly hair, elegant and contemporary, creative chic allure, warm smile"
+  },
+  "images": [
+    {
+      "nom": "lui-reference",
+      "personnage": "lui",
+      "prompt": "Character reference portrait: head and shoulders, neutral ivory studio background, soft daylight, looking at the camera. He wears a light sky-blue poplin shirt.",
+      "pieces": [
+        "homme/hauts/157-1793546908969.webp"
+      ]
+    },
+    {
+      "nom": "elle-reference",
+      "personnage": "elle",
+      "prompt": "Character reference portrait: head and shoulders, neutral ivory studio background, soft daylight, looking at the camera. She wears a fitted black double-breasted blazer dress with long sleeves.",
+      "pieces": [
+        "femme/robes/570-1793545538104.webp"
+      ]
+    },
+    {
+      "nom": "lui-fenetre-pluie",
+      "personnage": "lui",
+      "reference": "lui-reference",
+      "prompt": "Morning in an elegant Parisian apartment with warm wood and linen tones. He stands by a tall window streaked with rain, holding his phone, glancing outside at the grey rainy sky. He is already dressed in exactly the reference garments: the sky-blue poplin shirt, the beige pleated trousers, the dark brown leather Chelsea boots; the long camel coat is draped over his arm and the thick grey scarf around his neck. Soft cool daylight from the window mixed with warm interior light.",
+      "pieces": [
+        "homme/hauts/157-1793546908969.webp",
+        "homme/pantalons/128.webp",
+        "homme/manteaux-exterieurs/370.webp",
+        "homme/chaussures/702-1792044082005.webp",
+        "homme/accessoires/375.webp"
+      ]
+    },
+    {
+      "nom": "lui-rue-pluie",
+      "personnage": "lui",
+      "reference": "lui-reference",
+      "prompt": "He walks out of a Haussmann building onto a Paris street in light cold rain, wet cobblestones reflecting warm shop lights, early morning. Full body, he wears exactly the reference garments: the long camel coat over the sky-blue poplin shirt, the beige pleated trousers, the dark brown leather Chelsea boots, the thick grey scarf, and the black leather crossbody bag. He looks comfortable and confident despite the rain.",
+      "pieces": [
+        "homme/manteaux-exterieurs/370.webp",
+        "homme/hauts/157-1793546908969.webp",
+        "homme/pantalons/128.webp",
+        "homme/chaussures/702-1792044082005.webp",
+        "homme/accessoires/375.webp",
+        "unisexe/sacs/966-1794498844225.webp"
+      ]
+    },
+    {
+      "nom": "elle-agenda",
+      "personnage": "elle",
+      "reference": "elle-reference",
+      "prompt": "Late afternoon in a warm, elegant apartment with ivory walls and terracotta accents. She sits on a linen sofa, smiling while looking at her phone, planning her evening; the phone screen faces away from the camera. Casual at-home outfit: a soft ivory knit sweater. Warm golden window light.",
+      "pieces": []
+    },
+    {
+      "nom": "elle-soiree",
+      "personnage": "elle",
+      "reference": "elle-reference",
+      "prompt": "Saturday evening, she arrives at a warm, softly lit Parisian restaurant for a friend's birthday dinner, candles and golden bokeh in the background. Full body, she wears exactly the reference garments: the short fitted black double-breasted blazer dress with long sleeves, black semi-opaque tights, the black heeled ankle boots, and the small structured burgundy handbag; the camel mid-length coat is over her arm. Glamorous and creative, radiant.",
+      "pieces": [
+        "femme/robes/570-1793545538104.webp",
+        "femme/accessoires/59.webp",
+        "femme/chaussures/845-1793546818439.webp",
+        "femme/sacs/624-1789486507376.webp",
+        "femme/manteaux-exterieurs/347.webp"
+      ]
+    }
+  ]
+}
