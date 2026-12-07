@@ -53,6 +53,15 @@ a { color: inherit; }
 @media (min-width: 1000px) { .entete-liens { display: flex; } .lien-premium { display: inline; } }
 @media (max-width: 560px) { .entete { grid-template-columns: auto 1fr; } .entete-logo { grid-column: 1; } .entete-actions { grid-column: 2; } }
 
+/* L'onglet Femme / Homme (site.js) : une seule version visible, femme par défaut. */
+html:not([data-genre="homme"]) [data-pour="homme"] { display: none !important; }
+html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
+.onglets-genre { grid-column: 1 / -1; justify-self: center; display: inline-flex; padding: 4px; border-radius: 999px; background: var(--carte); border: 1px solid var(--filet); }
+.onglets-genre button { border: 0; background: transparent; padding: 8px 22px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+.onglets-genre button[aria-pressed="true"] { background: var(--terracotta); color: var(--sur-terracotta); }
+.onglets-genre button:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
+@media (max-width: 560px) { .onglets-genre { grid-column: 1 / -1; } }
+
 /* Accueil : la promesse de l'app, et sa planche « Pour ton quotidien » */
 .hero { max-width: var(--large); margin: 0 auto; padding: clamp(40px, 7vw, 100px) var(--bord); display: grid; gap: 48px; align-items: center; }
 @media (min-width: 960px) { .hero { grid-template-columns: 1.05fr .95fr; gap: 72px; } }
@@ -70,8 +79,8 @@ a { color: inherit; }
 
 /* Chapitres : photo éditoriale et vraie capture de l'app */
 .chapitre { max-width: var(--large); margin: 0 auto; padding: clamp(56px, 8vw, 110px) var(--bord); display: grid; gap: 56px; align-items: center; }
-@media (min-width: 900px) { .chapitre { grid-template-columns: 1fr 1fr; gap: 88px; } .chapitre.inverse .chapitre-visuel { order: 2; } }
-.chapitre-visuel { position: relative; width: 100%; max-width: 470px; justify-self: center; padding-right: 20%; }
+@media (min-width: 900px) { .chapitre { grid-template-columns: 1fr 1fr; gap: 88px; } .chapitre.inverse .chapitre-visuels { order: 2; } }
+.chapitre-visuel { position: relative; width: 100%; max-width: 470px; margin: 0 auto; padding-right: 20%; }
 .chapitre-visuel.sans-ecran { padding-right: 0; max-width: 420px; }
 .chapitre-photo { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 28px; }
 .telephone { width: 210px; padding: 7px; border-radius: 36px; background: var(--encre); box-shadow: 0 30px 60px -26px rgba(29, 26, 22, .5); }
@@ -100,6 +109,24 @@ a { color: inherit; }
 .styles-liste img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 22px; }
 .styles-liste strong { display: block; margin-top: 12px; font-family: var(--serif); font-weight: 400; font-size: 22px; font-variation-settings: "opsz" 11; }
 .styles-liste span { display: block; margin-top: 2px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+
+/* Personnalisation : couleurs, colorimétrie, silhouette */
+.perso { padding: clamp(56px, 8vw, 100px) var(--bord); background: var(--carte); border-block: 1px solid var(--filet); }
+.texte-centre { margin: 0 auto; }
+.perso-cartes { max-width: var(--large); margin: 40px auto 0; display: grid; gap: 18px; }
+@media (min-width: 900px) { .perso-cartes { grid-template-columns: repeat(3, 1fr); } }
+.perso-carte { background: var(--creme); border: 1px solid var(--filet); border-radius: 26px; padding: 22px; display: flex; flex-direction: column; }
+.perso-carte h3 { font-family: var(--serif); font-weight: 400; font-size: 26px; font-variation-settings: "opsz" 11; margin: 18px 0 6px; }
+.perso-carte p { margin: 0; color: var(--encre-douce); font-size: 15.5px; }
+.perso-visuel { min-height: 170px; display: flex; align-items: center; justify-content: center; }
+.pastilles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; width: 100%; max-width: 300px; }
+.pastilles span { aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(29, 26, 22, .08); }
+.saisons { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; width: 100%; }
+.saisons figure { margin: 0; text-align: center; }
+.saisons img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; }
+.saisons figcaption { margin-top: 6px; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.silhouettes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; }
+.silhouettes img { width: 100%; border-radius: 12px; }
 
 /* Film */
 .film { padding: clamp(56px, 8vw, 100px) var(--bord); background: var(--encre); color: var(--creme); }
