@@ -53,7 +53,7 @@ export const TEXTES = {
     nav: { dressing: "Dressing", tenue: "Tenue du jour", agenda: "Agenda", valise: "Valise", premium: "Premium", telecharger: "Télécharger" },
     autreLangue: { libelle: "EN", lien: "/en/" },
     hero: {
-      sur: "Ton styliste de poche",
+      sur: "Ton dressing digital",
       titre: "La bonne tenue,\n*au bon moment.*",
       texte: "Capsela compose tes tenues avec les vêtements que tu as déjà, selon ton style, la météo et ce que tu as prévu.",
       googlePlay: "Télécharger sur Google Play",
@@ -161,7 +161,7 @@ export const TEXTES = {
     nav: { dressing: "Wardrobe", tenue: "Today's outfit", agenda: "Plans", valise: "Suitcase", premium: "Premium", telecharger: "Download" },
     autreLangue: { libelle: "FR", lien: "/" },
     hero: {
-      sur: "Your pocket stylist",
+      sur: "Your digital wardrobe",
       titre: "The right outfit,\n*at the right moment.*",
       texte: "Capsela builds outfits from the clothes you already own, based on your style, the weather and your plans.",
       googlePlay: "Get it on Google Play",
