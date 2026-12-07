@@ -41,5 +41,6 @@ Un second projet Vercel, dans le même dépôt :
 
 - Les mentions légales (SIREN, adresse) : dans `docs/legal`, puis `npm run legal:generer` pour l'app ; le site les relit à chaque construction.
 - Une capture de l'écran Planifier, pour la section « Tes planifications » (elle montre une photo en attendant).
-- Le lien App Store, quand l'app iPhone sera publique (`site/textes.mjs`, `BADGE_APPLE` dans `construire.mjs`).
+- Le lien App Store, quand l'app iPhone sera publique : remplacer le statut « Version iPhone bientôt disponible » (`hero.iphone` dans `site/textes.mjs`) par un second bouton.
+- Les liens partenaires des pièces de la capsule (`PIECES_CAPSULE`, `lien: null`) : après la déclaration du site comme espace promotionnel chez Awin, et pour des pièces en stock.
 - Le film est en français, y compris sur la page anglaise.

@@ -16,6 +16,17 @@
     garde = null;
   }
   appliquer(garde === "homme" ? "homme" : "femme");
+
+  // La hauteur réelle de l'en-tête (il change de hauteur entre ordinateur et téléphone) : une ancre ne cache jamais un titre dessous.
+  const entete = document.querySelector(".entete");
+  const mesurer = () => entete && racine.style.setProperty("--hauteur-entete", `${entete.offsetHeight}px`);
+  mesurer();
+  window.addEventListener("resize", mesurer);
+
+  // Le menu des sections se referme quand on choisit une section.
+  document.querySelectorAll(".menu-mobile nav a").forEach((lien) =>
+    lien.addEventListener("click", () => lien.closest("details")?.removeAttribute("open"))
+  );
   document.addEventListener("click", (e) => {
     const bouton = e.target instanceof Element ? e.target.closest("[data-genre-choix]") : null;
     if (!bouton) return;
