@@ -466,7 +466,6 @@ export const EN: Record<string, string> = {
   "Nuageux": "Cloudy",
   "Brumeux": "Misty",
   "Pluie": "Rain",
-  "Soleil": "Sun", // La légende des looks de l'écran d'accueil (looksAccueil.ts, 07/12/2026)
   "Pluie légère": "Light rain",
   "Pluvieux": "Rainy",
   "Neige": "Snow",

@@ -721,30 +721,3 @@ input.capin[type="date"]::-webkit-date-and-time-value {
   from { width: 100%; }
   to { width: 0%; }
 }
-
-/**
- * Les looks de l'écran d'accueil (WelcomeScreen, 07/12/2026) : quand un look devient visible, ses pièces se posent l'une après
- * l'autre — un fondu et 10 px de descente, 120 ms d'écart. `translate` (et non `transform`) : il s'ajoute au placement et à
- * l'inclinaison que la planche donne à chaque pièce, sans les écraser. Jamais joué si le téléphone demande moins d'animations.
- */
-@keyframes accueil-piece-pose {
-  from {
-    opacity: 0;
-    translate: 0 -10px;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .accueil-planche-active > div > div > * {
-    animation: accueil-piece-pose 0.55s ease-out both;
-  }
-  .accueil-planche-active > div > div > :nth-child(2) { animation-delay: 0.12s; }
-  .accueil-planche-active > div > div > :nth-child(3) { animation-delay: 0.24s; }
-  .accueil-planche-active > div > div > :nth-child(4) { animation-delay: 0.36s; }
-  .accueil-planche-active > div > div > :nth-child(5) { animation-delay: 0.48s; }
-  .accueil-planche-active > div > div > :nth-child(6) { animation-delay: 0.6s; }
-  .accueil-planche-active > div > div > :nth-child(n + 7) { animation-delay: 0.72s; }
-}
