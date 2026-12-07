@@ -16,8 +16,7 @@
  *     (composeWardrobePool). Un lien partenaire n'existe que pour certaines pièces (lien_affiliation, en stock).
  *   · Le ticket de caisse n'est PAS cité : il est masqué partout dans l'app (TICKET_DE_CAISSE_VISIBLE, 16/11/2026).
  *   · Premium : les limites de premium.ts (50 pièces, 2 tenues générées par jour, 2 valises) et les prix de PremiumScreen.tsx.
- *     « L'œil de Capsela » n'est pas présenté comme un avantage Premium : il est en accès libre dans l'app (AVIS_DE_STYLISTE,
- *     autorisations.ts), alors que l'écran Premium de l'app le liste — incohérence signalée à la propriétaire, à trancher.
+ *     « L'œil de Capsela » est Premium (AVIS_DE_STYLISTE, autorisations.ts, 07/12/2026), comme le dit l'écran Premium de l'app.
  *   · La mise à plat n'est pas citée : masquée tant que le plan Photoroom Plus n'est pas pris (miseAPlat.ts).
  * Pas d'avis, pas de statistiques. Une capture d'écran montre ce que dit son texte, sinon le chapitre montre sa seule photo.
  *
@@ -213,7 +212,7 @@ export const TEXTES = {
       titre: "Capsela *Premium.*",
       texte: "Capsela est gratuite, sans limite de temps. Premium lève les limites de la version gratuite.",
       gratuit: { titre: "Gratuit", points: ["Jusqu'à 50 pièces dans ton dressing", "2 tenues générées par jour", "2 valises gardées à la fois", "Ta capsule, ton agenda, l'esprit du séjour"] },
-      premium: { titre: "Premium", points: ["Dressing illimité", "Tenues sans limite", "Valises sans limite"] },
+      premium: { titre: "Premium", points: ["Dressing illimité", "Tenues sans limite", "Valises sans limite", "L'œil de Capsela : un avis sur la photo de ta tenue"] },
       formules: [
         { nom: "Mensuel", prix: "4,99 €", periode: "par mois", note: "Sans engagement" },
         { nom: "Annuel", prix: "54,99 €", periode: "par an", note: "Soit 4,58 € par mois" },
@@ -228,7 +227,7 @@ export const TEXTES = {
         { q: "Comment fonctionne la capsule ?", r: "Capsela sélectionne dans son catalogue des pièces adaptées à ton style, à la saison, à tes couleurs et à ta colorimétrie, ainsi qu'à ta silhouette ou à tes coupes préférées. Là où ton dressing n'a pas encore de pièce, tes tenues s'appuient sur elles. Quand un lien partenaire existe, tu peux retrouver la pièce chez la marque." },
         { q: "Comment les tenues sont-elles personnalisées ?", r: "Chaque tenue tient compte de la météo de ta ville, de ton occasion, de tes styles, de tes couleurs préférées, de ta colorimétrie (les couleurs de ta saison près du visage) et de ta silhouette ou de tes coupes. Capsela varie aussi ses propositions d'un jour à l'autre." },
         { q: "L'application est-elle gratuite ?", r: "Oui, sans limite de temps. La version gratuite garde jusqu'à 50 pièces et 2 valises, et génère 2 tenues par jour." },
-        { q: "Comment fonctionne Capsela Premium ?", r: "Premium lève ces limites : dressing, tenues et valises sans limite. 4,99 € par mois sans engagement, ou 54,99 € par an, par Google Play." },
+        { q: "Comment fonctionne Capsela Premium ?", r: "Premium lève ces limites : dressing, tenues et valises sans limite, et donne accès à L'œil de Capsela, un avis sur la photo de ta tenue. 4,99 € par mois sans engagement, ou 54,99 € par an, par Google Play." },
         { q: "L'application est-elle disponible sur iPhone ?", r: "Pas encore : la version iPhone arrive bientôt sur l'App Store. Capsela est disponible sur Android, via Google Play." },
         { q: "Comment sont utilisées mes données ?", r: "Tes photos et tes réponses servent à faire fonctionner ton dressing, ta capsule et tes tenues. La colorimétrie ne demande jamais de photo de toi. Le détail est dans la politique de confidentialité." },
         { q: "Puis-je supprimer mon compte ?", r: "Oui, à tout moment, depuis les réglages de ton compte dans l'app, ou par e-mail. Tes données sont alors supprimées." },
@@ -383,7 +382,7 @@ export const TEXTES = {
       titre: "Capsela *Premium.*",
       texte: "Capsela is free, with no time limit. Premium lifts the limits of the free version.",
       gratuit: { titre: "Free", points: ["Up to 50 pieces in your wardrobe", "2 generated outfits a day", "2 suitcases kept at a time", "Your capsule, your plans, the spirit of the trip"] },
-      premium: { titre: "Premium", points: ["Unlimited wardrobe", "Unlimited outfits", "Unlimited suitcases"] },
+      premium: { titre: "Premium", points: ["Unlimited wardrobe", "Unlimited outfits", "Unlimited suitcases", "L'œil de Capsela: feedback on a photo of your outfit"] },
       formules: [
         { nom: "Monthly", prix: "€4.99", periode: "per month", note: "No commitment" },
         { nom: "Yearly", prix: "€54.99", periode: "per year", note: "That's €4.58 a month" },
@@ -398,7 +397,7 @@ export const TEXTES = {
         { q: "How does the capsule work?", r: "Capsela picks pieces from its catalogue to suit your style, the season, your colours and colour season, and your silhouette or preferred fits. Wherever your wardrobe has no piece yet, your outfits draw on them. When a partner link exists, you can find the piece at the brand." },
         { q: "How are outfits personalised?", r: "Every outfit takes into account your city's weather, your occasion, your styles, your favourite colours, your colour season (its shades near your face) and your silhouette or fits. Capsela also varies its suggestions from one day to the next." },
         { q: "Is the app free?", r: "Yes, with no time limit. The free version keeps up to 50 pieces and 2 suitcases, and generates 2 outfits a day." },
-        { q: "How does Capsela Premium work?", r: "Premium lifts those limits: unlimited wardrobe, outfits and suitcases. €4.99 a month with no commitment, or €54.99 a year, through Google Play." },
+        { q: "How does Capsela Premium work?", r: "Premium lifts those limits: unlimited wardrobe, outfits and suitcases, plus L'œil de Capsela, feedback on a photo of your outfit. €4.99 a month with no commitment, or €54.99 a year, through Google Play." },
         { q: "Is the app available on iPhone?", r: "Not yet: the iPhone version is coming soon to the App Store. Capsela is available on Android, through Google Play." },
         { q: "How is my data used?", r: "Your photos and answers are used to run your wardrobe, your capsule and your outfits. Your colour season never requires a photo of you. The details are in the privacy policy (in French)." },
         { q: "Can I delete my account?", r: "Yes, at any time, from your account settings in the app, or by email. Your data is then deleted." },

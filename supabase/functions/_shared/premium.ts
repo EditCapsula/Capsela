@@ -97,13 +97,11 @@ export function miseAPlatGratuitePossible(nbUtilisees: number): boolean {
 }
 
 /**
- * PHASE DE TEST (26/09/2026) : ACCES_LIBRE, cf. src/lib/autorisations.ts. Tout
- * compte AUTHENTIFIÉ passe, sans lecture de `premium_access` ; chaque demande
- * déclenche donc un appel payant au modèle. Au lancement : "PREMIUM_REQUIRED"
- * des deux côtés, puis redéployer `stylist-advice`.
+ * L'ŒIL DE CAPSELA, PREMIUM (07/12/2026), cf. src/lib/autorisations.ts : seul un statut Premium confirmé dans `premium_access` passe ;
+ * un statut illisible refuse (503), jamais d'appel payant au modèle sans Premium.
  */
 export const REGLES_ACCES: Record<"AVIS_DE_STYLISTE" | "PREPARER_VALISE" | "LIRE_TICKET", RegleAcces> = {
-  AVIS_DE_STYLISTE: "ACCES_LIBRE",
+  AVIS_DE_STYLISTE: "PREMIUM_REQUIRED",
   // Préparer sa valise : GRATUITE depuis le 30/10/2026 (décidé : « enlève le premium de la préparation de valise »). Le 06/11/2026,
   // la propriétaire annonce qu'elle redeviendra Premium « à l'avenir » (date non fixée) : alors PREMIUM_REQUIRED ici ET dans l'autre
   // copie (test miroir). Aucun appel serveur ne la sert (tout est calculé sur l'appareil) : seule la règle client agit.

@@ -11,7 +11,7 @@ import AppHeader from "@/components/AppHeader";
 import GateAvisStyliste from "@/components/GateAvisStyliste";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import ResultatAvis from "@/components/ResultatAvis";
-import { premiumRequis } from "@/lib/autorisations";
+import { decisionAcces, premiumRequis } from "@/lib/autorisations";
 import { useAuth } from "@/lib/auth";
 import { contexteDepuisProfil, etapesAnalyse, libelleQuota, lireQuotaAvis, niveauQuota, noteQuota, personnalisationAvis, phraseAnalyse, prochainMois, reactionErreur, type QuotaAvis } from "@/lib/avisStylisteClient";
 import { confierPhoto } from "@/lib/importTenue";
@@ -32,9 +32,10 @@ import Card from "@/components/Card";
  * 16) : une analyse lancée continue si l'on quitte l'écran, et l'écran la
  * retrouve — en cours, réussie ou échouée — quand on y revient.
  *
- * ACCÈS. Règle AVIS_DE_STYLISTE (autorisations.ts) : ACCES_LIBRE en phase de
- * test (26/09/2026), PREMIUM_REQUIRED au lancement — on n'arrive alors ici
- * qu'à un statut Premium confirmé. Le contrôle qui compte est serveur : si la fonction
+ * ACCÈS. Règle AVIS_DE_STYLISTE (autorisations.ts) : PREMIUM_REQUIRED depuis le
+ * 07/12/2026 (ACCES_LIBRE pendant la phase de test ouverte le 26/09/2026). Le menu
+ * « + » et le Journal ouvrent cet écran sans décision d'accès : l'écran la prend
+ * donc lui-même à l'entrée (Gate avant toute photo). Le contrôle qui compte reste serveur : si la fonction
  * refuse (compte non Premium), l'écran montre le Premium Gate ; si elle ne
  * peut pas vérifier le statut, un message d'erreur et « Réessayer » — jamais
  * le Gate (arbitré).
@@ -425,6 +426,28 @@ export default function AvisStylisteScreen() {
   /** Refus serveur « non Premium » déjà vu et refermé : ne pas rouvrir le Gate à chaque rendu. */
   const [gateFerme, setGateFerme] = useState<string | null>(null);
 
+  /**
+   * LA DÉCISION D'ACCÈS À L'ENTRÉE (07/12/2026, L'œil de Capsela redevenu Premium) : la même que Planifier — un compte gratuit voit le
+   * Gate avant de prendre une photo, un statut inconnu est vérifié d'abord et, toujours illisible, mène au Gate. Rien n'est décidé ici
+   * tant que la règle est libre.
+   */
+  const [gateEntree, setGateEntree] = useState(false);
+  useEffect(() => {
+    if (!premiumRequis("AVIS_DE_STYLISTE")) return;
+    let annule = false;
+    const decider = async () => {
+      let decision = decisionAcces("AVIS_DE_STYLISTE", etatPremium, false);
+      if (decision === "verification") decision = decisionAcces("AVIS_DE_STYLISTE", await actions.verifierEtatPremium(), true);
+      if (!annule && decision === "gate") setGateEntree(true);
+    };
+    void decider();
+    return () => {
+      annule = true;
+    };
+    // À l'entrée seulement : un changement de statut en cours d'écran passe par le refus serveur et son Gate.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   /** Avis restants ce mois-ci, lus au serveur avant toute demande ; null tant qu'inconnu (rien n'est alors affiché ni bloqué). */
   const [quota, setQuota] = useState<QuotaAvis | null>(null);
   useEffect(() => {
@@ -731,6 +754,18 @@ export default function AvisStylisteScreen() {
         onDecouvrirPremium={() => {
           setGateFerme(cleRefus);
           actions.revenirAApercuAvis();
+          actions.goPremium();
+        }}
+      />
+      {/* Compte gratuit à l'entrée : « Plus tard » ramène à l'accueil, puisque rien ne peut être fait ici sans Premium. */}
+      <GateAvisStyliste
+        open={gateEntree}
+        onClose={() => {
+          setGateEntree(false);
+          actions.goHome();
+        }}
+        onDecouvrirPremium={() => {
+          setGateEntree(false);
           actions.goPremium();
         }}
       />

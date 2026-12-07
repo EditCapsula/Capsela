@@ -4,15 +4,15 @@ import { etatSimule, PROFILS_SIMULES, resoudreProfilSimule } from "../simulation
 
 const MAINTENANT = new Date("2026-09-25T12:00:00Z");
 
-describe("phase de test (26/09/2026) — AVIS_DE_STYLISTE → ACCES_LIBRE", () => {
-  it("accès direct quel que soit le statut, sans vérification ni Gate", () => {
-    for (const etat of ["premium", "gratuit", "inconnu"] as const) {
-      expect(decisionAcces("AVIS_DE_STYLISTE", etat, false)).toBe("acces");
-    }
+describe("L'œil de Capsela, Premium (07/12/2026) — AVIS_DE_STYLISTE → PREMIUM_REQUIRED", () => {
+  it("accès au Premium confirmé, Gate au gratuit, vérification d'abord si le statut est inconnu", () => {
+    expect(decisionAcces("AVIS_DE_STYLISTE", "premium", false)).toBe("acces");
+    expect(decisionAcces("AVIS_DE_STYLISTE", "gratuit", false)).toBe("gate");
+    expect(decisionAcces("AVIS_DE_STYLISTE", "inconnu", false)).toBe("verification");
   });
 
-  it("pas de badge Premium tant que la fonctionnalité est libre", () => {
-    expect(premiumRequis("AVIS_DE_STYLISTE")).toBe(false);
+  it("le badge Premium est affiché", () => {
+    expect(premiumRequis("AVIS_DE_STYLISTE")).toBe(true);
   });
 });
 
