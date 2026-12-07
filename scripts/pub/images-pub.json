@@ -1,8 +1,10 @@
 {
   "_note": "Images de départ de la publicité de l'écran d'accueil (07/12/2026). Les tenues sont celles du moteur, validées sur planche : lui A (pluie 4°, Travail, casual chic), elle : robe blazer cintrée noire 1075, bottines à talon 1175 (prune, choisies par la propriétaire), collants 497, manteau camel 819, sac bordeaux 942 (samedi soir, Soirée, créatif + glamour ; choisi par la propriétaire le 07/12/2026). Les visuels du catalogue servent de référence pour que la personne porte EXACTEMENT les pièces montrées à l'écran. 07/12/2026 : lui devient un homme blanc (équilibre du casting, demandé) ; à la fenêtre il n'est PAS encore habillé — la tenue n'apparaît qu'après la proposition de l'app.",
   "generer": [
-    "elle-dressing",
-    "lui-valise"
+    "lui-dressing",
+    "elle-rue-pluie",
+    "lui-soiree",
+    "elle-valise"
   ],
   "base": "https://tkrbzrazejrxavtfspll.supabase.co/storage/v1/object/public/catalog-images/",
   "style": "Photorealistic high-end fashion advertising photograph, editorial look, natural light, warm and elegant palette of ivory, linen beige, camel, chocolate and terracotta, shallow depth of field, shot on a full-frame camera, 35mm lens. No text, no logo, no watermark, no visible phone screen content. Natural human proportions and hands.",
@@ -86,6 +88,54 @@
         "homme/accessoires/375.webp",
         "homme/chaussures/702-1792044082005.webp",
         "homme/manteaux-exterieurs/370.webp"
+      ]
+    },
+    {
+      "nom": "lui-dressing",
+      "personnage": "lui",
+      "reference": "lui-reference",
+      "prompt": "Bright morning in his elegant bedroom with ivory linen bedding and warm wood. Wearing a simple white t-shirt and dark jeans, he stands by the bed and photographs with his phone the black fine-knit roll-neck sweater laid flat on the ivory bedspread; the phone screen faces away from the camera. Seen slightly from the side so both his relaxed face and the sweater are clearly visible. Soft natural window light.",
+      "pieces": [
+        "homme/pulls-gilets/543-1787592695115.webp"
+      ]
+    },
+    {
+      "nom": "elle-rue-pluie",
+      "personnage": "elle",
+      "reference": "elle-reference",
+      "prompt": "She walks out of a Haussmann building onto a Paris street in light cold rain, wet cobblestones reflecting warm shop lights, early morning. Full body, she wears exactly the reference garments: the camel wool coat over the black fine roll-neck sweater, the beige wide-leg pleated trousers, the cognac leather Chelsea boots, the camel leather tote bag and the terracotta silk scarf. She looks comfortable and confident despite the rain.",
+      "pieces": [
+        "femme/manteaux-exterieurs/584-1789485824634.webp",
+        "femme/pulls-gilets/343.webp",
+        "femme/pantalons/159.webp",
+        "femme/chaussures/588-1789485902973.webp",
+        "femme/sacs/52.webp",
+        "unisexe/accessoires/737-1792045912377.webp"
+      ]
+    },
+    {
+      "nom": "lui-soiree",
+      "personnage": "lui",
+      "reference": "lui-reference",
+      "prompt": "Saturday evening, he arrives at a warm, softly lit Parisian restaurant for a friend's birthday dinner, candles and golden bokeh in the background. Full body, he wears exactly the reference garments: the ivory dress shirt, the black straight trousers, the black leather Chelsea boots; the long camel coat is over his arm. Elegant, relaxed, smiling.",
+      "pieces": [
+        "homme/hauts/122-1793547234614.webp",
+        "homme/pantalons/546-1787592749558.webp",
+        "homme/chaussures/550-1792044941379.webp",
+        "homme/manteaux-exterieurs/370.webp"
+      ]
+    },
+    {
+      "nom": "elle-valise",
+      "personnage": "elle",
+      "reference": "elle-reference",
+      "prompt": "Evening in a warm, elegant bedroom. Wearing a soft ivory knit sweater, she packs an open cognac leather-trimmed suitcase on the bed for a weekend away; neatly folded inside are exactly the reference garments: the black fine roll-neck sweater, the beige wide-leg pleated trousers, the terracotta silk scarf and the cognac leather Chelsea boots; she is placing the folded camel wool coat on top. Relaxed, happy expression, warm lamp light.",
+      "pieces": [
+        "femme/pulls-gilets/343.webp",
+        "femme/pantalons/159.webp",
+        "unisexe/accessoires/737-1792045912377.webp",
+        "femme/chaussures/588-1789485902973.webp",
+        "femme/manteaux-exterieurs/584-1789485824634.webp"
       ]
     }
   ]
