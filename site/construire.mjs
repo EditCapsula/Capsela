@@ -24,11 +24,12 @@ import { DOCUMENTS_LEGAUX } from "../src/lib/legal/documents.ts";
 const ICI = dirname(fileURLToPath(import.meta.url));
 /** La planche de l'accueil, composée par le moteur de l'app (scripts/planche-site.audit.ts) : le site ne fait que la poser. */
 const PLANCHE = JSON.parse(readFileSync(join(ICI, "planche-accueil.json"), "utf8"));
-const planche = () =>
-  `<div class="planche" style="aspect-ratio: 100 / ${PLANCHE.hauteur}">${PLANCHE.pieces
+const GENRES = ["femme", "homme"];
+const planche = (genre) =>
+  `<div class="planche" style="aspect-ratio: 100 / ${PLANCHE[genre].hauteur}">${PLANCHE[genre].pieces
     .map(
       (p) =>
-        `<img class="pl" src="/medias/${p.fichier}" alt="" style="left:${p.x.toFixed(2)}%;top:${((p.y / PLANCHE.hauteur) * 100).toFixed(2)}%;width:${p.l.toFixed(2)}%;aspect-ratio:${p.l.toFixed(2)} / ${p.h.toFixed(2)};z-index:${p.z};transform:translate(-50%,-50%)${p.angle ? ` rotate(${p.angle}deg)` : ""}">`
+        `<img class="pl" src="/medias/${p.fichier}" alt="" style="left:${p.x.toFixed(2)}%;top:${((p.y / PLANCHE[genre].hauteur) * 100).toFixed(2)}%;width:${p.l.toFixed(2)}%;aspect-ratio:${p.l.toFixed(2)} / ${p.h.toFixed(2)};z-index:${p.z};transform:translate(-50%,-50%)${p.angle ? ` rotate(${p.angle}deg)` : ""}">`
     )
     .join("")}</div>`;
 const DIST = join(ICI, "dist");
@@ -49,7 +50,7 @@ const BOUTONS = (t) => `<div class="boutons">
   <span class="bouton bouton-filet" aria-disabled="true">${echapper(t.hero.appStore)}</span>
 </div>`;
 
-function entete(t) {
+function entete(t, avecGenre = false) {
   const n = t.nav;
   return `<header class="entete">
   <nav class="entete-liens" aria-label="${t.langue === "fr" ? "Navigation principale" : "Main navigation"}">
@@ -61,6 +62,7 @@ function entete(t) {
     <a class="langue" href="${t.autreLangue.lien}" hreflang="${t.langue === "fr" ? "en" : "fr"}">${t.autreLangue.libelle}</a>
     <a class="bouton bouton-plein bouton-petit" href="${LIEN_GOOGLE_PLAY}" rel="noopener">${echapper(n.telecharger)}</a>
   </div>
+  ${avecGenre ? `<div class="onglets-genre" role="group" aria-label="${echapper(t.genre.aria)}">${GENRES.map((g) => `<button type="button" data-genre-choix="${g}" aria-pressed="${g === "femme"}">${echapper(t.genre[g])}</button>`).join("")}</div>` : ""}
 </header>`;
 }
 
@@ -89,6 +91,7 @@ function document(t, corps, { titrePage, description, canonique }) {
 ${canonique ? `<link rel="alternate" hreflang="fr" href="/"><link rel="alternate" hreflang="en" href="/en/">` : ""}
 <link rel="preload" href="/medias/BodoniModa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
+<script src="/site.js" defer></script>
 </head>
 <body>
 ${corps}
@@ -99,23 +102,65 @@ ${corps}
 
 const telephone = (src, alt) => `<div class="telephone"><img src="/medias/${src}" alt="${echapper(alt)}" loading="lazy" width="600" height="1300"></div>`;
 
+/*
+ * L'ONGLET FEMME / HOMME (07/12/2026, demandé : « un tab Femme / Homme, valable pour toutes les strates »). Chaque partie qui change
+ * selon le genre est écrite deux fois, marquée data-pour ; site.js et styles.css n'en montrent qu'une (femme par défaut, sans script).
+ */
+const parGenre = (rendu) => GENRES.map((g) => rendu(g).replace(/^<(\w+)/, `<$1 data-pour="${g}"`)).join("\n");
+
 function chapitre(c, i) {
+  const visuel = (g) => {
+    const v = c.genres?.[g] ?? {};
+    const photo = v.photo ?? c.photo;
+    const ecran = v.ecran ?? c.ecran;
+    return `<div class="chapitre-visuel${ecran ? "" : " sans-ecran"}">
+      <img class="chapitre-photo" src="/medias/${photo}" alt="${echapper(v.photoAlt ?? c.photoAlt)}" loading="lazy" width="900" height="1350">
+      ${ecran ? telephone(ecran, c.ecranAlt) : ""}
+    </div>`;
+  };
   return `<section class="chapitre${i % 2 ? " inverse" : ""}" id="${c.id}">
-    <div class="chapitre-visuel${c.ecran ? "" : " sans-ecran"}">
-      <img class="chapitre-photo" src="/medias/${c.photo}" alt="${echapper(c.photoAlt)}" loading="lazy" width="900" height="1350">
-      ${c.ecran ? telephone(c.ecran, c.ecranAlt) : ""}
-    </div>
+    <div class="chapitre-visuels">${parGenre(visuel)}</div>
     <div class="chapitre-texte">
       <p class="sur">${echapper(c.sur)}</p>
       <h2 class="titre">${titre(c.titre)}</h2>
       <p class="texte">${echapper(c.texte)}</p>
-      <ul class="tirets">${c.points.map((p) => `<li>${echapper(p)}</li>`).join("")}</ul>
+      ${c.points.length ? `<ul class="tirets">${c.points.map((p) => `<li>${echapper(p)}</li>`).join("")}</ul>` : ""}
+    </div>
+  </section>`;
+}
+
+/** Tes couleurs, ta colorimétrie, ta silhouette : les trois réglages du profil que le moteur lit. */
+const PASTILLES = ["#E7DCC8", "#C08A5E", "#9A5B34", "#5A4436", "#A66950", "#C08A85", "#6E3B3A", "#3A4152", "#6E7358", "#9AA389"];
+const SAISONS = ["printemps", "ete", "automne", "hiver"];
+const SILHOUETTES = ["sablier", "poire", "pomme", "rectangle", "triangle-inverse"];
+const COUPES_HOMME = ["ajustees", "droites", "amples"];
+function personnalisation(t) {
+  const p = t.perso;
+  const carte = (classe, titreCarte, texte, visuel) => `<article class="perso-carte ${classe}">
+      <div class="perso-visuel">${visuel}</div>
+      <h3>${echapper(titreCarte)}</h3>
+      <p>${echapper(texte)}</p>
+    </article>`;
+  return `<section class="perso" id="perso">
+    <div class="centre">
+      <p class="sur">${echapper(p.sur)}</p>
+      <h2 class="titre">${titre(p.titre)}</h2>
+      <p class="texte texte-centre">${echapper(p.texte)}</p>
+    </div>
+    <div class="perso-cartes">
+      ${carte("couleurs", p.couleurs.titre, p.couleurs.texte, `<div class="pastilles">${PASTILLES.map((h) => `<span style="background:${h}"></span>`).join("")}</div>`)}
+      ${carte("colorimetrie", p.colorimetrie.titre, p.colorimetrie.texte, `<div class="saisons">${SAISONS.map((sn, i) => `<figure><img src="/medias/palette-${sn}.webp" alt="" loading="lazy" width="360" height="480"><figcaption>${echapper(p.colorimetrie.saisons[i])}</figcaption></figure>`).join("")}</div>`)}
+      ${parGenre((g) =>
+        g === "femme"
+          ? carte("silhouette", p.silhouette.femme.titre, p.silhouette.femme.texte, `<div class="silhouettes">${SILHOUETTES.map((n) => `<img src="/medias/silhouette-${n}.webp" alt="" loading="lazy" width="260" height="400">`).join("")}</div>`)
+          : carte("silhouette", p.silhouette.homme.titre, p.silhouette.homme.texte, `<div class="saisons">${COUPES_HOMME.map((n, i) => `<figure><img src="/medias/coupe-homme-${n}.webp" alt="" loading="lazy" width="300" height="400"><figcaption>${echapper(p.silhouette.homme.coupes[i])}</figcaption></figure>`).join("")}</div>`)
+      )}
     </div>
   </section>`;
 }
 
 function accueil(t) {
-  const corps = `${entete(t)}
+  const corps = `${entete(t, true)}
 <main>
   <section class="hero">
     <div class="hero-texte">
@@ -124,11 +169,11 @@ function accueil(t) {
       <p class="texte">${echapper(t.hero.texte)}</p>
       ${BOUTONS(t)}
     </div>
-    <figure class="hero-carte" role="img" aria-label="${echapper(t.hero.carte.alt)}">
-      <p class="hero-carte-sur">${echapper(t.hero.carte.sur)}</p>
-      <p class="hero-carte-titre">${titre(t.hero.carte.titre)}</p>
-      ${planche()}
-    </figure>
+    ${parGenre((g) => `<figure class="hero-carte" role="img" aria-label="${echapper(t.hero.cartes[g].alt)}">
+      <p class="hero-carte-sur">${echapper(t.hero.cartes[g].sur)}</p>
+      <p class="hero-carte-titre">${titre(t.hero.cartes[g].titre)}</p>
+      ${planche(g)}
+    </figure>`)}
   </section>
 
   <section class="manifeste"><p class="titre">${titre(t.manifeste)}</p></section>
@@ -146,6 +191,19 @@ function accueil(t) {
   </section>
 
   ${chapitre({ ...t.style, id: "style", points: [] }, 1).replace('<ul class="tirets"></ul>', "")}
+
+  <section class="styles">
+    ${parGenre((g) => `<div class="styles-genre">
+      <h2 class="titre centre">${titre(t.style.galerie[g].titre)}</h2>
+      <ul class="styles-liste">
+        ${t.style.galerie[g].liste
+          .map(([slug, nom, desc]) => `<li><img src="/medias/style-${g}-${slug}.webp" alt="${echapper(`${nom} : ${desc}`)}" loading="lazy" width="480" height="640"><strong>${echapper(nom)}</strong><span>${echapper(desc)}</span></li>`)
+          .join("\n        ")}
+      </ul>
+    </div>`)}
+  </section>
+
+  ${personnalisation(t)}
 
   <section class="film">
     <div class="centre">
@@ -226,6 +284,7 @@ mkdirSync(join(DIST, "en"), { recursive: true });
 mkdirSync(join(DIST, "legal"), { recursive: true });
 cpSync(join(ICI, "medias"), join(DIST, "medias"), { recursive: true });
 cpSync(join(ICI, "styles.css"), join(DIST, "styles.css"));
+cpSync(join(ICI, "site.js"), join(DIST, "site.js"));
 writeFileSync(join(DIST, "index.html"), accueil(TEXTES.fr));
 writeFileSync(join(DIST, "en", "index.html"), accueil(TEXTES.en));
 for (const doc of DOCUMENTS_LEGAUX) writeFileSync(join(DIST, "legal", `${doc.slug}.html`), pageLegale(TEXTES.fr, doc));
