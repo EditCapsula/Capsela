@@ -98,6 +98,15 @@ describe("plus intelligente (22/11/2026) : nuances, exemples", () => {
     expect(exemplesPour("d").length).toBe(0);
     expect(exemplesPour("ver").map((e) => e.libelle)).toEqual(["Verre en amoureux", "Verre en rooftop"]);
     for (const v of EXEMPLES_VEDETTES) expect(EXEMPLES_OCCASION.some((e) => e.libelle === v)).toBe(true);
+    // Les mots associés (07/12/2026) : un lieu ou une personne fait proposer l'événement, après les intitulés.
+    expect(exemplesPour("Église").map((e) => e.libelle)).toEqual(["Assister à la messe", "Communion", "Baptême", "Mariage"]);
+    expect(exemplesPour("messe").map((e) => e.libelle)).toEqual(["Assister à la messe", "Communion"]);
+    expect(exemplesPour("témoin").map((e) => e.libelle)).toEqual(["Mariage"]);
+    expect(exemplesPour("aéroport").map((e) => e.libelle)).toEqual(["Voyage en avion"]);
+    expect(exemplesPour("nouvel an").map((e) => e.libelle)).toEqual(["Réveillon"]);
+    expect(exemplesPour("conf").map((e) => e.libelle)).toEqual(["Séminaire"]);
+    // Un mot associé écrit sans accent ni majuscule, sans quoi il ne serait jamais trouvé.
+    for (const e of EXEMPLES_OCCASION) for (const c of e.cles ?? []) expect(c).toBe(c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
   });
   it("chaque exemple saisi tel quel est lu comme son occasion, ou la propose en piste (la liste et les mots-clés disent la même chose)", async () => {
     const { EXEMPLES_OCCASION, pistesLocales } = await import("../occasionSaisie");
@@ -117,6 +126,7 @@ describe("titrePourSaisie (23/11/2026)", () => {
     expect(titrePourSaisie("afterwork")).toBe("l'afterwork");
     expect(titrePourSaisie("Mariage")).toBe("le mariage");
     expect(titrePourSaisie("Mariage à la campagne.")).toBe("mariage à la campagne");
-    for (const e of EXEMPLES_OCCASION) expect(e.titre.length).toBeGreaterThan(e.libelle.length);
+    // Un intitulé verbal (« Assister à la messe », 07/12/2026) se reprend tel quel, sans article : jamais plus court.
+    for (const e of EXEMPLES_OCCASION) expect(e.titre.length).toBeGreaterThanOrEqual(e.libelle.length);
   });
 });

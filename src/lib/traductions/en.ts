@@ -222,7 +222,16 @@ export const EN: Record<string, string> = {
   "Il faut avoir au moins {n} ans pour créer un compte.": "You must be at least {n} years old to create an account.",
 
   // --- Nouveau mot de passe (NouveauMotDePasseScreen) ---
-  "Choisis au moins {n} caractères.": "Choose at least {n} characters.",
+  "Ton mot de passe doit respecter tous les critères ci-dessus.": "Your password must meet all the requirements above.",
+  // Les critères du mot de passe (ExigencesMotDePasse, 07/12/2026), communs à la création du compte et au nouveau mot de passe.
+  "Au moins {n} caractères": "At least {n} characters",
+  "Au moins une lettre minuscule": "At least one lowercase letter",
+  "Au moins une lettre majuscule": "At least one capital letter",
+  "Au moins un chiffre": "At least one number",
+  "respecté": "met",
+  "manquant": "missing",
+  "Ton prénom": "Your first name",
+  "Tranche d'âge": "Age range",
   "Les deux mots de passe ne sont pas identiques.": "The two passwords don't match.",
   "Ce lien n'est plus": "This link is no longer",
   valide: "valid",
@@ -232,7 +241,7 @@ export const EN: Record<string, string> = {
   "mis à jour": "updated",
   "Tu peux maintenant te connecter avec ton nouveau mot de passe.": "You can now sign in with your new password.",
   Nouveau: "New",
-  "Choisis ton nouveau mot de passe : au moins {n} caractères.": "Choose your new password: at least {n} characters.",
+  "Choisis ton nouveau mot de passe, puis confirme-le.": "Choose your new password, then confirm it.",
   "Nouveau mot de passe": "New password",
   "Confirmer le nouveau mot de passe": "Confirm the new password",
   "Enregistrer mon nouveau mot de passe": "Save my new password",

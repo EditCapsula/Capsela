@@ -1,0 +1,42 @@
+name: Images de départ de la publicité (génération)
+
+# 07/12/2026 (scripts/pub/generer-images-pub.mjs) : génère avec gpt-image-2 les images de départ de la vidéo de l'écran d'accueil, à
+# partir des visuels du catalogue (les tenues exactes montrées à l'écran). Rien n'est écrit en base ni dans le stockage : les PNG et
+# leurs consignes sont gardés en artefact 14 jours. Coût : quelques centimes par image, payé sur la clé OpenAI du dépôt.
+
+on:
+  workflow_dispatch:
+    inputs:
+      seulement:
+        description: "Facultatif : noms d'images à (re)générer, séparés par des virgules"
+        default: ""
+  # Un workflow neuf ne se déclenche à la main qu'une fois sur main : lancé aussi quand la liste des images change sur une branche de travail.
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "scripts/pub/images-pub.json"
+
+permissions:
+  contents: read
+
+jobs:
+  generer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Générer les images
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SORTIE: sorties-pub
+          SEULEMENT: ${{ inputs.seulement }}
+        run: node scripts/pub/generer-images-pub.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: images-pub
+          path: sorties-pub/
+          retention-days: 14

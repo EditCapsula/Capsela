@@ -68,3 +68,30 @@ export function ChampMotDePasse({ className = "", ...props }: Omit<InputHTMLAttr
     </div>
   );
 }
+
+/**
+ * UN CHAMP ET SON ICÔNE (07/12/2026, création de compte : prénom et e-mail portent une icône, comme le mot de passe porte son œil).
+ * L'icône est décorative : même place, même taille, même couleur que l'œil de ChampMotDePasse, et elle ne capte aucun geste.
+ */
+export function ChampAvecIcone({ icone, className = "", ...props }: InputHTMLAttributes<HTMLInputElement> & { icone: "personne" | "enveloppe" }) {
+  return (
+    <div className="relative">
+      <Input {...props} className={"pr-[48px]" + (className ? " " + className : "")} />
+      <span aria-hidden="true" className="pointer-events-none absolute right-[2px] top-1/2 -translate-y-1/2 w-[44px] h-[44px] flex items-center justify-center text-muted">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          {icone === "personne" ? (
+            <>
+              <circle cx="12" cy="8" r="3.6" />
+              <path d="M4.8 20c.9-3.6 3.7-5.6 7.2-5.6s6.3 2 7.2 5.6" />
+            </>
+          ) : (
+            <>
+              <rect x="3" y="5.5" width="18" height="13" rx="2.2" />
+              <path d="M3.8 7l8.2 6 8.2-6" />
+            </>
+          )}
+        </svg>
+      </span>
+    </div>
+  );
+}

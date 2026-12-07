@@ -45,11 +45,48 @@ export function emailPlausible(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 }
 
-export type ErreurNouveauMotDePasse = "trop_court" | "differents" | null;
+/**
+ * UN MOT DE PASSE PLUS SÛR (07/12/2026, demandé : « un mot de passe plus sécurisé », sur le modèle d'une liste de critères qui se
+ * cochent pendant la saisie). Jusqu'ici, la création de compte n'exigeait rien côté app (le serveur acceptait 6 caractères) et le
+ * nouveau mot de passe 8 caractères seulement. Désormais, les deux parcours exigent les critères ci-dessous, affichés tels
+ * quels à l'écran (ExigencesMotDePasse) : ce que la liste promet est exactement ce qui est vérifié.
+ *
+ * Seuls la création d'un compte et un nouveau mot de passe sont concernés : la connexion n'applique aucun critère, un compte créé avant
+ * cette règle garde son mot de passe.
+ *
+ * LES MÊMES ENSEMBLES QUE LE SERVEUR (07/12/2026, réglage Supabase vu à l'écran). Supabase Auth exige au moins une minuscule, une
+ * majuscule et un chiffre, chacun pris dans un ensemble ASCII fixe : une lettre accentuée n'y compte pas. La liste reprend ces ensembles
+ * à l'identique — sinon l'app cocherait tout et le serveur refuserait quand même.
+ *
+ * PAS DE SYMBOLE OBLIGATOIRE (arbitré le 07/12/2026 par la propriétaire, réglage Supabase passé à « Lowercase, uppercase letters and
+ * digits ») : la longueur compte davantage, et un symbole imposé fait abandonner des inscriptions. Rétablir un critère « symbole »
+ * ici sans rétablir le réglage du serveur, ou l'inverse, désaccorde l'app et le serveur.
+ */
+export type CritereMotDePasse = "longueur" | "minuscule" | "majuscule" | "chiffre";
+
+const contientUnDe = (ensemble: string) => (m: string) => [...m].some((c) => ensemble.includes(c));
+
+export const CRITERES_MOT_DE_PASSE: readonly { cle: CritereMotDePasse; libelle: string; respecte: (motDePasse: string) => boolean }[] = [
+  { cle: "longueur", libelle: "Au moins {n} caractères", respecte: (m) => [...m].length >= LONGUEUR_MIN_MOT_DE_PASSE },
+  { cle: "minuscule", libelle: "Au moins une lettre minuscule", respecte: contientUnDe("abcdefghijklmnopqrstuvwxyz") },
+  { cle: "majuscule", libelle: "Au moins une lettre majuscule", respecte: contientUnDe("ABCDEFGHIJKLMNOPQRSTUVWXYZ") },
+  { cle: "chiffre", libelle: "Au moins un chiffre", respecte: contientUnDe("0123456789") },
+];
+
+/** Les critères que le mot de passe ne respecte pas encore, dans l'ordre de la liste. */
+export function criteresManquants(motDePasse: string): CritereMotDePasse[] {
+  return CRITERES_MOT_DE_PASSE.filter((c) => !c.respecte(motDePasse)).map((c) => c.cle);
+}
+
+export function motDePasseRobuste(motDePasse: string): boolean {
+  return criteresManquants(motDePasse).length === 0;
+}
+
+export type ErreurNouveauMotDePasse = "trop_faible" | "differents" | null;
 
 /** Validation des deux champs avant tout appel. */
 export function validerNouveauMotDePasse(motDePasse: string, confirmation: string): ErreurNouveauMotDePasse {
-  if (motDePasse.length < LONGUEUR_MIN_MOT_DE_PASSE) return "trop_court";
+  if (!motDePasseRobuste(motDePasse)) return "trop_faible";
   if (motDePasse !== confirmation) return "differents";
   return null;
 }

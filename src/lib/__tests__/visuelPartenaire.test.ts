@@ -18,4 +18,10 @@ describe("visuel du partenaire et stock", () => {
     expect(resolveItemImage(it)).toEqual({ kind: "generated", url: base.url_image });
     expect(it.affLink).toBeUndefined();
   });
+  it("la marque du partenaire, tant que la pièce est en stock", () => {
+    const lien = "https://www.awin1.com/cread.php?awinmid=116483&awinaffid=1&ued=https%3A%2F%2Fmacalyster.com%2Fproducts%2Fx";
+    expect(item({ ...base, lien_affiliation: lien, affiliation_disponible: true }).brand).toBe("Mac Alyster");
+    expect(item({ ...base, lien_affiliation: lien, affiliation_disponible: false }).brand).toBeUndefined();
+    expect(item({ ...base, lien_affiliation: "https://www.awin1.com/cread.php?awinmid=999&ued=x", affiliation_disponible: true }).brand).toBeUndefined();
+  });
 });

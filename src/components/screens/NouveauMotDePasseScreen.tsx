@@ -3,7 +3,8 @@
 import { t } from "@/lib/langue";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { LONGUEUR_MIN_MOT_DE_PASSE, validerNouveauMotDePasse } from "@/lib/motDePasse";
+import { validerNouveauMotDePasse } from "@/lib/motDePasse";
+import ExigencesMotDePasse from "@/components/ExigencesMotDePasse";
 import { useCapsela } from "@/lib/store";
 import Button from "@/components/Button";
 import { ChampMotDePasse } from "@/components/Input";
@@ -37,7 +38,7 @@ export default function NouveauMotDePasseScreen() {
   const enregistrer = async () => {
     if (envoi) return;
     const invalide = validerNouveauMotDePasse(motDePasse, confirmation);
-    if (invalide === "trop_court") return setErreur(t("Choisis au moins {n} caractères.", { n: LONGUEUR_MIN_MOT_DE_PASSE }));
+    if (invalide === "trop_faible") return setErreur(t("Ton mot de passe doit respecter tous les critères ci-dessus."));
     if (invalide === "differents") return setErreur(t("Les deux mots de passe ne sont pas identiques."));
     setErreur(null);
     setEnvoi(true);
@@ -99,7 +100,7 @@ export default function NouveauMotDePasseScreen() {
         {t("Nouveau")} <span className="italic text-terracotta">{t("mot de passe")}</span>
       </div>
       <div className="t-chapeau text-muted mt-[10px]">
-        {t("Choisis ton nouveau mot de passe : au moins {n} caractères.", { n: LONGUEUR_MIN_MOT_DE_PASSE })}
+        {t("Choisis ton nouveau mot de passe, puis confirme-le.")}
       </div>
       <form
         className="flex flex-col gap-3 mt-[26px]"
@@ -112,10 +113,13 @@ export default function NouveauMotDePasseScreen() {
           <span className="t-label text-muted">{t("Nouveau mot de passe")}</span>
           <ChampMotDePasse
             autoComplete="new-password"
+            aria-describedby="exigences-nouveau-mot-de-passe"
             value={motDePasse}
             onChange={(e) => setMotDePasse(e.target.value)}
           />
         </label>
+        {/* Les mêmes critères qu'à la création du compte (07/12/2026), cochés pendant la saisie. */}
+        <ExigencesMotDePasse id="exigences-nouveau-mot-de-passe" motDePasse={motDePasse} />
         <label className="flex flex-col gap-[6px]">
           <span className="t-label text-muted">{t("Confirmer le nouveau mot de passe")}</span>
           <ChampMotDePasse

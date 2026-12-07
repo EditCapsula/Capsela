@@ -8,7 +8,9 @@ import { messageTranche, verifierTranche, type TrancheAge } from "@/lib/ageMinim
 import ChoixTrancheAge from "@/components/ChoixTrancheAge";
 import { useCapsela } from "@/lib/store";
 import Button from "@/components/Button";
-import Input, { ChampMotDePasse } from "@/components/Input";
+import { ChampAvecIcone, ChampMotDePasse } from "@/components/Input";
+import ExigencesMotDePasse from "@/components/ExigencesMotDePasse";
+import { emailPlausible, motDePasseRobuste } from "@/lib/motDePasse";
 import ConnexionSociale from "@/components/ConnexionSociale";
 
 export default function AuthScreen() {
@@ -22,8 +24,12 @@ export default function AuthScreen() {
 
   const [erreurAge, setErreurAge] = useState<string | null>(null);
 
+  // LE BOUTON ATTEND UN FORMULAIRE COMPLET (07/12/2026, « un mot de passe plus sécurisé ») : prénom, e-mail plausible et mot de passe
+  // qui respecte les critères affichés sous son champ. La tranche d'âge reste contrôlée à l'envoi, avec son message.
+  const formulairePret = state.authName.trim().length > 0 && emailPlausible(email) && motDePasseRobuste(password);
+
   const submitEmail = async () => {
-    if (busy) return;
+    if (busy || !formulairePret) return;
     // Âge minimum (01/10/2026) : la tranche d'âge (24/11/2026, à la place de la date de naissance) est obligatoire, et l'inscription
     // refusée sous AGE_MINIMUM ans. Le contrôle se fait ici, avant toute création de compte.
     const age = verifierTranche(trancheAge);
@@ -76,31 +82,51 @@ export default function AuthScreen() {
 
       <ConnexionSociale onApple={submitApple} onGoogle={submitGoogle} occupe={busy} />
 
-      <div className="flex flex-col gap-[10px]">
-        <Input
-          value={state.authName}
-          onChange={(e) => actions.setAuthName(e.target.value)}
-          placeholder={t("Prénom")}
-        />
-        <Input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder={t("Adresse e-mail")}
-        />
-        <ChampMotDePasse
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder={t("Mot de passe")}
-        />
-        <ChoixTrancheAge
-          valeur={trancheAge}
-          onChange={(tr) => {
-            setTrancheAge(tr);
-            setErreurAge(null);
-          }}
-        />
+      {/* Chaque champ sous son intitulé (07/12/2026) : on sait ce qu'on remplit même une fois le champ rempli. */}
+      <div className="flex flex-col gap-[14px]">
+        <label className="flex flex-col gap-[7px]">
+          <span className="t-label text-muted px-[4px]">{t("Prénom")}</span>
+          <ChampAvecIcone
+            icone="personne"
+            autoComplete="given-name"
+            value={state.authName}
+            onChange={(e) => actions.setAuthName(e.target.value)}
+            placeholder={t("Ton prénom")}
+          />
+        </label>
+        <label className="flex flex-col gap-[7px]">
+          <span className="t-label text-muted px-[4px]">{t("E-mail")}</span>
+          <ChampAvecIcone
+            icone="enveloppe"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder={t("Adresse e-mail")}
+          />
+        </label>
+        <label className="flex flex-col gap-[7px]">
+          <span className="t-label text-muted px-[4px]">{t("Mot de passe")}</span>
+          <ChampMotDePasse
+            autoComplete="new-password"
+            aria-describedby="exigences-mot-de-passe"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={t("Mot de passe")}
+          />
+        </label>
+        <ExigencesMotDePasse id="exigences-mot-de-passe" motDePasse={password} />
+        <div className="flex flex-col gap-[7px] mt-[4px]">
+          <span className="t-label text-muted px-[4px]" aria-hidden="true">{t("Tranche d'âge")}</span>
+          <ChoixTrancheAge
+            valeur={trancheAge}
+            onChange={(tr) => {
+              setTrancheAge(tr);
+              setErreurAge(null);
+            }}
+          />
+        </div>
       </div>
 
       {erreurAge && (
@@ -120,7 +146,7 @@ export default function AuthScreen() {
         </div>
       )}
 
-      <Button pleine={false} className="mt-5" onClick={submitEmail} disabled={busy}>
+      <Button pleine={false} className="mt-5" onClick={submitEmail} disabled={busy || !formulairePret}>
         {busy ? t("Un instant…") : t("Créer mon compte")}
       </Button>
 

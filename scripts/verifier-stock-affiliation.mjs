@@ -63,6 +63,10 @@ try {
 }
 const changes = resultats.filter((r) => r.avant !== r.apres);
 console.log(`${lignes.length} lignes dans le flux, ${resultats.length} pièces vérifiées, ${changes.length} changement(s).`);
+// Diagnostic (06/12/2026) : combien de pièces ont une photo dans le flux, et à quoi ressemble la valeur brute (début seulement :
+// l'adresse d'une image du marchand, pas la clé Awin, qui n'est que dans l'adresse du flux).
+console.log(`${resultats.filter((r) => r.photo).length} pièce(s) avec une photo dans le flux.`);
+if (lignes.length) console.log(`Exemple de valeur image_link : « ${String(lignes[0].image_link ?? "").slice(0, 60)} »`);
 resume(`### Stock des pièces affiliées\n\n${resultats.length} pièces vérifiées, ${changes.length} changement(s)${ecrire ? "" : " (lecture seule : rien n'est écrit)"}.\n`);
 const visuelActuel = new Map((pieces ?? []).map((p) => [p.id, p.affiliate_image_url]));
 resume(`Colonnes de photo du flux : ${colonnesPhoto.join(", ") || "aucune"}.\n`);

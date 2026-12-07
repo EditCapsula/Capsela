@@ -5,6 +5,8 @@ import { describe, it } from "vitest";
  * « The model 'gpt-image-1' does not exist » comme pour « gpt-image-1.5 »). LECTURE SEULE : la liste des modèles de la clé
  * (GET /v1/models), rien n'est généré. La clé est celle du dépôt GitHub (secret OPENAI_API_KEY), peut-être différente de celle des
  * fonctions Supabase.
+ *
+ * 07/12/2026 (demandé : un film publicitaire de 30 s) : liste aussi les modèles VIDÉO de la clé (sora…), toujours sans rien générer.
  */
 describe("modèles OpenAI", () => {
   it("liste les modèles d'image de la clé", async () => {
@@ -14,6 +16,6 @@ describe("modèles OpenAI", () => {
     const j = (await r.json()) as { data?: { id: string }[]; error?: { message?: string } };
     if (!r.ok) throw new Error(`Liste refusée (${r.status}) : ${j.error?.message ?? ""}`);
     const ids = (j.data ?? []).map((m) => m.id).sort();
-    console.log(`══ ${ids.length} modèles ; image : ${ids.filter((id) => /image|dall-e/i.test(id)).join(", ") || "aucun"}`);
+    console.log(`══ ${ids.length} modèles ; image : ${ids.filter((id) => /image|dall-e/i.test(id)).join(", ") || "aucun"} ; vidéo : ${ids.filter((id) => /sora|video|veo/i.test(id)).join(", ") || "aucun"}`);
   });
 });

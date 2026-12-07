@@ -1,0 +1,40 @@
+name: Explorer le flux du partenaire (lecture seule)
+
+# 06/12/2026 (scripts/explorer-flux-partenaire.mjs) : liste les produits en stock du flux Awin de MacAlyster qui correspondent à un
+# filtre, pour choisir le produit à rattacher à une pièce du catalogue. Rien n'est écrit ; la liste est gardée en artefact 7 jours,
+# sans la clé Awin ni l'adresse du flux.
+
+on:
+  workflow_dispatch:
+    inputs:
+      filtre:
+        description: "Expression régulière sur le titre (vide : les sacs)"
+        default: ""
+  # Lancée aussi quand le script change sur une branche de travail : un workflow neuf ne se déclenche à la main qu'une fois sur main.
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "scripts/explorer-flux-partenaire.mjs"
+      - ".github/workflows/explorer-flux-partenaire.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  explorer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/explorer-flux-partenaire.mjs
+        env:
+          FLUX_URL: ${{ secrets.AWIN_FLUX_MACALYSTER }}
+          FILTRE: ${{ inputs.filtre }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flux-partenaire-${{ github.run_number }}
+          path: sorties/flux-partenaire.json
+          retention-days: 7

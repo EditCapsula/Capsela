@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailPlausible, lireRetourLien, messageErreurNouveauMotDePasse, validerNouveauMotDePasse } from "../motDePasse";
+import { criteresManquants, emailPlausible, lireRetourLien, messageErreurNouveauMotDePasse, motDePasseRobuste, validerNouveauMotDePasse } from "../motDePasse";
 
 describe("lireRetourLien — retour du lien de l'e-mail", () => {
   it("URL ordinaire : rien", () => {
@@ -27,10 +27,21 @@ describe("validation", () => {
     expect(emailPlausible("lea@exemple")).toBe(false);
     expect(emailPlausible("lea exemple.fr")).toBe(false);
   });
-  it("nouveau mot de passe : longueur puis concordance", () => {
-    expect(validerNouveauMotDePasse("court", "court")).toBe("trop_court");
-    expect(validerNouveauMotDePasse("assez-long-1", "assez-long-2")).toBe("differents");
-    expect(validerNouveauMotDePasse("assez-long-1", "assez-long-1")).toBeNull();
+  it("nouveau mot de passe : robustesse puis concordance", () => {
+    expect(validerNouveauMotDePasse("court", "court")).toBe("trop_faible");
+    expect(validerNouveauMotDePasse("assez-long-1", "assez-long-1")).toBe("trop_faible"); // pas de majuscule
+    expect(validerNouveauMotDePasse("Assez-long-1", "Assez-long-2")).toBe("differents");
+    expect(validerNouveauMotDePasse("Assez-long-1", "Assez-long-1")).toBeNull();
+  });
+  it("les quatre critères, un par un — aucun symbole exigé", () => {
+    expect(criteresManquants("")).toEqual(["longueur", "minuscule", "majuscule", "chiffre"]);
+    expect(criteresManquants("abcdefgh")).toEqual(["majuscule", "chiffre"]);
+    expect(criteresManquants("ABC1")).toEqual(["longueur", "minuscule"]);
+    expect(motDePasseRobuste("Abcdefg1")).toBe(true);
+  });
+  it("les ensembles du serveur (Supabase) : une majuscule accentuée ne compte pas", () => {
+    expect(criteresManquants("Écrue123")).toEqual(["majuscule"]);
+    expect(motDePasseRobuste("Une robe 2")).toBe(true);
   });
 });
 
