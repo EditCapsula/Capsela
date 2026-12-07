@@ -38,7 +38,7 @@ export default function NouveauMotDePasseScreen() {
   const enregistrer = async () => {
     if (envoi) return;
     const invalide = validerNouveauMotDePasse(motDePasse, confirmation);
-    if (invalide === "trop_faible") return setErreur(t("Ton mot de passe doit respecter les quatre critères ci-dessus."));
+    if (invalide === "trop_faible") return setErreur(t("Ton mot de passe doit respecter tous les critères ci-dessus."));
     if (invalide === "differents") return setErreur(t("Les deux mots de passe ne sont pas identiques."));
     setErreur(null);
     setEnvoi(true);

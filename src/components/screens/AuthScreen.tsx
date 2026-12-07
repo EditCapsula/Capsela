@@ -25,7 +25,7 @@ export default function AuthScreen() {
   const [erreurAge, setErreurAge] = useState<string | null>(null);
 
   // LE BOUTON ATTEND UN FORMULAIRE COMPLET (07/12/2026, « un mot de passe plus sécurisé ») : prénom, e-mail plausible et mot de passe
-  // qui respecte les quatre critères affichés sous son champ. La tranche d'âge reste contrôlée à l'envoi, avec son message.
+  // qui respecte les critères affichés sous son champ. La tranche d'âge reste contrôlée à l'envoi, avec son message.
   const formulairePret = state.authName.trim().length > 0 && emailPlausible(email) && motDePasseRobuste(password);
 
   const submitEmail = async () => {

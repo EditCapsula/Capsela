@@ -222,10 +222,11 @@ export const EN: Record<string, string> = {
   "Il faut avoir au moins {n} ans pour créer un compte.": "You must be at least {n} years old to create an account.",
 
   // --- Nouveau mot de passe (NouveauMotDePasseScreen) ---
-  "Ton mot de passe doit respecter les quatre critères ci-dessus.": "Your password must meet the four requirements above.",
+  "Ton mot de passe doit respecter tous les critères ci-dessus.": "Your password must meet all the requirements above.",
   // Les critères du mot de passe (ExigencesMotDePasse, 07/12/2026), communs à la création du compte et au nouveau mot de passe.
   "Au moins {n} caractères": "At least {n} characters",
-  "Au moins un symbole": "At least one symbol",
+  "Au moins un symbole (! ? # @ …)": "At least one symbol (! ? # @ …)",
+  "Au moins une lettre minuscule": "At least one lowercase letter",
   "Au moins une lettre majuscule": "At least one capital letter",
   "Au moins un chiffre": "At least one number",
   "respecté": "met",

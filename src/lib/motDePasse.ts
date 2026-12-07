@@ -48,20 +48,28 @@ export function emailPlausible(email: string): boolean {
 /**
  * UN MOT DE PASSE PLUS SÛR (07/12/2026, demandé : « un mot de passe plus sécurisé », sur le modèle d'une liste de critères qui se
  * cochent pendant la saisie). Jusqu'ici, la création de compte n'exigeait rien côté app (le serveur acceptait 6 caractères) et le
- * nouveau mot de passe 8 caractères seulement. Désormais, les deux parcours exigent les quatre critères ci-dessous, affichés tels
+ * nouveau mot de passe 8 caractères seulement. Désormais, les deux parcours exigent les critères ci-dessous, affichés tels
  * quels à l'écran (ExigencesMotDePasse) : ce que la liste promet est exactement ce qui est vérifié.
  *
  * Seuls la création d'un compte et un nouveau mot de passe sont concernés : la connexion n'applique aucun critère, un compte créé avant
- * cette règle garde son mot de passe. « Symbole » : tout caractère qui n'est ni une lettre (accentuée comprise) ni un chiffre — espace
- * compris, ce qui laisse passer une phrase de passe.
+ * cette règle garde son mot de passe.
+ *
+ * LES MÊMES ENSEMBLES QUE LE SERVEUR (07/12/2026, réglage Supabase vu à l'écran : « Lowercase, uppercase letters, digits and symbols »).
+ * Supabase Auth exige au moins une minuscule, une majuscule, un chiffre et un symbole, chacun pris dans un ensemble ASCII fixe : une
+ * lettre accentuée ou une espace n'y comptent pas. La liste reprend ces ensembles à l'identique, minuscule comprise — sinon l'app
+ * cocherait tout et le serveur refuserait quand même.
  */
-export type CritereMotDePasse = "longueur" | "symbole" | "majuscule" | "chiffre";
+export type CritereMotDePasse = "longueur" | "minuscule" | "majuscule" | "chiffre" | "symbole";
+
+const SYMBOLES_SERVEUR = "!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~";
+const contientUnDe = (ensemble: string) => (m: string) => [...m].some((c) => ensemble.includes(c));
 
 export const CRITERES_MOT_DE_PASSE: readonly { cle: CritereMotDePasse; libelle: string; respecte: (motDePasse: string) => boolean }[] = [
   { cle: "longueur", libelle: "Au moins {n} caractères", respecte: (m) => [...m].length >= LONGUEUR_MIN_MOT_DE_PASSE },
-  { cle: "symbole", libelle: "Au moins un symbole", respecte: (m) => /[^\p{L}\p{N}]/u.test(m) },
-  { cle: "majuscule", libelle: "Au moins une lettre majuscule", respecte: (m) => /\p{Lu}/u.test(m) },
-  { cle: "chiffre", libelle: "Au moins un chiffre", respecte: (m) => /\p{N}/u.test(m) },
+  { cle: "minuscule", libelle: "Au moins une lettre minuscule", respecte: contientUnDe("abcdefghijklmnopqrstuvwxyz") },
+  { cle: "majuscule", libelle: "Au moins une lettre majuscule", respecte: contientUnDe("ABCDEFGHIJKLMNOPQRSTUVWXYZ") },
+  { cle: "chiffre", libelle: "Au moins un chiffre", respecte: contientUnDe("0123456789") },
+  { cle: "symbole", libelle: "Au moins un symbole (! ? # @ …)", respecte: contientUnDe(SYMBOLES_SERVEUR) },
 ];
 
 /** Les critères que le mot de passe ne respecte pas encore, dans l'ordre de la liste. */
