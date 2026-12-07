@@ -90,6 +90,17 @@ a { color: inherit; }
 .occasions-liste img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 22px; }
 .occasions-liste span { display: block; margin-top: 10px; font-size: 15px; }
 
+/* Les neuf styles : une photo de look porté par style, comme l'onboarding de l'app */
+.styles { padding: 0 0 clamp(56px, 8vw, 100px); }
+.styles .titre { padding: 0 var(--bord); }
+.styles-liste { list-style: none; margin: 32px 0 0; padding: 0 var(--bord) 8px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 220px); gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.styles-liste li { scroll-snap-align: start; }
+@media (min-width: 900px) { .styles-liste { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); max-width: var(--large); margin-inline: auto; overflow: visible; } }
+@media (min-width: 1150px) { .styles-liste { grid-template-columns: repeat(5, 1fr); } }
+.styles-liste img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 22px; }
+.styles-liste strong { display: block; margin-top: 12px; font-family: var(--serif); font-weight: 400; font-size: 22px; font-variation-settings: "opsz" 11; }
+.styles-liste span { display: block; margin-top: 2px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+
 /* Film */
 .film { padding: clamp(56px, 8vw, 100px) var(--bord); background: var(--encre); color: var(--creme); }
 .film .sur { color: var(--or); }

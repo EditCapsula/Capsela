@@ -111,6 +111,22 @@ export const TEXTES = {
       photoAlt: "Une capsule de pièces posées à plat",
       ecran: "ecran-femme-5-style.webp",
       ecranAlt: "L'écran Quel style te ressemble de Capsela",
+      // Les neuf styles de l'onboarding (STYLE_CONFIG, profile.ts), avec une photo de look porté de l'app (public/images/styles/looks),
+      // en alternant femme et homme. Libellés et descriptions repris de l'app, au neutre quand la version femme ne l'est pas.
+      galerie: {
+        titre: "Neuf styles,\n*un seul qui te ressemble.*",
+        liste: [
+          ["minimaliste", "Minimaliste", "Épuré, essentiel et intemporel."],
+          ["casual-chic", "Casual chic", "Décontracté mais soigné, facile au quotidien."],
+          ["classique-chic", "Classique chic", "Élégant et toujours approprié."],
+          ["romantique", "Romantique", "Douceur, fluidité et détails délicats."],
+          ["boheme", "Bohème", "Naturel, libre et inspiré des voyages."],
+          ["streetwear", "Streetwear", "Urbain, confort et attitude décontractée."],
+          ["preppy", "Preppy", "Soigné, frais et esprit collégial."],
+          ["glamour", "Glamour", "Sophistiqué, audacieux et résolument élégant."],
+          ["creatif", "Créatif", "Imprimés, couleurs et lignes inattendues."],
+        ],
+      },
     },
     film: { sur: "Capsela en images", titre: "Une journée,\n*une tenue.*", aria: "Film de présentation de Capsela" },
     premium: {
@@ -219,6 +235,20 @@ export const TEXTES = {
       photoAlt: "A capsule of pieces laid flat",
       ecran: "ecran-femme-5-style.webp",
       ecranAlt: "Capsela's style selection screen",
+      galerie: {
+        titre: "Nine styles,\n*one that feels like you.*",
+        liste: [
+          ["minimaliste", "Minimalist", "Clean, essential and timeless."],
+          ["casual-chic", "Casual chic", "Relaxed yet polished, easy every day."],
+          ["classique-chic", "Classic chic", "Elegant and always appropriate."],
+          ["romantique", "Romantic", "Softness, fluidity and delicate details."],
+          ["boheme", "Boho", "Natural, free and travel-inspired."],
+          ["streetwear", "Streetwear", "Urban, comfortable and laid-back."],
+          ["preppy", "Preppy", "Neat, fresh and collegiate."],
+          ["glamour", "Glamour", "Sophisticated, bold and truly elegant."],
+          ["creatif", "Creative", "Prints, colours and unexpected lines."],
+        ],
+      },
     },
     film: { sur: "Capsela in pictures", titre: "One day,\n*one outfit.*", aria: "Capsela presentation film (in French)" },
     premium: {

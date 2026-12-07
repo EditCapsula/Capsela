@@ -147,6 +147,15 @@ function accueil(t) {
 
   ${chapitre({ ...t.style, id: "style", points: [] }, 1).replace('<ul class="tirets"></ul>', "")}
 
+  <section class="styles">
+    <h2 class="titre centre">${titre(t.style.galerie.titre)}</h2>
+    <ul class="styles-liste">
+      ${t.style.galerie.liste
+        .map(([slug, nom, desc]) => `<li><img src="/medias/style-${slug}.webp" alt="${echapper(`${nom} : ${desc}`)}" loading="lazy" width="480" height="640"><strong>${echapper(nom)}</strong><span>${echapper(desc)}</span></li>`)
+        .join("\n      ")}
+    </ul>
+  </section>
+
   <section class="film">
     <div class="centre">
       <p class="sur">${echapper(t.film.sur)}</p>
