@@ -1,118 +1,124 @@
 /*
- * LES TEXTES DU SITE VITRINE (07/12/2026, demandé : « que capsela.app renvoie vers un site comme celui-ci », en français et en anglais ;
- * structure reprise des captures envoyées : en-tête flottant, accueil « tes vêtements → l'app → ta tenue », sections numérotées).
+ * LES TEXTES DU SITE VITRINE (07/12/2026, demandé : un site vitrine pour capsela.app, en français et en anglais).
  *
- * Règle du projet (CLAUDE.md) : aucune donnée inventée, et toute phrase qui dit ce que fait l'app doit être vraie dans le code. Chaque
- * point des listes renvoie à une fonction existante (détourage, recherche du Dressing, ticket de caisse Premium, Journal, tenue du jour
- * selon la météo et l'occasion, « Autre tenue », diversité sur cinq jours, Planifier, alertes météo des tenues planifiées, valise,
- * « L'esprit du séjour »). Les avantages Premium reprennent PremiumScreen.tsx, sans la mise à plat (masquée tant que le plan Photoroom
- * Plus n'est pas pris, cf. src/lib/miseAPlat.ts) ; les limites gratuites viennent de src/lib/premium.ts. Pas d'avis, pas de chiffres
- * d'utilisateurs ni de statistiques sans source : une section sans donnée réelle n'existe pas.
+ * UNE IDENTITÉ PROPRE À CAPSELA (07/12/2026, arbitré par la propriétaire : « il ne faut surtout pas copier [le site envoyé en
+ * exemple], reprends l'esprit mais le design system et la charte Capsela »). Le site parle comme l'app : les titres sont ceux de
+ * ses écrans, avec leur point final (« Mon dressing. », « Ma valise. »), le second temps en italique terracotta ; la promesse est
+ * celle de l'accueil de l'app (« La bonne tenue, au bon moment ») ; les images sont celles de Capsela (planches à plat du catalogue,
+ * photos éditoriales des occasions, film). Aucun titre, slogan ni enchaînement d'un autre site.
  *
- * Une section sans capture qui lui corresponde montre une `photo` à la place du téléphone. Un point peut porter son `ecran` : la vraie capture de l'app qui le montre ; sans capture, le téléphone garde l'écran de la
- * section (jamais une capture qui montrerait autre chose que ce que dit le point).
+ * Règle du projet (CLAUDE.md) : aucune donnée inventée, et toute phrase sur ce que fait l'app doit être vraie dans le code. Les
+ * avantages Premium reprennent PremiumScreen.tsx, sans la mise à plat (masquée tant que le plan Photoroom Plus n'est pas pris,
+ * src/lib/miseAPlat.ts) ; les limites gratuites viennent de src/lib/premium.ts ; les occasions et leurs libellés, de OCCASIONS
+ * (src/lib/data.ts). Pas d'avis, pas de statistiques : une section sans donnée réelle n'existe pas. Une capture d'écran montre ce
+ * que dit son texte, sinon le chapitre montre seulement sa photo.
  *
- * `*texte*` : italique terracotta (le second temps des titres, comme dans l'app) ; `\n` : retour à la ligne.
+ * `*texte*` : italique terracotta ; `\n` : retour à la ligne.
  */
 
 export const LIEN_GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=app.capsela";
 export const EMAIL_CONTACT = "capsela.app@gmail.com";
 
-/**
- * L'accueil en trois temps : « tes vêtements » (les pièces de la tenue, mêlées à d'autres pièces du catalogue : pull col roulé, sweat,
- * baskets blanches), « Capsela » (la tenue « pluie, 4° » du film, telle que le moteur l'a composée), « ta tenue » (l'homme qui la porte).
- * La carte du milieu n'imite pas un écran d'app : elle montre la tenue, et c'est exactement celle que porte la photo.
- */
-export const PIECES_EN_VRAC = ["p-pull.webp", "p-manteau.webp", "p-sweat.webp", "p-chemise.webp", "p-baskets.webp", "p-pantalon.webp", "p-bottines.webp", "p-echarpe.webp"];
-export const PIECES_TENUE = ["p-manteau.webp", "p-chemise.webp", "p-pantalon.webp", "p-bottines.webp", "p-echarpe.webp"];
+/** La planche de l'accueil : la tenue « pluie, 4° » du film, composée par le moteur avec les pièces du catalogue. */
+export const PLANCHE_ACCUEIL = ["p-manteau.webp", "p-chemise.webp", "p-pantalon.webp", "p-bottines.webp", "p-echarpe.webp"];
+
+/** Les occasions de l'agenda de l'app, avec leurs photos éditoriales (public/editorial/occasions). */
+const OCCASIONS_FR = [
+  ["quotidien", "Quotidien · Décontracté"],
+  ["travail", "Travail · Bureau"],
+  ["date", "Rendez-vous amoureux"],
+  ["soiree", "Soirée"],
+  ["sport", "Sport"],
+  ["cocooning", "Cocooning · Maison"],
+  ["deplacement", "Voyage · Déplacement"],
+  ["evenement", "Événement · Cérémonie"],
+];
+const OCCASIONS_EN = [
+  ["quotidien", "Everyday · Casual"],
+  ["travail", "Work · Office"],
+  ["date", "Date"],
+  ["soiree", "Evening out"],
+  ["sport", "Sport"],
+  ["cocooning", "Cosy · Home"],
+  ["deplacement", "Travel"],
+  ["evenement", "Event · Ceremony"],
+];
 
 export const TEXTES = {
   fr: {
     langue: "fr",
     titrePage: "Capsela — La bonne tenue, au bon moment",
     description:
-      "Capsela compose tes tenues avec les vêtements que tu as déjà, selon ton style, la météo et ce que tu as prévu. Sur Android, bientôt sur iPhone.",
-    nav: { fonctionnalites: "Fonctionnalités", premium: "Premium", faq: "Questions", telecharger: "Télécharger l'app" },
+      "Capsela compose tes tenues avec les vêtements que tu as déjà, selon ton style, la météo et ton agenda. Sur Android, bientôt sur iPhone.",
+    nav: { dressing: "Dressing", tenue: "Tenue du jour", agenda: "Agenda", valise: "Valise", premium: "Premium", telecharger: "Télécharger" },
     autreLangue: { libelle: "EN", lien: "/en/" },
     hero: {
-      titre: "Un dressing plein,\n*rien à te mettre ?*",
+      sur: "Ton styliste de poche",
+      titre: "La bonne tenue,\n*au bon moment.*",
       texte: "Capsela compose tes tenues avec les vêtements que tu as déjà, selon ton style, la météo et ce que tu as prévu.",
-      etapes: ["Tes vêtements", "Capsela", "Ta tenue"],
-      carte: { sur: "Ta tenue du jour", meteo: "Pluie · 4°" },
-      googlePlay: "Disponible sur Google Play",
+      googlePlay: "Télécharger sur Google Play",
       appStore: "Bientôt sur l'App Store",
-      alts: { pieces: "Les pièces d'une tenue : manteau camel, chemise bleu ciel, pantalon beige, bottines", ecran: "La tenue proposée par Capsela pour la pluie à 4°", personne: "Un homme porte cette tenue sous la pluie" },
+      carte: { sur: "Pluie · 4°", titre: "Pour *ta journée*", alt: "Une tenue composée par Capsela pour la pluie à 4° : manteau camel, chemise bleu ciel, pantalon beige, bottines, écharpe" },
     },
-    accroche: { sur: "Pourquoi Capsela", titre: "La tenue est déjà dans ton dressing.\n*Capsela la trouve pour toi.*" },
-    sections: [
+    manifeste: "Ta capsule, tes pièces,\n*ta façon de les porter.*",
+    chapitres: [
       {
         id: "dressing",
-        numero: "01 / Ton dressing",
-        titre: "Du désordre,\n*à la clarté*",
-        texte: "Prends tes pièces en photo une fois. Ensuite, tu retrouves chacune en quelques secondes, et tu vois enfin ce que tu portes vraiment.",
+        sur: "Ton dressing",
+        titre: "Mon *dressing.*",
+        texte: "Prends une pièce en photo : Capsela en retire le fond, lit son type et sa couleur, et la range avec les autres.",
+        points: ["Une photo par pièce, détourée", "Recherche et filtres par catégorie", "Ajout depuis un ticket de caisse (Premium)"],
+        photo: "elle-dressing.webp",
+        photoAlt: "Une femme photographie une veste camel posée sur son lit",
         ecran: "ecran-femme-2-dressing.webp",
-        ecranAlt: "L'écran Dressing de Capsela",
-        points: [
-          { icone: "photo", titre: "Une photo par pièce", texte: "Capsela en retire le fond et lit son type et sa couleur.", ecran: "ecran-femme-2-dressing.webp" },
-          { icone: "loupe", titre: "Tout retrouver", texte: "Cherche une pièce ou filtre par catégorie : elle est là.", ecran: "ecran-homme-2-dressing.webp" },
-          { icone: "ticket", titre: "Depuis un ticket de caisse", texte: "Photographie ton ticket : une fiche par vêtement acheté. Premium." },
-          { icone: "journal", titre: "Ce que tu portes vraiment", texte: "Le journal garde tes tenues portées, jour après jour." },
-        ],
+        ecranAlt: "L'écran Mon dressing de Capsela",
       },
       {
         id: "tenue",
-        numero: "02 / Ta tenue du jour",
-        titre: "Il pleut, il fait froid ?\n*Ta tenue est prête*",
-        texte: "Chaque matin, une tenue composée avec tes pièces, pour la météo de ta ville et ce que tu as prévu.",
-        ecran: "ecran-femme-1-tenue.webp",
+        sur: "Chaque matin",
+        titre: "Ma tenue *du jour.*",
+        texte: "Une tenue composée avec tes pièces, pour la météo de ta ville et ton occasion. Pas la même que les jours précédents.",
+        points: ["Chaussures fermées sous la pluie, manteau quand il fait froid", "« Autre tenue » : la suivante, toujours compatible", "Variée sur les cinq derniers jours"],
+        photo: "lui-rue.webp",
+        photoAlt: "Un homme en manteau camel marche sous la pluie dans une rue de Paris",
+        ecran: "ecran-homme-1-tenue.webp",
         ecranAlt: "L'écran de la tenue du jour de Capsela",
-        points: [
-          { icone: "meteo", titre: "Selon la météo", texte: "Chaussures fermées sous la pluie, manteau quand il fait froid.", ecran: "ecran-femme-1-tenue.webp" },
-          { icone: "occasion", titre: "Selon ton occasion", texte: "Bureau, entretien, rendez-vous, soirée, sport, voyage…", ecran: "ecran-homme-1-tenue.webp" },
-          { icone: "autre", titre: "Une autre idée ?", texte: "« Autre tenue » te propose la suivante, toujours compatible." },
-          { icone: "varie", titre: "Jamais la même", texte: "Capsela varie d'un jour à l'autre, sur les cinq derniers jours." },
-        ],
       },
       {
-        id: "planifier",
-        numero: "03 / Tes planifications",
-        titre: "Un entretien, une soirée ?\n*C'est déjà prévu*",
-        texte: "Choisis le jour, le moment et l'occasion : ta tenue est prête à l'avance.",
-        // Pas encore de capture de l'écran Planifier : la photo de la soirée, plutôt qu'un écran qui montrerait autre chose.
+        id: "agenda",
+        sur: "Tes planifications",
+        titre: "Mon *agenda.*",
+        texte: "Un entretien jeudi, une soirée samedi : choisis le jour, le moment et l'occasion, ta tenue est prête à l'avance.",
+        points: ["La prévision météo du jour choisi", "Une notification si la météo change", "Tes tenues et tes valises dans Mes planifications"],
         photo: "elle-soiree.webp",
         photoAlt: "Une femme en robe noire arrive à un dîner d'anniversaire, dans la tenue planifiée",
-        points: [
-          { icone: "calendrier", titre: "Le jour, le moment, l'occasion", texte: "Samedi soir, une soirée habillée : la tenue est composée pour ça." },
-          { icone: "meteo", titre: "La météo du jour J", texte: "La tenue tient compte de la prévision du jour choisi." },
-          { icone: "cloche", titre: "Prévenu si la météo change", texte: "Une notification si la pluie s'invite sur une tenue planifiée." },
-          { icone: "liste", titre: "Tout au même endroit", texte: "Tes tenues planifiées et tes valises, dans Mes planifications." },
-        ],
       },
       {
         id: "valise",
-        numero: "04 / Ta valise",
-        titre: "Pars léger,\n*habille-toi bien*",
-        texte: "Indique ta destination et tes dates : Capsela prépare la valise avec tes pièces.",
-        ecran: "ecran-femme-4-valise.webp",
-        ecranAlt: "L'écran Valise de Capsela",
-        points: [
-          { icone: "valise", titre: "Les pièces à emporter", texte: "Choisies dans ton dressing, pour la durée du séjour.", ecran: "ecran-femme-4-valise.webp" },
-          { icone: "meteo", titre: "La météo sur place", texte: "Des looks pensés pour la prévision de chaque destination.", ecran: "ecran-homme-4-valise.webp" },
-          { icone: "boussole", titre: "L'esprit du séjour", texte: "Conseils et idées d'activités pour ta destination.", ecran: "ecran-femme-6-esprit.webp" },
-        ],
+        sur: "En voyage",
+        titre: "Ma *valise.*",
+        texte: "Indique ta destination et tes dates : Capsela choisit les pièces à emporter et compose les looks du séjour.",
+        points: ["Les looks d'après la météo de chaque destination", "L'esprit du séjour : conseils et idées d'activités", "Des pièces de ton dressing, rien de plus"],
+        photo: "lui-valise.webp",
+        photoAlt: "Un homme fait sa valise avec des vêtements pliés",
+        ecran: "ecran-femme-6-esprit.webp",
+        ecranAlt: "L'onglet L'esprit du séjour de la valise Capsela",
       },
     ],
-    perso: {
+    occasions: { sur: "Pour chaque occasion", titre: "Quelle est *l'occasion ?*", liste: OCCASIONS_FR },
+    style: {
       sur: "Rien que pour toi",
-      titre: "Ton style, ta silhouette,\n*tes couleurs*",
+      titre: "Mon *style.*",
       texte: "Choisis les styles qui te ressemblent, indique ta silhouette et tes couleurs : Capsela s'en sert pour choisir les coupes et les associations qui te mettent en valeur.",
+      photo: "editorial-capsule.webp",
+      photoAlt: "Une capsule de pièces posées à plat",
       ecran: "ecran-femme-5-style.webp",
-      ecranAlt: "L'écran de choix du style de Capsela",
+      ecranAlt: "L'écran Quel style te ressemble de Capsela",
     },
-    film: { sur: "Capsela en 30 secondes", titre: "Une journée,\n*une tenue*", aria: "Film de présentation de Capsela" },
+    film: { sur: "Capsela en images", titre: "Une journée,\n*une tenue.*", aria: "Film de présentation de Capsela" },
     premium: {
-      sur: "Capsela Premium",
-      titre: "Aller *plus loin*",
+      sur: "Pour aller plus loin",
+      titre: "Capsela *Premium.*",
       texte: "Capsela est gratuite. Premium lève les limites et ajoute des services.",
       avantages: [
         { titre: "Dressing illimité", texte: "Au-delà de 50 pièces, ajoute tout ce que tu possèdes." },
@@ -124,7 +130,7 @@ export const TEXTES = {
       prix: "4,99 € par mois, sans engagement, ou 54,99 € par an.",
     },
     faq: {
-      titre: "Tes *questions*",
+      titre: "Tes *questions.*",
       questions: [
         { q: "Capsela est-elle gratuite ?", r: "Oui. L'application est gratuite ; l'abonnement Premium, facultatif, lève les limites (dressing, tenues, valises) et ajoute des services." },
         { q: "Sur quels téléphones ?", r: "Capsela est disponible sur Android, via Google Play. La version iPhone arrive bientôt sur l'App Store." },
@@ -132,7 +138,7 @@ export const TEXTES = {
         { q: "Que deviennent mes photos et mes données ?", r: "Elles servent à faire fonctionner ton dressing et tes tenues. Tu peux supprimer ton compte et tes données à tout moment, depuis l'app ou par e-mail. Le détail est dans la politique de confidentialité." },
       ],
     },
-    final: { titre: "Ta prochaine tenue\n*t'attend*" },
+    final: { titre: "Ta prochaine tenue\n*t'attend.*" },
     pied: {
       contact: "Nous écrire",
       legal: "Informations légales",
@@ -152,86 +158,75 @@ export const TEXTES = {
     titrePage: "Capsela — The right outfit, at the right moment",
     description:
       "Capsela builds outfits from the clothes you already own, based on your style, the weather and your plans. On Android, coming soon to iPhone.",
-    nav: { fonctionnalites: "Features", premium: "Premium", faq: "FAQ", telecharger: "Get the app" },
+    nav: { dressing: "Wardrobe", tenue: "Today's outfit", agenda: "Plans", valise: "Suitcase", premium: "Premium", telecharger: "Download" },
     autreLangue: { libelle: "FR", lien: "/" },
     hero: {
-      titre: "A full wardrobe,\n*nothing to wear?*",
+      sur: "Your pocket stylist",
+      titre: "The right outfit,\n*at the right moment.*",
       texte: "Capsela builds outfits from the clothes you already own, based on your style, the weather and your plans.",
-      etapes: ["Your clothes", "Capsela", "Your outfit"],
-      carte: { sur: "Today's outfit", meteo: "Rain · 4°" },
       googlePlay: "Get it on Google Play",
       appStore: "Coming soon to the App Store",
-      alts: { pieces: "The pieces of an outfit: camel coat, sky-blue shirt, beige trousers, ankle boots", ecran: "The outfit Capsela suggests for rain at 4°", personne: "A man wears this outfit in the rain" },
+      carte: { sur: "Rain · 4°", titre: "For *your day*", alt: "An outfit composed by Capsela for rain at 4°: camel coat, sky-blue shirt, beige trousers, ankle boots, scarf" },
     },
-    accroche: { sur: "Why Capsela", titre: "The outfit is already in your wardrobe.\n*Capsela finds it for you.*" },
-    sections: [
+    manifeste: "Your capsule, your pieces,\n*your way of wearing them.*",
+    chapitres: [
       {
         id: "dressing",
-        numero: "01 / Your wardrobe",
-        titre: "From clutter,\n*to clarity*",
-        texte: "Photograph your pieces once. Then find any of them in seconds, and finally see what you really wear.",
+        sur: "Your wardrobe",
+        titre: "My *wardrobe.*",
+        texte: "Take a photo of a piece: Capsela removes the background, reads its type and colour, and files it with the rest.",
+        points: ["One photo per piece, background removed", "Search and filters by category", "Add from a receipt (Premium)"],
+        photo: "elle-dressing.webp",
+        photoAlt: "A woman photographs a camel jacket laid on her bed",
         ecran: "ecran-femme-2-dressing.webp",
-        ecranAlt: "Capsela's Wardrobe screen",
-        points: [
-          { icone: "photo", titre: "One photo per piece", texte: "Capsela removes the background and reads its type and colour.", ecran: "ecran-femme-2-dressing.webp" },
-          { icone: "loupe", titre: "Find everything", texte: "Search for a piece or filter by category: there it is.", ecran: "ecran-homme-2-dressing.webp" },
-          { icone: "ticket", titre: "From a receipt", texte: "Snap your receipt: one entry per garment bought. Premium." },
-          { icone: "journal", titre: "What you really wear", texte: "The journal keeps the outfits you wore, day after day." },
-        ],
+        ecranAlt: "Capsela's My wardrobe screen",
       },
       {
         id: "tenue",
-        numero: "02 / Today's outfit",
-        titre: "Rainy and cold?\n*Your outfit is ready*",
-        texte: "Every morning, an outfit made from your pieces, for your city's weather and your plans.",
-        ecran: "ecran-femme-1-tenue.webp",
+        sur: "Every morning",
+        titre: "Today's *outfit.*",
+        texte: "An outfit made from your pieces, for your city's weather and your occasion. Not the same as the days before.",
+        points: ["Closed shoes in the rain, a coat when it's cold", "“Another outfit”: the next one, always compatible", "Varied over the last five days"],
+        photo: "lui-rue.webp",
+        photoAlt: "A man in a camel coat walks through the rain on a Paris street",
+        ecran: "ecran-homme-1-tenue.webp",
         ecranAlt: "Capsela's outfit of the day screen",
-        points: [
-          { icone: "meteo", titre: "For the weather", texte: "Closed shoes in the rain, a coat when it's cold.", ecran: "ecran-femme-1-tenue.webp" },
-          { icone: "occasion", titre: "For your occasion", texte: "Office, interview, date, night out, sport, travel…", ecran: "ecran-homme-1-tenue.webp" },
-          { icone: "autre", titre: "Another idea?", texte: "“Another outfit” suggests the next one, always compatible." },
-          { icone: "varie", titre: "Never the same", texte: "Capsela varies from day to day, over the last five days." },
-        ],
       },
       {
-        id: "planifier",
-        numero: "03 / Your plans",
-        titre: "An interview, a night out?\n*Already planned*",
-        texte: "Pick the day, the time and the occasion: your outfit is ready ahead of time.",
+        id: "agenda",
+        sur: "Your plans",
+        titre: "My *plans.*",
+        texte: "An interview on Thursday, a party on Saturday: pick the day, the time and the occasion, your outfit is ready ahead of time.",
+        points: ["The weather forecast for the chosen day", "A notification if the weather changes", "Your outfits and suitcases in My plans"],
         photo: "elle-soiree.webp",
         photoAlt: "A woman in a black dress arrives at a birthday dinner, in her planned outfit",
-        points: [
-          { icone: "calendrier", titre: "Day, time, occasion", texte: "Saturday night, a dressy evening: the outfit is built for it." },
-          { icone: "meteo", titre: "The weather on the day", texte: "The outfit follows the forecast for the chosen day." },
-          { icone: "cloche", titre: "Told if the weather changes", texte: "A notification if rain shows up on a planned outfit." },
-          { icone: "liste", titre: "All in one place", texte: "Your planned outfits and suitcases, in My plans." },
-        ],
       },
       {
         id: "valise",
-        numero: "04 / Your suitcase",
-        titre: "Travel light,\n*dress well*",
-        texte: "Enter your destination and dates: Capsela packs your suitcase with your own pieces.",
-        ecran: "ecran-femme-4-valise.webp",
-        ecranAlt: "Capsela's Suitcase screen",
-        points: [
-          { icone: "valise", titre: "What to pack", texte: "Picked from your wardrobe, for the length of your stay.", ecran: "ecran-femme-4-valise.webp" },
-          { icone: "meteo", titre: "The local weather", texte: "Looks built for the forecast of each destination.", ecran: "ecran-homme-4-valise.webp" },
-          { icone: "boussole", titre: "The spirit of the trip", texte: "Tips and activity ideas for your destination.", ecran: "ecran-femme-6-esprit.webp" },
-        ],
+        sur: "On the road",
+        titre: "My *suitcase.*",
+        texte: "Enter your destination and dates: Capsela picks the pieces to pack and builds the looks for your stay.",
+        points: ["Looks based on each destination's weather", "The spirit of the trip: tips and activity ideas", "Pieces from your wardrobe, nothing more"],
+        photo: "lui-valise.webp",
+        photoAlt: "A man packs a suitcase with folded clothes",
+        ecran: "ecran-femme-6-esprit.webp",
+        ecranAlt: "The spirit of the trip tab of Capsela's suitcase",
       },
     ],
-    perso: {
+    occasions: { sur: "For every occasion", titre: "What's *the occasion?*", liste: OCCASIONS_EN },
+    style: {
       sur: "Just for you",
-      titre: "Your style, your silhouette,\n*your colours*",
+      titre: "My *style.*",
       texte: "Choose the styles that feel like you, share your silhouette and your colours: Capsela uses them to pick the cuts and pairings that suit you.",
+      photo: "editorial-capsule.webp",
+      photoAlt: "A capsule of pieces laid flat",
       ecran: "ecran-femme-5-style.webp",
       ecranAlt: "Capsela's style selection screen",
     },
-    film: { sur: "Capsela in 30 seconds", titre: "One day,\n*one outfit*", aria: "Capsela presentation film (in French)" },
+    film: { sur: "Capsela in pictures", titre: "One day,\n*one outfit.*", aria: "Capsela presentation film (in French)" },
     premium: {
-      sur: "Capsela Premium",
-      titre: "Go *further*",
+      sur: "To go further",
+      titre: "Capsela *Premium.*",
       texte: "Capsela is free. Premium lifts the limits and adds services.",
       avantages: [
         { titre: "Unlimited wardrobe", texte: "Beyond 50 pieces, add everything you own." },
@@ -243,7 +238,7 @@ export const TEXTES = {
       prix: "€4.99 a month, no commitment, or €54.99 a year.",
     },
     faq: {
-      titre: "Your *questions*",
+      titre: "Your *questions.*",
       questions: [
         { q: "Is Capsela free?", r: "Yes. The app is free; the optional Premium subscription lifts the limits (wardrobe, outfits, suitcases) and adds services." },
         { q: "Which phones?", r: "Capsela is available on Android, through Google Play. The iPhone version is coming soon to the App Store." },
@@ -251,7 +246,7 @@ export const TEXTES = {
         { q: "What happens to my photos and data?", r: "They are used to run your wardrobe and outfits. You can delete your account and data at any time, from the app or by email. The details are in the privacy policy (in French)." },
       ],
     },
-    final: { titre: "Your next outfit\n*is waiting*" },
+    final: { titre: "Your next outfit\n*is waiting.*" },
     pied: {
       contact: "Contact us",
       legal: "Legal information (in French)",

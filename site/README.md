@@ -19,8 +19,10 @@ cd site/dist && python3 -m http.server 4321           # puis http://localhost:43
 | Les textes (FR et EN), les points de chaque section, l'écran qui les montre | `site/textes.mjs` |
 | La mise en page | `site/construire.mjs` |
 | Les couleurs et les polices (celles de l'app) | `site/styles.css` |
-| La ronde des sections (la fonction en cours et son écran) | `site/site.js` |
 | Les images, le film, les polices | `site/medias` |
+
+Identité (arbitré le 07/12/2026) : celle de l'app — titres d'écran à point final, planche à plat, cartes d'occasions,
+boutons en capitales — jamais la structure ni les slogans d'un autre site.
 
 Règle du projet : aucune donnée inventée. Une phrase sur l'app doit être vraie dans le code ; une capture d'écran montre ce que dit
 son texte, sinon la section montre une photo.
