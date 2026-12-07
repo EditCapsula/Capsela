@@ -61,7 +61,7 @@ export const TEXTES = {
         homme: { sur: "Pluie · 4°", titre: "Pour *ta journée*", alt: "Une tenue composée par Capsela pour la pluie à 4° : manteau camel, chemise bleu ciel, pantalon beige, bottines, écharpe" },
       },
     },
-    manifeste: "Ta capsule, tes pièces,\n*ta façon de les porter.*",
+    manifeste: "Ton dressing, tes envies,\n*ta façon de les porter.*",
     chapitres: [
       {
         id: "dressing",
@@ -118,7 +118,7 @@ export const TEXTES = {
     style: {
       sur: "Rien que pour toi",
       titre: "Mon *style.*",
-      texte: "Choisis les styles qui te ressemblent, indique ta silhouette et tes couleurs : Capsela s'en sert pour choisir les coupes et les associations qui te mettent en valeur.",
+      texte: "Choisis les styles qui te ressemblent : Capsela en tire ta capsule, une sélection de pièces pensée pour ton style et la saison. Ton dressing, ce sont tes pièces ; ta capsule les complète là où il en manque.",
       photo: "editorial-capsule.webp",
       photoAlt: "Une capsule de pièces posées à plat",
       genres: { femme: { ecran: "ecran-femme-5-style.webp" }, homme: { ecran: "ecran-homme-5-style.webp" } },
@@ -211,7 +211,7 @@ export const TEXTES = {
         homme: { sur: "Rain · 4°", titre: "For *your day*", alt: "An outfit composed by Capsela for rain at 4°: camel coat, sky-blue shirt, beige trousers, ankle boots, scarf" },
       },
     },
-    manifeste: "Your capsule, your pieces,\n*your way of wearing them.*",
+    manifeste: "Your wardrobe, your mood,\n*your way of wearing them.*",
     chapitres: [
       {
         id: "dressing",
@@ -264,7 +264,7 @@ export const TEXTES = {
     style: {
       sur: "Just for you",
       titre: "My *style.*",
-      texte: "Choose the styles that feel like you, share your silhouette and your colours: Capsela uses them to pick the cuts and pairings that suit you.",
+      texte: "Choose the styles that feel like you: Capsela builds your capsule from them, a selection of pieces designed for your style and the season. Your wardrobe is your own pieces; your capsule fills in where some are missing.",
       photo: "editorial-capsule.webp",
       photoAlt: "A capsule of pieces laid flat",
       genres: { femme: { ecran: "ecran-femme-5-style.webp" }, homme: { ecran: "ecran-homme-5-style.webp" } },
