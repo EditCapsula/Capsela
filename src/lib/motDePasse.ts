@@ -45,11 +45,39 @@ export function emailPlausible(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 }
 
-export type ErreurNouveauMotDePasse = "trop_court" | "differents" | null;
+/**
+ * UN MOT DE PASSE PLUS SÛR (07/12/2026, demandé : « un mot de passe plus sécurisé », sur le modèle d'une liste de critères qui se
+ * cochent pendant la saisie). Jusqu'ici, la création de compte n'exigeait rien côté app (le serveur acceptait 6 caractères) et le
+ * nouveau mot de passe 8 caractères seulement. Désormais, les deux parcours exigent les quatre critères ci-dessous, affichés tels
+ * quels à l'écran (ExigencesMotDePasse) : ce que la liste promet est exactement ce qui est vérifié.
+ *
+ * Seuls la création d'un compte et un nouveau mot de passe sont concernés : la connexion n'applique aucun critère, un compte créé avant
+ * cette règle garde son mot de passe. « Symbole » : tout caractère qui n'est ni une lettre (accentuée comprise) ni un chiffre — espace
+ * compris, ce qui laisse passer une phrase de passe.
+ */
+export type CritereMotDePasse = "longueur" | "symbole" | "majuscule" | "chiffre";
+
+export const CRITERES_MOT_DE_PASSE: readonly { cle: CritereMotDePasse; libelle: string; respecte: (motDePasse: string) => boolean }[] = [
+  { cle: "longueur", libelle: "Au moins {n} caractères", respecte: (m) => [...m].length >= LONGUEUR_MIN_MOT_DE_PASSE },
+  { cle: "symbole", libelle: "Au moins un symbole", respecte: (m) => /[^\p{L}\p{N}]/u.test(m) },
+  { cle: "majuscule", libelle: "Au moins une lettre majuscule", respecte: (m) => /\p{Lu}/u.test(m) },
+  { cle: "chiffre", libelle: "Au moins un chiffre", respecte: (m) => /\p{N}/u.test(m) },
+];
+
+/** Les critères que le mot de passe ne respecte pas encore, dans l'ordre de la liste. */
+export function criteresManquants(motDePasse: string): CritereMotDePasse[] {
+  return CRITERES_MOT_DE_PASSE.filter((c) => !c.respecte(motDePasse)).map((c) => c.cle);
+}
+
+export function motDePasseRobuste(motDePasse: string): boolean {
+  return criteresManquants(motDePasse).length === 0;
+}
+
+export type ErreurNouveauMotDePasse = "trop_faible" | "differents" | null;
 
 /** Validation des deux champs avant tout appel. */
 export function validerNouveauMotDePasse(motDePasse: string, confirmation: string): ErreurNouveauMotDePasse {
-  if (motDePasse.length < LONGUEUR_MIN_MOT_DE_PASSE) return "trop_court";
+  if (!motDePasseRobuste(motDePasse)) return "trop_faible";
   if (motDePasse !== confirmation) return "differents";
   return null;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailPlausible, lireRetourLien, messageErreurNouveauMotDePasse, validerNouveauMotDePasse } from "../motDePasse";
+import { criteresManquants, emailPlausible, lireRetourLien, messageErreurNouveauMotDePasse, motDePasseRobuste, validerNouveauMotDePasse } from "../motDePasse";
 
 describe("lireRetourLien — retour du lien de l'e-mail", () => {
   it("URL ordinaire : rien", () => {
@@ -27,10 +27,23 @@ describe("validation", () => {
     expect(emailPlausible("lea@exemple")).toBe(false);
     expect(emailPlausible("lea exemple.fr")).toBe(false);
   });
-  it("nouveau mot de passe : longueur puis concordance", () => {
-    expect(validerNouveauMotDePasse("court", "court")).toBe("trop_court");
-    expect(validerNouveauMotDePasse("assez-long-1", "assez-long-2")).toBe("differents");
-    expect(validerNouveauMotDePasse("assez-long-1", "assez-long-1")).toBeNull();
+  it("nouveau mot de passe : robustesse puis concordance", () => {
+    expect(validerNouveauMotDePasse("court", "court")).toBe("trop_faible");
+    expect(validerNouveauMotDePasse("assez-long-1", "assez-long-1")).toBe("trop_faible"); // pas de majuscule
+    expect(validerNouveauMotDePasse("Assez-long-1", "Assez-long-2")).toBe("differents");
+    expect(validerNouveauMotDePasse("Assez-long-1", "Assez-long-1")).toBeNull();
+  });
+  it("les quatre critères, un par un", () => {
+    expect(criteresManquants("")).toEqual(["longueur", "symbole", "majuscule", "chiffre"]);
+    expect(criteresManquants("abcdefgh")).toEqual(["symbole", "majuscule", "chiffre"]);
+    expect(criteresManquants("Abcdefg1")).toEqual(["symbole"]);
+    expect(criteresManquants("Abc!")).toEqual(["longueur", "chiffre"]);
+    expect(motDePasseRobuste("Capsela#2026")).toBe(true);
+  });
+  it("lettres accentuées et phrase de passe", () => {
+    // Une majuscule accentuée compte ; une lettre accentuée n'est pas un symbole ; l'espace en est un.
+    expect(criteresManquants("Écrue123")).toEqual(["symbole"]);
+    expect(motDePasseRobuste("Une robe en lin 2")).toBe(true);
   });
 });
 
