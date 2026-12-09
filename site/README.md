@@ -46,12 +46,15 @@ Un second projet Vercel, dans le même dépôt :
 
 ## Mesure d'audience
 
-Google Analytics, avec le même ID de mesure que l'app (`ID_MESURE_CAPSELA`, `src/lib/mesureAudience.ts` ; la variable `GA_ID` du
-projet Vercel du site le remplace). Rien n'est chargé avant « Accepter » dans le bandeau ; « Gérer les cookies », en pied de page,
-repose la question. La propriété utilisateur `plateforme_capsela` vaut `site`. Événements : `clic_store` (`store`, `emplacement`) et
-`demande_marque` (le formulaire des marques a ouvert la messagerie ; l'envoi lui-même ne se voit pas depuis le site).
+Google Analytics, dans une propriété PROPRE AU SITE, séparée de celle de l'app (demandé le 09/12/2026). Son ID se pose dans
+`ID_MESURE_SITE` (`site/construire.mjs`) ou dans la variable `GA_ID` du projet Vercel du site ; tant qu'il est vide, le site ne mesure
+rien et n'affiche pas de bandeau. Avec un ID : rien n'est chargé avant « Accepter » ; « Gérer les cookies », en pied de page, repose la
+question. Événements : `clic_store` (`store`, `emplacement`) et `demande_marque` (le formulaire des marques a ouvert la messagerie ;
+l'envoi lui-même ne se voit pas depuis le site).
 
 ## À compléter
+
+- L'ID de mesure Google Analytics du site (une propriété distincte de celle de l'app).
 
 - Les mentions légales (SIREN, adresse) : dans `docs/legal`, puis `npm run legal:generer` pour l'app ; le site les relit à chaque construction.
 - Une capture de l'écran Planifier, pour la section « Tes planifications » (elle montre une photo en attendant).
