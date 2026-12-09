@@ -32,20 +32,36 @@ const TENUES: Record<"homme" | "femme", Piece[]> = {
   ],
 };
 
+/*
+ * LES PLANCHES DU LANCEMENT (09/12/2026, briefs « Optimiser le site vitrine » et « Retravailler les visuels ») :
+ *   · le hero sur téléphone : le contexte de l'accueil de l'app (« hero-home », 4 pièces au plus, resserré) — la robe et le manteau côte à
+ *     côte, le sac et les bottines dans l'espace libre, sans les collants ; l'ordinateur garde la planche ample (« look-detail ») ;
+ *   · la veste camel dans une tenue (la même pièce, 709, que la photo elle-dressing et que la pièce détourée) ;
+ *   (la tenue complétée par une pièce partenaire est posée en HTML, en deux groupes légendés : construire.mjs, compoPartenaire.)
+ */
+const VESTE: Piece = { fichier: "veste-camel.webp", id: 709, cat: "veste", subtype: "Veste", name: "Veste courte en laine camel", ratio: 0.942 };
+const PULL: Piece = { fichier: "cf-pull.webp", id: 343, cat: "haut", subtype: "Pull", name: "Pull col roulé fin noir", ratio: 0.675 };
+const PANTALON: Piece = { fichier: "cf-pantalon.webp", id: 159, cat: "pantalon", subtype: "Pantalon", name: "Pantalon large à pinces beige", ratio: 0.469 };
+const BOTTINES: Piece = { fichier: "cf-bottines.webp", id: 588, cat: "chaussures", subtype: "Bottines", name: "Bottines en cuir cognac", ratio: 0.92 };
+
 test("planches de l'accueil du site", () => {
   const contexte: ContexteFlatLay = (process.env.CONTEXTE as ContexteFlatLay) || "look-detail"; // arbitré le 07/12/2026 : la composition de la fiche d'un look, plus dense que celle de l'accueil
-  const hauteur = hauteurDuContexte(contexte);
-  const planche = (pieces: Piece[]) => {
-    const template = contexte === "hero-home" ? null : choisirTemplate(pieces.map((p) => ({ cat: p.cat, subtype: p.subtype, name: p.name })));
-    const composees = composerFlatLay(pieces.map(({ id, cat, ratio, accessoireType }) => ({ id, cat, ratio, accessoireType })), pieces.map((p) => p.id).join("."), { contexte, template, hauteurZone: hauteur }).pieces;
-    return { template, hauteur, pieces: composees.map((p) => ({ fichier: pieces.find((x) => x.id === p.id)!.fichier, x: p.x, y: p.y, l: p.l, h: p.h, angle: p.angle, z: p.z })) };
+  const planche = (pieces: Piece[], ctx: ContexteFlatLay = contexte) => {
+    const h = hauteurDuContexte(ctx);
+    const template = ctx === "hero-home" ? null : choisirTemplate(pieces.map((p) => ({ cat: p.cat, subtype: p.subtype, name: p.name })));
+    const composees = composerFlatLay(pieces.map(({ id, cat, ratio, accessoireType }) => ({ id, cat, ratio, accessoireType })), pieces.map((p) => p.id).join("."), { contexte: ctx, template, hauteurZone: h }).pieces;
+    return { template, hauteur: h, pieces: composees.map((p) => ({ fichier: pieces.find((x) => x.id === p.id)!.fichier, x: p.x, y: p.y, l: p.l, h: p.h, angle: p.angle, z: p.z })) };
   };
   const sortie = {
     _note: "Généré par scripts/planche-site.audit.ts (moteur composerFlatLay de l'app) — ne pas modifier à la main.",
     contexte,
     homme: planche(TENUES.homme),
     femme: planche(TENUES.femme),
+    // 4 pièces au plus sur téléphone (maxPieces du contexte, appliqué par l'écran de l'app) : sans l'écharpe ni les collants.
+    hommeMobile: planche(TENUES.homme.filter((p) => p.cat !== "accessoire"), "hero-home"),
+    femmeMobile: planche(TENUES.femme.filter((p) => p.cat !== "accessoire"), "hero-home"),
+    veste: planche([VESTE, PULL, PANTALON, BOTTINES]),
   };
   writeFileSync("site/planche-accueil.json", JSON.stringify(sortie, null, 2) + "\n");
-  console.log(JSON.stringify({ homme: sortie.homme.pieces.length, femme: sortie.femme.pieces.length, templates: [sortie.homme.template, sortie.femme.template] }));
+  console.log(JSON.stringify(Object.fromEntries(Object.entries(sortie).filter(([k]) => !k.startsWith("_") && k !== "contexte").map(([k, v]) => [k, (v as { pieces: { fichier: string }[] }).pieces.map((p) => p.fichier)]))));
 });

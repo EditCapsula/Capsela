@@ -27,6 +27,26 @@
   document.querySelectorAll(".menu-mobile nav a").forEach((lien) =>
     lien.addEventListener("click", () => lien.closest("details")?.removeAttribute("open"))
   );
+  // LE BOUTON DE L'EN-TÊTE (09/12/2026, brief : « évite la répétition immédiate du bouton de téléchargement ») : sur l'accueil, il
+  // n'apparaît qu'une fois le bouton du premier écran sorti de la vue. Sans script, ou ailleurs que sur l'accueil, il reste visible.
+  const ctaHero = document.querySelector(".hero-cta");
+  if (ctaHero && "IntersectionObserver" in window) {
+    racine.classList.add("cta-hero-suivi");
+    new IntersectionObserver(([e]) => racine.classList.toggle("cta-hero-visible", e.isIntersecting)).observe(ctaHero);
+  }
+
+  // LA PROPOSITION D'UNE MARQUE (09/12/2026) : aucun service de formulaire n'est relié au site ; le message prérempli s'ouvre dans la
+  // messagerie, vers l'adresse de contact existante. Sans script, le formulaire part en mailto brut (action du formulaire).
+  document.querySelectorAll(".formulaire-marque").forEach((form) =>
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      const champ = (n) => String(new FormData(form).get(n) ?? "").trim();
+      const corps = form.dataset.corps.replace("{marque}", champ("marque")).replace("{site}", champ("site")).replace("{email}", champ("email"));
+      window.location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(`${form.dataset.objet} : ${champ("marque")}`)}&body=${encodeURIComponent(corps)}`;
+    })
+  );
+
   document.addEventListener("click", (e) => {
     const bouton = e.target instanceof Element ? e.target.closest("[data-genre-choix]") : null;
     if (!bouton) return;
