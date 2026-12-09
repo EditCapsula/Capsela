@@ -52,7 +52,7 @@
    * LA MESURE D'AUDIENCE (09/12/2026, demandé : « intègre Google Analytics »). Les mêmes règles que l'app (consent.ts, mesureAudience.ts) :
    * rien n'est chargé ni déposé avant « Accepter » ; refuser est aussi simple qu'accepter ; le choix vaut six mois, puis la question est
    * reposée ; « Gérer les cookies » (pied de page) la repose à tout moment. Cookies _ga : 13 mois au plus, jamais prolongés à chaque visite.
-   * La propriété `plateforme_capsela` vaut « site » : le site se distingue de l'app dans le même flux Web.
+   * Le site a sa propre propriété Google Analytics, séparée de l'app : sans son ID (balise capsela-mesure absente), rien ne se passe.
    * Événements : `clic_store` (store, emplacement) à chaque bouton Google Play ; `demande_marque` quand le formulaire des marques ouvre
    * la messagerie — un message préparé, dont l'envoi réel ne se voit pas depuis le site.
    */
@@ -102,7 +102,7 @@
   window.capselaSuivre = suivre;
   const choixInitial = lireChoix();
   if (choixInitial === "accepte") chargerMesure();
-  else if (choixInitial === null && bandeau) bandeau.hidden = false;
+  else if (choixInitial === null && bandeau && idMesure) bandeau.hidden = false;
 
   document.addEventListener("click", (e) => {
     const cible = e.target instanceof Element ? e.target : null;

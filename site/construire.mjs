@@ -29,14 +29,14 @@ import { fileURLToPath } from "node:url";
 import { EMAIL_CONTACT, LIEN_GOOGLE_PLAY, TEXTES } from "./textes.mjs";
 import { lireMarkdown } from "../src/lib/legal/markdown.ts";
 import { DOCUMENTS_LEGAUX } from "../src/lib/legal/documents.ts";
-import { ID_MESURE_CAPSELA } from "../src/lib/mesureAudience.ts";
-
 /**
- * LA MESURE D'AUDIENCE DU SITE (09/12/2026, demandé : « intègre Google Analytics »). Le même ID de mesure que l'app (flux Web
- * capsela.app, mesureAudience.ts), remplaçable par la variable GA_ID du projet Vercel du site. Rien n'est chargé sans accord :
- * site.js lit le choix du bandeau, et ne pose gtag qu'après « Accepter » (page « Cookies et traceurs »).
+ * LA MESURE D'AUDIENCE DU SITE (09/12/2026, demandé : « intègre Google Analytics », puis « il faudrait que les stats soient séparées de
+ * l'application »). Le site a SA propriété Google Analytics, distincte de celle de l'app (mesureAudience.ts) : son ID se pose ici, ou
+ * dans la variable GA_ID du projet Vercel du site. Tant qu'il est vide, aucune mesure, aucun bandeau, aucun lien « Gérer les cookies ».
+ * Avec un ID, rien n'est chargé sans accord : site.js lit le choix du bandeau, et ne pose gtag qu'après « Accepter ».
  */
-const ID_MESURE = process.env.GA_ID || ID_MESURE_CAPSELA;
+const ID_MESURE_SITE = "";
+const ID_MESURE = process.env.GA_ID || ID_MESURE_SITE;
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const DIST = join(ICI, "dist");
@@ -160,7 +160,7 @@ function pied(t) {
   <div class="pied-legal"><span>${echapper(t.pied.legal)}</span>
     ${t.pied.liens.map((l) => `<a href="/legal/${l.slug}.html">${echapper(l.libelle)}</a>`).join("\n    ")}
   </div>
-  <div class="pied-droits">${echapper(t.pied.droits)} · <button type="button" class="pied-cookies" data-consentement-ouvrir>${echapper(t.consentement.gerer)}</button></div>
+  <div class="pied-droits">${echapper(t.pied.droits)}${ID_MESURE ? ` · <button type="button" class="pied-cookies" data-consentement-ouvrir>${echapper(t.consentement.gerer)}</button>` : ""}</div>
 </footer>`;
 }
 
@@ -181,14 +181,14 @@ ${alternatives ? `<link rel="alternate" hreflang="fr" href="${alternatives.fr}">
 <meta property="og:image" content="/medias/film-affiche-femme.webp">
 <meta property="og:locale" content="${t.langue === "fr" ? "fr_FR" : "en_GB"}">
 <meta name="theme-color" content="#f3eee5">
-<meta name="capsela-mesure" content="${ID_MESURE}">
+${ID_MESURE ? `<meta name="capsela-mesure" content="${ID_MESURE}">` : ""}
 <link rel="preload" href="/medias/BodoniModa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <script src="/site.js" defer></script>
 </head>
 <body>
 ${corps}
-${bandeauConsentement(t)}
+${ID_MESURE ? bandeauConsentement(t) : ""}
 </body>
 </html>
 `;
