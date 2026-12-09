@@ -36,7 +36,8 @@ import { DOCUMENTS_LEGAUX } from "../src/lib/legal/documents.ts";
  * dans la variable GA_ID du projet Vercel du site. Tant qu'il est vide, aucune mesure, aucun bandeau, aucun lien « Gérer les cookies ».
  * Avec un ID, rien n'est chargé sans accord : site.js lit le choix du bandeau, et ne pose gtag qu'après « Accepter ».
  */
-const ID_MESURE_SITE = "";
+// La propriété « Capsela — site vitrine » (flux Web capsela.app), créée par la propriétaire le 09/12/2026.
+const ID_MESURE_SITE = "G-T12Q1WCNN9";
 const ID_MESURE = process.env.GA_ID || ID_MESURE_SITE;
 
 const ICI = dirname(fileURLToPath(import.meta.url));
