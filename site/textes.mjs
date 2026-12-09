@@ -352,7 +352,6 @@ export const TEXTES = {
       },
       contact: {
         titre: "Proposer\n*votre marque.*",
-        texte: "Trois informations suffisent pour commencer. En validant, votre messagerie s'ouvre avec le message prérempli.",
         marque: "Nom de la marque",
         site: "Site web",
         email: "E-mail professionnel",
@@ -624,7 +623,6 @@ export const TEXTES = {
       },
       contact: {
         titre: "Propose\n*your brand.*",
-        texte: "Three details are enough to start. When you submit, your email app opens with the message ready to send.",
         marque: "Brand name",
         site: "Website",
         email: "Work email",

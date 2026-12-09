@@ -501,7 +501,6 @@ function pageMarques(t, autre) {
 
   <section class="marques-contact" id="contact">
     <h2 class="titre">${titre(c.titre)}</h2>
-    <p class="texte texte-centre">${echapper(c.texte)}</p>
     <form class="formulaire-marque" action="mailto:${EMAIL_CONTACT}" method="post" enctype="text/plain" data-email="${EMAIL_CONTACT}" data-objet="${echapper(c.objet)}" data-corps="${echapper(c.corps)}">
       <label>${echapper(c.marque)}<input name="marque" type="text" autocomplete="organization" required></label>
       <label>${echapper(c.site)}<input name="site" type="text" inputmode="url" autocomplete="url" placeholder="https://" required></label>
