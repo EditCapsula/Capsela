@@ -270,8 +270,8 @@ function dressing(t) {
       <p class="texte">${echapper(d.texte)}</p>
     </div>
     <ol class="etapes" aria-label="${echapper(d.etapesAria)}">
-      ${etape(1, e1, `<img class="etape-photo" src="/medias/elle-veste-cintre.webp" alt="${echapper(e1.alt)}" loading="lazy" width="900" height="1125">`)}
-      ${etape(2, e2, `<div class="carte-piece" role="img" aria-label="${echapper(e2.alt)}"><img src="/medias/veste-camel.webp" alt="" loading="lazy" width="704" height="743"><span class="carte-piece-nom">${echapper(d.nomVeste)}</span><span class="carte-piece-sur">${echapper(d.dansDressing)}</span></div>`)}
+      ${etape(1, e1, `<img class="etape-photo" src="/medias/elle-pull-corail.webp" alt="${echapper(e1.alt)}" loading="lazy" width="900" height="1125">`)}
+      ${etape(2, e2, `<div class="carte-piece" role="img" aria-label="${echapper(e2.alt)}"><img src="/medias/pull-corail.webp" alt="" loading="lazy" width="580" height="657"><span class="carte-piece-nom">${echapper(d.nomVeste)}</span><span class="carte-piece-sur">${echapper(d.dansDressing)}</span></div>`)}
       ${etape(3, e3, `<div class="carte-planche">${planche("veste", { alt: e3.alt })}</div>`)}
     </ol>
 
