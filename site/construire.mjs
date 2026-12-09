@@ -100,11 +100,11 @@ const planche = (cle, { etiquettes = {}, alt = null, classe = "" } = {}) => {
  */
 const compoPartenaire = ({ alt, dressing, partenaire }) => `<div class="compo-partenaire" role="img" aria-label="${echapper(alt)}">
         <div class="compo-groupe compo-dressing">
-          <div class="compo-pieces"><img class="compo-pull" src="/medias/cf-pull.webp" alt="" loading="lazy" width="270" height="400"><img class="compo-pantalon" src="/medias/cf-pantalon.webp" alt="" loading="lazy" width="197" height="420"></div>
+          <div class="compo-pieces"><img class="compo-pull" src="/medias/cf-pull.webp" alt="" loading="lazy" width="520" height="766"><img class="compo-pantalon" src="/medias/cf-pantalon.webp" alt="" loading="lazy" width="356" height="800"></div>
           <span class="compo-legende">${echapper(dressing)}</span>
         </div>
         <div class="compo-groupe compo-piece-partenaire">
-          <div class="compo-cadre"><img src="/medias/cf-bottines.webp" alt="" loading="lazy" width="323" height="351"></div>
+          <div class="compo-cadre"><img src="/medias/cf-bottines.webp" alt="" loading="lazy" width="620" height="672"></div>
           <span class="compo-legende compo-legende-partenaire">✦ ${echapper(partenaire)}</span>
         </div>
       </div>`;
@@ -292,7 +292,7 @@ function dressing(t) {
     </div>
     <ol class="etapes" aria-label="${echapper(d.etapesAria)}">
       ${etape(1, e1, `<img class="etape-photo" src="/medias/elle-veste-cintre.webp" alt="${echapper(e1.alt)}" loading="lazy" width="900" height="1125">`)}
-      ${etape(2, e2, `<div class="carte-piece" role="img" aria-label="${echapper(e2.alt)}"><img src="/medias/veste-camel.webp" alt="" loading="lazy" width="603" height="640"><span class="carte-piece-nom">${echapper(d.nomVeste)}</span><span class="carte-piece-sur">${echapper(d.dansDressing)}</span></div>`)}
+      ${etape(2, e2, `<div class="carte-piece" role="img" aria-label="${echapper(e2.alt)}"><img src="/medias/veste-camel.webp" alt="" loading="lazy" width="704" height="743"><span class="carte-piece-nom">${echapper(d.nomVeste)}</span><span class="carte-piece-sur">${echapper(d.dansDressing)}</span></div>`)}
       ${etape(3, e3, `<div class="carte-planche">${planche("veste", { alt: e3.alt })}</div>`)}
     </ol>
 
@@ -476,7 +476,7 @@ function pageMarques(t, autre) {
   const ex = m.exemple;
   const fiche = `<div class="fiche-maquette" role="img" aria-label="${echapper(ex.fiche.alt)}">
         <p class="fiche-entete">✦ ${echapper(ex.fiche.entete)}</p>
-        <div class="fiche-photo"><img src="/medias/cf-bottines.webp" alt="" loading="lazy" width="323" height="351"></div>
+        <div class="fiche-photo"><img src="/medias/cf-bottines.webp" alt="" loading="lazy" width="620" height="672"></div>
         <p class="fiche-marque">${echapper(ex.fiche.marque)}</p>
         <p class="fiche-nom">${echapper(ex.fiche.nom)}</p>
         <span class="fiche-bouton">${echapper(ex.fiche.bouton)}${EXTERNE}</span>

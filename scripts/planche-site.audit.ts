@@ -20,18 +20,18 @@ type Piece = { fichier: string; id: number; cat: CategoryKey; subtype?: string; 
  */
 const TENUES: Record<"homme" | "femme", Piece[]> = {
   homme: [
-    { fichier: "p-manteau.webp", id: 848, cat: "manteau", subtype: "Manteau long", name: "Manteau long", ratio: 0.652 },
-    { fichier: "p-chemise.webp", id: 1360, cat: "haut", subtype: "Chemise", name: "Chemise en popeline bleu ciel", ratio: 0.87 },
-    { fichier: "p-pantalon.webp", id: 1361, cat: "pantalon", subtype: "Pantalon", name: "Pantalon à pinces beige", ratio: 0.51 },
-    { fichier: "p-bottines.webp", id: 813, cat: "chaussures", subtype: "Bottines", name: "Bottines en cuir / Chelsea", ratio: 1.158 },
-    { fichier: "p-echarpe.webp", id: 853, cat: "accessoire", name: "Écharpe épaisse", ratio: 0.626, accessoireType: "Écharpe" },
+    { fichier: "p-manteau.webp", id: 848, cat: "manteau", subtype: "Manteau long", name: "Manteau long", ratio: 0.657 },
+    { fichier: "p-chemise.webp", id: 1360, cat: "haut", subtype: "Chemise", name: "Chemise en popeline bleu ciel", ratio: 0.871 },
+    { fichier: "p-pantalon.webp", id: 1361, cat: "pantalon", subtype: "Pantalon", name: "Pantalon à pinces beige", ratio: 0.517 },
+    { fichier: "p-bottines.webp", id: 813, cat: "chaussures", subtype: "Bottines", name: "Bottines en cuir / Chelsea", ratio: 1.152 },
+    { fichier: "p-echarpe.webp", id: 853, cat: "accessoire", name: "Écharpe épaisse", ratio: 0.63, accessoireType: "Écharpe" },
   ],
   femme: [
     { fichier: "cf-manteau.webp", id: 584, cat: "manteau", subtype: "Manteau", name: "Manteau droit en laine camel", ratio: 0.657 },
-    { fichier: "cf-pull.webp", id: 343, cat: "haut", subtype: "Pull", name: "Pull col roulé fin noir", ratio: 0.675 },
-    { fichier: "cf-pantalon.webp", id: 159, cat: "pantalon", subtype: "Pantalon", name: "Pantalon large à pinces beige", ratio: 0.469 },
-    { fichier: "cf-bottines.webp", id: 588, cat: "chaussures", subtype: "Bottines", name: "Bottines en cuir cognac", ratio: 0.92 },
-    { fichier: "cf-cabas.webp", id: 52, cat: "sac", name: "Cabas en cuir cognac", ratio: 0.757 },
+    { fichier: "cf-pull.webp", id: 343, cat: "haut", subtype: "Pull", name: "Pull col roulé fin noir", ratio: 0.679 },
+    { fichier: "cf-pantalon.webp", id: 159, cat: "pantalon", subtype: "Pantalon", name: "Pantalon large à pinces beige", ratio: 0.445 },
+    { fichier: "cf-bottines.webp", id: 588, cat: "chaussures", subtype: "Bottines", name: "Bottines en cuir cognac", ratio: 0.923 },
+    { fichier: "cf-cabas.webp", id: 52, cat: "sac", name: "Cabas en cuir cognac", ratio: 0.735 },
     { fichier: "cf-foulard.webp", id: 737, cat: "accessoire", name: "Foulard en soie terracotta", ratio: 0.661, accessoireType: "Foulard" },
   ],
 };
@@ -43,10 +43,10 @@ const TENUES: Record<"homme" | "femme", Piece[]> = {
  *   · la veste camel dans une tenue (la même pièce, 709, que la photo elle-dressing et que la pièce détourée) ;
  *   (la tenue complétée par une pièce partenaire est posée en HTML, en deux groupes légendés : construire.mjs, compoPartenaire.)
  */
-const VESTE: Piece = { fichier: "veste-camel.webp", id: 709, cat: "veste", subtype: "Veste", name: "Veste courte en laine camel", ratio: 0.942 };
-const PULL: Piece = { fichier: "cf-pull.webp", id: 343, cat: "haut", subtype: "Pull", name: "Pull col roulé fin noir", ratio: 0.675 };
-const PANTALON: Piece = { fichier: "cf-pantalon.webp", id: 159, cat: "pantalon", subtype: "Pantalon", name: "Pantalon large à pinces beige", ratio: 0.469 };
-const BOTTINES: Piece = { fichier: "cf-bottines.webp", id: 588, cat: "chaussures", subtype: "Bottines", name: "Bottines en cuir cognac", ratio: 0.92 };
+const VESTE: Piece = { fichier: "veste-camel.webp", id: 709, cat: "veste", subtype: "Veste", name: "Veste courte en laine camel", ratio: 0.948 };
+const PULL: Piece = { fichier: "cf-pull.webp", id: 343, cat: "haut", subtype: "Pull", name: "Pull col roulé fin noir", ratio: 0.679 };
+const PANTALON: Piece = { fichier: "cf-pantalon.webp", id: 159, cat: "pantalon", subtype: "Pantalon", name: "Pantalon large à pinces beige", ratio: 0.445 };
+const BOTTINES: Piece = { fichier: "cf-bottines.webp", id: 588, cat: "chaussures", subtype: "Bottines", name: "Bottines en cuir cognac", ratio: 0.923 };
 
 test("planches de l'accueil du site", () => {
   const contexte: ContexteFlatLay = (process.env.CONTEXTE as ContexteFlatLay) || "look-detail"; // arbitré le 07/12/2026 : la composition de la fiche d'un look, plus dense que celle de l'accueil
