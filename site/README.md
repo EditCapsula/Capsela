@@ -58,6 +58,7 @@ recommande Capsela — le premier écran les présente comme des exemples). Tél
 | `medias/elle-pull-corail.webp` | « Lumineux, léger, femme, smartphone », https://www.pexels.com/fr-fr/photo/lumineux-leger-femme-smartphone-7585641/ (recadrée en portrait) |
 | `medias/elle-valise-pexels.webp` | « Mode, vacances, vêtements, voyager », https://www.pexels.com/fr-fr/photo/mode-vacances-vetements-voyager-27550663/ |
 | `medias/elle-soiree-pexels.webp` | « Mode femme, boire, style », https://www.pexels.com/fr-fr/photo/mode-femme-boire-style-8070374/ |
+| `medias/lui-soiree-pexels.webp` | « Homme, détente, relaxation, fête », https://www.pexels.com/fr-fr/photo/homme-detente-relaxation-fete-5919211/ |
 | `medias/lui-mur.webp` | « Individu élégant appuyé contre un mur urbain », https://www.pexels.com/fr-fr/photo/individu-elegant-appuye-contre-un-mur-urbain-41378480/ |
 
 ## Mesure d'audience
