@@ -42,7 +42,7 @@ export const EMAIL_CONTACT = "capsela.app@gmail.com";
 /*
  * LES PIÈCES DE LA CAPSULE MONTRÉES SUR LE SITE (09/12/2026, demande de la propriétaire) : celles de l'écran Capsule de l'app, et
  * aucune pièce déjà montrée ailleurs sur le site (planches du hero, veste camel, pièce partenaire). Détourées depuis les originaux du
- * catalogue (vestiaire_universel, id en commentaire), sans retouche, sauf le jean homme ; collier et écharpe sont la même image pour les deux genres.
+ * catalogue (vestiaire_universel, id en commentaire), sans retouche, sauf la jupe et le jean, photos fournies par la propriétaire ; collier et écharpe sont la même image pour les deux genres.
  * `lien` reste vide : un lien d'affiliation posé sur le site suppose que le site soit déclaré comme espace de diffusion chez Awin, et
  * la page, statique, ne saurait pas qu'une pièce est épuisée. À remplir seulement après accord de la propriétaire : le bouton « Voir la
  * pièce » et la mention « Lien partenaire » n'apparaissent que pour une pièce dont `lien` est rempli.
@@ -50,7 +50,7 @@ export const EMAIL_CONTACT = "capsela.app@gmail.com";
 const PIECES_CAPSULE = {
   femme: [
     { fichier: "cap-f-pull.webp", fr: "Pull col V", en: "V-neck sweater", lien: null }, // 454
-    { fichier: "cap-f-jupe.webp", fr: "Jupe midi satinée", en: "Satin midi skirt", lien: null }, // 826
+    { fichier: "cap-f-jupe.webp", fr: "Jupe midi satinée", en: "Satin midi skirt", lien: null }, // photo fournie par la propriétaire le 09/12/2026, détourée
     { fichier: "cap-f-tshirt.webp", fr: "T-shirt blanc", en: "White T-shirt", lien: null }, // 448
     { fichier: "cap-f-baskets.webp", fr: "Baskets blanches", en: "White sneakers", lien: null }, // 478
     { fichier: "cap-collier.webp", fr: "Collier chaîne fine", en: "Fine chain necklace", lien: null }, // 686
