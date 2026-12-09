@@ -108,7 +108,7 @@ export const TEXTES = {
       voirPieces: "Voir les pièces",
       scenes: {
         // 09/12/2026 : deux vraies photos Pexels (site/README.md) ; « Voir les pièces » montre les pièces du catalogue qui leur correspondent.
-        femme: { sur: "Mi-saison · 16 °C", titre: "Un samedi après-midi", photo: "elle-vichy.webp", alt: "Une tenue portée : blazer croisé vichy vert, débardeur blanc, jean large bleu clair, sandales bleu clair à petit talon et petit sac beige" },
+        femme: { sur: "Mi-saison · 16 °C", titre: "Un samedi après-midi", photo: "elle-vichy.webp", cadrage: "center 100%", alt: "Une tenue portée : blazer croisé vichy vert, débardeur blanc, jean large bleu clair, sandales bleu clair à petit talon et petit sac beige" },
         homme: { sur: "Mi-saison · 14 °C", titre: "Un déjeuner en ville", photo: "lui-mur.webp", alt: "Une tenue portée : blazer ample anthracite, chemise rayée, pantalon barrel marron, mocassins noirs et grande pochette en cuir bordeaux" },
       },
       titre: "Qu'est-ce que tu portes\n*aujourd'hui ?*",
@@ -266,7 +266,7 @@ export const TEXTES = {
           titre: "Une soirée *samedi*",
           texte: "Choisis le jour, le moment et l'occasion : ta tenue est prête à l'avance et suit la prévision météo du jour choisi.",
           points: ["Une notification si la météo change", "Tes tenues planifiées dans Mes planifications"],
-          genres: { femme: { photo: "elle-soiree-pexels.webp", alt: "Une femme en blazer framboise et top pailleté, un verre à la main, pendant un dîner" }, homme: { photo: "lui-soiree.webp", alt: "Un homme en chemise ivoire arrive à un dîner d'anniversaire, dans la tenue planifiée" } },
+          genres: { femme: { photo: "elle-soiree-pexels.webp", alt: "Une femme en blazer framboise et top pailleté, un verre à la main, pendant un dîner" }, homme: { photo: "lui-soiree-pexels.webp", alt: "Un homme en blazer noir et col roulé bordeaux, un verre à la main, dans un salon décoré pour les fêtes" } },
         },
         {
           id: "valise",
@@ -395,7 +395,7 @@ export const TEXTES = {
       voirPorte: "See it worn",
       voirPieces: "See the pieces",
       scenes: {
-        femme: { sur: "Mid-season · 16 °C", titre: "A Saturday afternoon", photo: "elle-vichy.webp", alt: "An outfit, worn: green gingham double-breasted blazer, white tank top, light-blue wide jeans, light-blue kitten-heel sandals and a small beige bag" },
+        femme: { sur: "Mid-season · 16 °C", titre: "A Saturday afternoon", photo: "elle-vichy.webp", cadrage: "center 100%", alt: "An outfit, worn: green gingham double-breasted blazer, white tank top, light-blue wide jeans, light-blue kitten-heel sandals and a small beige bag" },
         homme: { sur: "Mid-season · 14 °C", titre: "Lunch in town", photo: "lui-mur.webp", alt: "An outfit, worn: relaxed charcoal blazer, striped shirt, brown barrel trousers, black loafers and a large burgundy leather pouch" },
       },
       titre: "What are you wearing\n*today?*",
@@ -553,7 +553,7 @@ export const TEXTES = {
           titre: "A *Saturday* evening",
           texte: "Pick the day, the time and the occasion: your outfit is ready ahead of time and follows that day's forecast.",
           points: ["A notification if the weather changes", "Your planned outfits in My plans"],
-          genres: { femme: { photo: "elle-soiree-pexels.webp", alt: "A woman in a raspberry blazer and sequinned top, glass in hand, at a dinner" }, homme: { photo: "lui-soiree.webp", alt: "A man in an ivory shirt arrives at a birthday dinner, in his planned outfit" } },
+          genres: { femme: { photo: "elle-soiree-pexels.webp", alt: "A woman in a raspberry blazer and sequinned top, glass in hand, at a dinner" }, homme: { photo: "lui-soiree-pexels.webp", alt: "A man in a black blazer and burgundy roll-neck, glass in hand, in a living room decorated for the holidays" } },
         },
         {
           id: "valise",

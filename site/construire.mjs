@@ -225,7 +225,7 @@ function hero(t) {
     const sc = h.scenes[g];
     const etiquettes = { [suggeree[g]]: { texte: `✦ ${h.legende.suggeree}`, classe: "etiquette-suggeree" } };
     return `<figure class="hero-look montre-photo" data-pour="${g}">
-        <img class="vue-photo" src="/medias/${sc.photo}" alt="${echapper(sc.alt)}" width="900" height="1350"${g === "femme" ? ' fetchpriority="high"' : ' loading="lazy"'}>
+        <img class="vue-photo" src="/medias/${sc.photo}" alt="${echapper(sc.alt)}" width="900" height="1350"${sc.cadrage ? ` style="object-position:${sc.cadrage}"` : ""}${g === "femme" ? ' fetchpriority="high"' : ' loading="lazy"'}>
         <div class="vue-planche">${planche(g, { etiquettes, alt: c.alt, classe: "planche-ordi" })}${planche(`${g}Mobile`, { etiquettes, alt: c.alt, classe: "planche-mobile" })}</div>
         <figcaption class="hero-look-pied">
           <div><p class="hero-look-sur">${echapper(sc.sur)} · ${echapper(h.exemple)}</p><p class="hero-look-titre">${echapper(sc.titre)}</p></div>
