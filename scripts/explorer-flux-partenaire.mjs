@@ -11,8 +11,13 @@ import { disponible, lireCsv, photoDuFlux } from "./stockAffiliation.mjs";
 
 const { FLUX_URL } = process.env;
 const filtre = new RegExp(process.env.FILTRE || "sac|pochette|cabas|panier|bandouli|crossbody|baguette", "i");
+// 09/12/2026 (Street One, 40 000 produits) : GROUPES = des filtres séparés par « ; », un par type de pièce de la capsule. Chaque groupe
+// garde au plus MAX produits en stock (une ligne par page produit : les tailles d'une même pièce ne comptent qu'une fois), et la liste
+// est aussi écrite dans le journal de la tâche, une ligne par produit, pour être lue sans télécharger l'artefact.
+const groupes = (process.env.GROUPES || "").split(";").map((g) => g.trim()).filter(Boolean);
+const MAX = Number(process.env.MAX || 12);
 if (!FLUX_URL) {
-  console.log("::error::Secret AWIN_FLUX_MACALYSTER absent.");
+  console.log(`::error::Secret ${process.env.SECRET || "AWIN_FLUX_MACALYSTER"} absent.`);
   process.exit(1);
 }
 const rep = await fetch(FLUX_URL);
@@ -44,9 +49,30 @@ const page = (l) => {
   }
   return null;
 };
-const produits = lignes
-  .filter((l) => disponible(l) === true && filtre.test(l.title ?? l.product_name ?? ""))
+const titre = (l) => l.title ?? l.product_name ?? "";
+const enStock = lignes.filter((l) => disponible(l) === true);
+const choisies = groupes.length
+  ? groupes.flatMap((g) => {
+      const re = new RegExp(g, "i");
+      const vues = new Set();
+      return enStock
+        .filter((l) => re.test(titre(l)) || re.test(l.merchant_category ?? ""))
+        .filter((l) => {
+          const k = page(l);
+          if (!k || vues.has(k)) return false;
+          vues.add(k);
+          return true;
+        })
+        .slice(0, MAX)
+        .map((l) => ({ ...l, __groupe: g }));
+    })
+  : enStock.filter((l) => filtre.test(titre(l)));
+const produits = choisies
   .map((l) => ({
+    groupe_capsule: l.__groupe ?? null,
+    produit_awin: l.aw_product_id ?? null,
+    marchand: l.merchant_id ?? l.advertiser_id ?? null,
+    categorie: l.merchant_category ?? "",
     variante: l.id ?? null,
     groupe: l.item_group_id ?? null,
     titre: l.title ?? l.product_name ?? "",
@@ -60,3 +86,5 @@ const produits = lignes
 mkdirSync("sorties", { recursive: true });
 writeFileSync("sorties/flux-partenaire.json", JSON.stringify(produits, null, 1));
 console.log(`${produits.length} produits en stock retenus par le filtre.`);
+if (lignes.length) console.log(`Marchands du flux : ${[...new Set(lignes.map((l) => `${l.merchant_id ?? l.advertiser_id ?? "?"} ${l.merchant_name ?? ""}`.trim()))].join(" · ")}`);
+for (const p of produits) console.log(`PRODUIT\t${JSON.stringify(p)}`);

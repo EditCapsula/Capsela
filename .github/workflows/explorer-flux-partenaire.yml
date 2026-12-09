@@ -10,6 +10,18 @@ on:
       filtre:
         description: "Expression régulière sur le titre (vide : les sacs)"
         default: ""
+      # 09/12/2026 : Street One, deuxième partenaire.
+      partenaire:
+        description: "Le flux à lire"
+        type: choice
+        options: ["macalyster", "streetone"]
+        default: "macalyster"
+      groupes:
+        description: "Filtres séparés par « ; », un par type de pièce (vide : le filtre ci-dessus)"
+        default: ""
+      max:
+        description: "Produits gardés par groupe"
+        default: "12"
   # Lancée aussi quand le script change sur une branche de travail : un workflow neuf ne se déclenche à la main qu'une fois sur main.
   push:
     branches: ["claude/**"]
@@ -31,8 +43,11 @@ jobs:
           node-version: 22
       - run: node scripts/explorer-flux-partenaire.mjs
         env:
-          FLUX_URL: ${{ secrets.AWIN_FLUX_MACALYSTER }}
+          FLUX_URL: ${{ inputs.partenaire == 'streetone' && secrets.AWIN_FLUX_STREETONE || secrets.AWIN_FLUX_MACALYSTER }}
+          SECRET: ${{ inputs.partenaire == 'streetone' && 'AWIN_FLUX_STREETONE' || 'AWIN_FLUX_MACALYSTER' }}
           FILTRE: ${{ inputs.filtre }}
+          GROUPES: ${{ inputs.groupes }}
+          MAX: ${{ inputs.max }}
       - uses: actions/upload-artifact@v4
         with:
           name: flux-partenaire-${{ github.run_number }}
