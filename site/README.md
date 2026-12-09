@@ -34,7 +34,9 @@ Un second projet Vercel, dans le même dépôt :
 1. Vercel → Add New → Project → le dépôt Capsela.
 2. Root Directory : `site`.
 3. Build Command : `node --experimental-strip-types construire.mjs` ; Output Directory : `dist`.
-4. L'adresse : décidée plus tard. Si le site prend `capsela.app`, l'app web passe sur `app.capsela.app`, et les adresses de retour
+4. `site/vercel.json` : `cleanUrls` (09/12/2026). Les textes légaux restent à `capsela.app/legal/<slug>` sans « .html », l'adresse
+   que l'app publiait et que la fiche Google Play peut citer ; `/legal/<slug>.html` y redirige.
+5. L'adresse : décidée plus tard. Si le site prend `capsela.app`, l'app web passe sur `app.capsela.app`, et les adresses de retour
    de connexion (Supabase, Google, Apple) changent avec elle.
 
 ## Pages
