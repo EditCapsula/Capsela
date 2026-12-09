@@ -108,3 +108,14 @@ for (const r of resultats) {
   } else console.log(`::warning::${r.nom} (${r.id}) : détourage impossible (${rep?.status ?? "réseau"}) ${corps.slice(0, 160)}`);
 }
 resume(`\n${detourees} photo(s) du partenaire détourée(s).`);
+
+// SANS PHOTO À PLAT, PAS DE PHOTO DU PARTENAIRE (09/12/2026, « je ne veux pas de visuel porté pour le partenariat ») : une pièce dont le
+// flux n'a plus de photo retenue (photoDuFlux) perd la photo détourée qu'elle avait ; l'app reprend le visuel du catalogue.
+let retirees = 0;
+for (const r of resultats) {
+  if (r.photo || !visuelActuel.get(r.id)) continue;
+  const { error: e } = await supabase.from("vestiaire_universel").update({ affiliate_image_url: null }).eq("id", r.id);
+  if (e) console.log(`::warning::${r.nom} (${r.id}) : photo du partenaire non retirée (${e.message})`);
+  else retirees++;
+}
+resume(`${retirees} photo(s) du partenaire retirée(s) faute de photo à plat.`);

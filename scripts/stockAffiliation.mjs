@@ -95,11 +95,37 @@ export function disponible(ligne) {
  * pour une pièce on revient sur le visuel précédent »). Son adresse dans une ligne du flux : `image_link` au format Google, sinon
  * les colonnes du format Awin classique. null sans photo lisible.
  */
-export const COLONNES_PHOTO = ["image_link", "merchant_image_url", "large_image", "aw_image_url"];
+export const COLONNES_PHOTO = [
+  "image_link",
+  "merchant_image_url",
+  "large_image",
+  "aw_image_url",
+  "alternate_image",
+  "alternate_image_two",
+  "alternate_image_three",
+  "alternate_image_four",
+];
+/**
+ * JAMAIS DE PHOTO PORTÉE POUR UN PARTENAIRE (09/12/2026, demandé : « je ne veux pas de visuel porté pour le partenariat »). Chez Street
+ * One (media.street-one.com), les photos portées finissent par « _m.webp » ; la photo de la pièce seule, à plat, par « _<n>.webp »
+ * sans « _m ». Pour ce marchand, seule la photo à plat est retenue ; sans elle, aucune : la pièce garde son visuel du catalogue.
+ */
+const PHOTO_PORTEE = [{ hote: /(^|\.)street-one\.com$/, aPlat: /_\d+\.webp$/i }];
 export function photoDuFlux(ligne) {
-  for (const c of COLONNES_PHOTO) {
-    const v = (ligne[c] ?? "").trim();
-    if (/^https:\/\//.test(v)) return v;
+  const photos = COLONNES_PHOTO.map((c) => (ligne[c] ?? "").trim()).filter((v) => /^https:\/\//.test(v));
+  for (const v of photos) {
+    let hote = "";
+    let chemin = "";
+    try {
+      const u = new URL(v);
+      hote = u.hostname;
+      chemin = u.pathname;
+    } catch {
+      continue;
+    }
+    const regle = PHOTO_PORTEE.find((r) => r.hote.test(hote));
+    if (!regle) return v;
+    if (regle.aPlat.test(chemin)) return v;
   }
   return null;
 }

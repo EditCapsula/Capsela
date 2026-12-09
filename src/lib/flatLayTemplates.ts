@@ -157,3 +157,13 @@ export interface CorrectionPiece {
   z?: number;
 }
 export const CORRECTIONS_PIECES: Record<number, CorrectionPiece> = {};
+
+/**
+ * L'ÉCHELLE D'UNE PIÈCE DONT LA PHOTO TROMPE LA MESURE, dans toutes les compositions, avec ou sans template (09/12/2026, signalé : « le sac
+ * Mac Alyster est trop petit »). Le moteur prend la taille d'un sac sur son plus grand côté ; sur la photo du partenaire, les longues anses
+ * d'épaule font la moitié de la hauteur et une pochette ronde est posée à côté : le corps du sac ressortait à la moitié de la taille d'un
+ * sac. Une entrée par pièce, vue en rendu réel ; les autres pièces ne changent pas.
+ */
+export const ECHELLES_PIECES: Record<number, number> = {
+  666: 1.3, // Mac Alyster, sac porté épaule structuré noir
+};
