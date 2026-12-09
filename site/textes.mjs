@@ -111,7 +111,6 @@ export const TEXTES = {
       titre: "Qu'est-ce que tu portes\n*aujourd'hui ?*",
       texte: "Chaque matin, Capsela compose une tenue à partir de ton dressing, selon la météo et ce que tu as prévu.",
       googlePlay: "Télécharger sur Google Play",
-      gratuit: "Gratuit jusqu'à 50 pièces · 2 tenues générées par jour",
       voirTenue: "Voir une tenue du jour",
       iphone: "Version iPhone bientôt disponible",
       plateformes: [
@@ -397,7 +396,6 @@ export const TEXTES = {
       titre: "What are you wearing\n*today?*",
       texte: "Every morning, Capsela builds an outfit from your wardrobe, around the weather and what you have planned.",
       googlePlay: "Get it on Google Play",
-      gratuit: "Free up to 50 pieces · 2 generated outfits a day",
       voirTenue: "See an outfit of the day",
       iphone: "iPhone version coming soon",
       plateformes: [
