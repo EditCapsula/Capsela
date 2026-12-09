@@ -54,6 +54,8 @@ recommande Capsela — le premier écran les présente comme des exemples). Tél
 | Fichier | Photo |
 | --- | --- |
 | `medias/elle-vichy.webp` | « Mode femme, être assis, style », https://www.pexels.com/fr-fr/photo/mode-femme-etre-assis-style-8396735/ |
+| `medias/lui-valise-pexels.webp` | « Homme, personne, individu, ordinateur portable », https://www.pexels.com/fr-fr/photo/homme-personne-individu-ordinateur-portable-7365337/ (recadrée en portrait) |
+| `medias/elle-pull-corail.webp` | « Lumineux, léger, femme, smartphone », https://www.pexels.com/fr-fr/photo/lumineux-leger-femme-smartphone-7585641/ (recadrée en portrait) |
 | `medias/lui-mur.webp` | « Individu élégant appuyé contre un mur urbain », https://www.pexels.com/fr-fr/photo/individu-elegant-appuye-contre-un-mur-urbain-41378480/ |
 
 ## Mesure d'audience
