@@ -219,7 +219,7 @@ const carrousel = (t, classe, aria, items) => `<div class="carrousel">
  */
 function hero(t) {
   const h = t.hero;
-  const suggeree = { femme: "cf-manteau.webp", homme: "p-manteau.webp" };
+  const suggeree = { femme: "hf-sandales.webp", homme: "hh-mocassins.webp" };
   const look = (g) => {
     const c = h.cartes[g];
     const sc = h.scenes[g];
