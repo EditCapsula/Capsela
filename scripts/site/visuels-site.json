@@ -85,92 +85,12 @@
   "traiterPieces": false,
   "recherches": [
     {
-      "fichier": "cap-f-pull",
-      "genre": "femme",
-      "mots": [
-        "pull",
-        "col v"
-      ]
-    },
-    {
       "fichier": "cap-f-jupe",
       "genre": "femme",
       "mots": [
         "jupe"
-      ]
-    },
-    {
-      "fichier": "cap-f-baskets",
-      "genre": "femme",
-      "mots": [
-        "basket",
-        "blanc"
-      ]
-    },
-    {
-      "fichier": "cap-f-tshirt",
-      "genre": "femme",
-      "mots": [
-        "t-shirt",
-        "blanc"
-      ]
-    },
-    {
-      "fichier": "cap-f-collier",
-      "genre": "femme",
-      "mots": [
-        "collier"
-      ]
-    },
-    {
-      "fichier": "cap-f-echarpe",
-      "genre": "femme",
-      "mots": [
-        "écharpe"
-      ]
-    },
-    {
-      "fichier": "cap-h-pull",
-      "genre": "homme",
-      "mots": [
-        "pull",
-        "col v"
-      ]
-    },
-    {
-      "fichier": "cap-h-manteau",
-      "genre": "homme",
-      "mots": [
-        "manteau"
-      ]
-    },
-    {
-      "fichier": "cap-h-sac",
-      "genre": "homme",
-      "mots": [
-        "sac"
-      ]
-    },
-    {
-      "fichier": "cap-h-jean",
-      "genre": "homme",
-      "mots": [
-        "jean"
-      ]
-    },
-    {
-      "fichier": "cap-h-chaine",
-      "genre": "homme",
-      "mots": [
-        "chaîne"
-      ]
-    },
-    {
-      "fichier": "cap-h-echarpe",
-      "genre": "homme",
-      "mots": [
-        "écharpe"
-      ]
+      ],
+      "max": 45
     }
   ]
 }
