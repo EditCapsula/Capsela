@@ -4,8 +4,9 @@
 // puis écrit `affiliation_disponible` et `affiliation_verifiee_le` (migration 0072). Le lien n'est JAMAIS effacé : l'app masque
 // seulement « Acheter » tant que la pièce est indisponible, et le rend dès qu'elle revient en stock.
 //
-// Entrées : FLUX_URL (secret AWIN_FLUX_MACALYSTER, l'adresse de téléchargement du flux, qui contient la clé Awin), SUPABASE_URL,
-// SB_SECRET_KEY, ECRIRE (« non » : lecture seule, rien n'est écrit).
+// Entrées : FLUX_URL (l'adresse de téléchargement du flux, qui contient la clé Awin : un secret par partenaire), SECRET (le nom de ce
+// secret, pour le message), MARCHAND (l'identifiant Awin du partenaire : seules ses pièces sont vérifiées par ce flux), MARQUE (son
+// nom, pour le rapport), SUPABASE_URL, SB_SECRET_KEY, ECRIRE (« non » : lecture seule, rien n'est écrit).
 
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -16,6 +17,9 @@ import { createClient } from "@supabase/supabase-js";
 import { aDetourer, COLONNES_PHOTO, decider, empreintePhoto, lireCsv } from "./stockAffiliation.mjs";
 
 const { FLUX_URL, SUPABASE_URL, SB_SECRET_KEY } = process.env;
+const SECRET = process.env.SECRET || "AWIN_FLUX_MACALYSTER";
+const MARCHAND = process.env.MARCHAND || null;
+const MARQUE = process.env.MARQUE || "le partenaire";
 const ecrire = (process.env.ECRIRE ?? "oui") !== "non";
 const resume = (texte) => process.env.GITHUB_STEP_SUMMARY && appendFileSync(process.env.GITHUB_STEP_SUMMARY, texte + "\n");
 const arreter = (message) => {
@@ -24,7 +28,7 @@ const arreter = (message) => {
 };
 
 if (!FLUX_URL) {
-  console.log("::warning::Secret AWIN_FLUX_MACALYSTER absent : le stock n'est pas vérifié (docs/stock-affiliation.md).");
+  console.log(`::warning::Secret ${SECRET} absent : le stock de ${MARQUE} n'est pas vérifié (docs/stock-affiliation.md).`);
   process.exit(0);
 }
 if (!SUPABASE_URL || !SB_SECRET_KEY) arreter("SUPABASE_URL et SB_SECRET_KEY sont requis.");
@@ -57,7 +61,7 @@ if (error) arreter(/affiliation_disponible/.test(error.message) ? "La colonne af
 // 3. La décision, puis l'écriture (seulement ce qui change, et la date de vérification de toutes).
 let resultats;
 try {
-  resultats = decider(pieces ?? [], lignes);
+  resultats = decider(pieces ?? [], lignes, MARCHAND);
 } catch (e) {
   arreter(e.message);
 }
@@ -67,10 +71,10 @@ console.log(`${lignes.length} lignes dans le flux, ${resultats.length} pièces v
 // l'adresse d'une image du marchand, pas la clé Awin, qui n'est que dans l'adresse du flux).
 console.log(`${resultats.filter((r) => r.photo).length} pièce(s) avec une photo dans le flux.`);
 if (lignes.length) console.log(`Exemple de valeur image_link : « ${String(lignes[0].image_link ?? "").slice(0, 60)} »`);
-resume(`### Stock des pièces affiliées\n\n${resultats.length} pièces vérifiées, ${changes.length} changement(s)${ecrire ? "" : " (lecture seule : rien n'est écrit)"}.\n`);
+resume(`### Stock des pièces affiliées · ${MARQUE}\n\n${resultats.length} pièces vérifiées, ${changes.length} changement(s)${ecrire ? "" : " (lecture seule : rien n'est écrit)"}.\n`);
 const visuelActuel = new Map((pieces ?? []).map((p) => [p.id, p.affiliate_image_url]));
 resume(`Colonnes de photo du flux : ${colonnesPhoto.join(", ") || "aucune"}.\n`);
-resume("| Pièce | Variante | État | Bouton « Acheter » | Photo du partenaire |\n| --- | --- | --- | --- | --- |");
+resume("| Pièce | Variante ou page | État | Bouton « Acheter » | Photo du partenaire |\n| --- | --- | --- | --- | --- |");
 for (const r of resultats)
   resume(
     `| ${r.id} · ${r.nom} | ${r.variante} | ${r.raison} | ${r.apres ? "affiché" : "masqué"}${r.avant !== r.apres ? " (changé)" : ""} | ${

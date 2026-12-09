@@ -5,8 +5,8 @@
 ## 1. Objet
 
 Les présentes conditions régissent la souscription de l'abonnement Capsela
-Premium, vendu par [À COMPLÉTER — éditeur, adresse, SIREN] (voir les Mentions
-légales), à des consommateurs.
+Premium, vendu par Angela Tavares EI, nom commercial Capsela, Gagny (93220),
+SIREN 827 689 837 (voir les Mentions légales), à des consommateurs.
 
 Elles complètent les Conditions générales d'utilisation.
 
@@ -30,8 +30,8 @@ Une analyse qui échoue n'est pas décomptée.
 - **Mensuel** : 4,99 € TTC par mois, sans engagement ;
 - **Annuel** : 54,99 € TTC par an, soit 4,58 € par mois.
 
-Les prix sont indiqués toutes taxes comprises. [À COMPLÉTER — mention TVA
-selon le régime de l'éditeur.] Un changement de prix ne s'applique pas à la
+Les prix sont indiqués toutes taxes comprises. TVA non applicable,
+art. 293 B du CGI. Un changement de prix ne s'applique pas à la
 période en cours ; il t'est annoncé avant le renouvellement suivant, et tu
 peux alors résilier.
 
@@ -93,8 +93,7 @@ remboursements d'Apple.]
 
 Capsela Premium bénéficie de la garantie légale de conformité des contenus
 et services numériques (art. L224-25-12 et suivants du Code de la
-consommation). En cas de défaillance, écris-nous à [À COMPLÉTER — adresse
-e-mail].
+consommation). En cas de défaillance, écris-nous à capsela.app@gmail.com.
 
 ## 8. Réclamations et médiation
 

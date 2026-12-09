@@ -7,7 +7,7 @@
 Les présentes conditions encadrent l'utilisation de Capsela
 (« Capsela »), application qui aide à composer des tenues à partir de son
 dressing, de son style, de son agenda et de la météo. Elle est éditée par
-[À COMPLÉTER — éditeur] (voir les Mentions légales).
+Angela Tavares EI, nom commercial Capsela (voir les Mentions légales).
 
 Créer un compte vaut acceptation de ces conditions et de la Politique de
 confidentialité.

@@ -20,7 +20,7 @@ En résumé :
 
 ## 1. Qui est responsable de tes données
 
-[À COMPLÉTER — nom ou raison sociale de l'éditeur, adresse], éditeur de
+Angela Tavares EI, nom commercial Capsela, Gagny (93220), éditrice de
 Capsela, est responsable du traitement.
 
 Contact pour toute question sur tes données : capsela.app@gmail.com.

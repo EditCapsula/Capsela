@@ -6,15 +6,15 @@
 
 L'application et le site Capsela sont édités par :
 
-- [À COMPLÉTER — nom et prénom, ou raison sociale]
-- [À COMPLÉTER — forme juridique (entreprise individuelle, SAS…) et capital social le cas échéant]
-- [À COMPLÉTER — adresse du siège ou de domiciliation]
-- SIREN / SIRET : [À COMPLÉTER]
-- Immatriculation : [À COMPLÉTER — RCS de …, ou Registre national des entreprises]
-- TVA intracommunautaire : [À COMPLÉTER, ou « non applicable, art. 293 B du CGI »]
+- Angela Tavares EI, nom commercial Capsela
+- Entrepreneur individuel (micro-entreprise)
+- Gagny (93220), France
+- SIREN : 827 689 837
+- Immatriculation : Registre national des entreprises
+- TVA non applicable, art. 293 B du CGI
 - Contact : capsela.app@gmail.com
 
-Directrice de la publication : [À COMPLÉTER — nom et prénom].
+Directrice de la publication : Angela Tavares.
 
 ## Hébergement
 
