@@ -1003,3 +1003,17 @@ describe("la composition par recette (17/11/2026, en production)", () => {
     expect(composerFlatLay(pieces, "g", { contexte: "hero-home" }).pieces.map((q) => [q.id, q.x, q.y])).toEqual(avant);
   });
 });
+
+describe("ECHELLES_PIECES — l'échelle d'une pièce dont la photo trompe la mesure (09/12/2026)", () => {
+  it("le sac Mac Alyster 666 est plus grand que le même sac sous un autre identifiant ; les autres pièces ne bougent pas", () => {
+    const tenue = (idSac: number): PieceFlatLay[] => [
+      { id: 9001, cat: "robe", ratio: 0.45 },
+      { id: 9002, cat: "chaussures", ratio: 1.6 },
+      { id: idSac, cat: "sac", ratio: 0.92 },
+    ];
+    const sac = (idSac: number) => composerProduction(tenue(idSac), "sac-666").pieces.find((q) => q.id === idSac)!;
+    const robe = (idSac: number) => composerProduction(tenue(idSac), "sac-666").pieces.find((q) => q.id === 9001)!;
+    expect(sac(666).l).toBeGreaterThan(sac(9003).l * 1.15);
+    expect(robe(666).l / robe(666).h).toBeCloseTo(robe(9003).l / robe(9003).h, 5);
+  });
+});

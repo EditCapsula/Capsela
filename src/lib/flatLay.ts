@@ -1,5 +1,5 @@
 import type { CategoryKey } from "./types";
-import { CORRECTIONS_PIECES, GABARITS_TEMPLATES, REGLAGES_TEMPLATES, type TemplateFlatLay } from "./flatLayTemplates";
+import { CORRECTIONS_PIECES, ECHELLES_PIECES, GABARITS_TEMPLATES, REGLAGES_TEMPLATES, type TemplateFlatLay } from "./flatLayTemplates";
 
 /**
  * LE FLAT LAY ÉDITORIAL (08/10/2026, brief « Optimisation du hero Tenue du jour ») — la composition des pièces d'un look,
@@ -733,6 +733,7 @@ export function composerFlatLay(
       // manquante comprise, est celle qu'aurait la pièce.
       const taille = proportion * UNITE_PROPORTIONS * hauteurZone * dans(0.98, 1.02);
       l = PROPORTION_PAR_COTE.includes(piece.cat) ? (ratio >= 1 ? taille : taille * ratio) : taille * ratio;
+      l *= ECHELLES_PIECES[piece.id] ?? 1;
     } else {
       l = ref.l * visualScale * dans(0.97, 1.03) * echelleGlobale * (config.echellesCategorie?.[piece.cat] ?? 1);
       if (nb >= 6 && (role === "secondaire" || role === "accessoire")) l *= 0.88;
@@ -784,6 +785,7 @@ export function composerFlatLay(
       const collants = piece.accessoireType === "Collants" && options.collantsEnBas !== false;
       const t = (collants ? (parRecette ? PROPORTION_COLLANTS_RECETTE : PROPORTION_COLLANTS) : ((parRecette ? PROPORTION_RECETTE[piece.cat] : undefined) ?? PROPORTION_PIECE[piece.cat] ?? 0.5)) * U;
       let l = PROPORTION_PAR_COTE.includes(piece.cat) && !collants ? (ratio >= 1 ? t : t * ratio) : t * ratio;
+      l *= ECHELLES_PIECES[piece.id] ?? 1;
       if (l > largeurMax) l = largeurMax;
       return { id: piece.id, cat: piece.cat, role, visualScale: 1, x: 0, y: 0, l, h: l / ratio, angle: 0, z: profondeur(role, piece.cat) };
     };
