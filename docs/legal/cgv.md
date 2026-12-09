@@ -5,8 +5,8 @@
 ## 1. Objet
 
 Les présentes conditions régissent la souscription de l'abonnement Capsela
-Premium, vendu par [À COMPLÉTER — éditeur, adresse, SIREN] (voir les Mentions
-légales), à des consommateurs.
+Premium, vendu par Angela Tavares EI, nom commercial Capsela, Gagny (93220),
+SIREN 827 689 837 (voir les Mentions légales), à des consommateurs.
 
 Elles complètent les Conditions générales d'utilisation.
 
@@ -93,8 +93,7 @@ remboursements d'Apple.]
 
 Capsela Premium bénéficie de la garantie légale de conformité des contenus
 et services numériques (art. L224-25-12 et suivants du Code de la
-consommation). En cas de défaillance, écris-nous à [À COMPLÉTER — adresse
-e-mail].
+consommation). En cas de défaillance, écris-nous à capsela.app@gmail.com.
 
 ## 8. Réclamations et médiation
 
