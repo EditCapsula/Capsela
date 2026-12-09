@@ -6,7 +6,7 @@ import { generateOutfitWithFallback } from "../src/lib/logic";
 import { OCCASIONS } from "../src/lib/data";
 import type { CatalogItem } from "../src/lib/catalog";
 import type { OccasionKey } from "../src/lib/types";
-import type { LeviersMesure } from "../src/lib/logic";
+import { estPullEpais, type LeviersMesure } from "../src/lib/logic";
 import { assertCatalogueStyles, profilAudit } from "./harnaisAudit";
 
 /*
@@ -46,6 +46,12 @@ describe("chemise sous un pull, Preppy", () => {
     // leurs équivalentes homme (#528, #609) aucun. Le bras « sans minimum » le leur retire ; tout le reste est identique.
     const SANS_MIN = new Set([100526, 100587]);
     const poolSansMin = pool.map((p) => (SANS_MIN.has(p.id) ? { ...p, meteoMinTemp: undefined } : p));
+    // Levier de données (09/12/2026), en mémoire : le Pull torsadé homme Preppy #803, seul pull épais du style, n'est déclaré que pour
+    // l'automne ; ce bras l'ouvre aussi à l'hiver (saison de capsule), le reste identique.
+    const poolTorsadeHiver = rows
+      .filter((r) => (r as VestiaireRow & { frozen?: boolean }).frozen !== true)
+      .map((r) => rowToCatalogItem(r.id === 803 ? { ...r, saison_capsule: "Automne, Hiver" } : r))
+      .filter((it): it is CatalogItem => Boolean(it));
         // Second levier (R-S38, logic.ts) : `sansPullSurChemise` rend le comportement d'avant ; les quatre bras partagent leurs tirages.
     const AVANT: LeviersMesure = { sansPullSurChemise: true };
     // Troisième levier (09/12/2026, trois couches) : `sansTroisCouches` rend R-S38 tel qu'il était avant la veste par-dessus le pull.
@@ -55,10 +61,13 @@ describe("chemise sous un pull, Preppy", () => {
       ["avant · données actuelles", "femme", pool, AVANT],
       ["avant · sans minimum #526 #587", "femme", poolSansMin, AVANT],
       ["R-S38 sans trois couches · sans minimum #526 #587", "femme", poolSansMin, SANS_TROIS],
+      ["R-S38 + trois couches, pull fin seul · sans minimum #526 #587", "femme", poolSansMin, { sansPullEpaisSousVeste: true }],
       ["R-S38 + trois couches · sans minimum #526 #587", "femme", poolSansMin, APRES],
       ["avant", "homme", pool, AVANT],
       ["R-S38 sans trois couches", "homme", pool, SANS_TROIS],
+      ["R-S38 + trois couches, pull fin seul", "homme", pool, { sansPullEpaisSousVeste: true }],
       ["R-S38 + trois couches", "homme", pool, APRES],
+      ["R-S38 + trois couches · torsadé #803 ouvert à l'hiver", "homme", poolTorsadeHiver, APRES],
     ];
     for (const [bras, gender, source, leviers] of bras_) {
       console.log(`\n══════ ${gender.toUpperCase()} PREPPY · ${bras}`);
@@ -69,7 +78,7 @@ describe("chemise sous un pull, Preppy", () => {
         const pulls = capsule.filter((p) => p.cat === "pull");
         console.log(`\n── ${saison} (${meteo.temp}°) · capsule ${capsule.length} · chemises ${chemises.map((c) => `#${c.id} ${c.name}`).join(" | ") || "aucune"}`);
         console.log(`   pulls ${pulls.map((c) => `#${c.id} ${c.name} [${c.rolePiece ?? "?"}]`).join(" | ") || "aucun"}`);
-        let tot = 0, avecChemise = 0, avecPull = 0, lesDeux = 0, trio = 0, trioManteau = 0;
+        let tot = 0, avecChemise = 0, avecPull = 0, lesDeux = 0, trio = 0, trioManteau = 0, trioEpais = 0;
         const parOcc: string[] = [];
         for (const occ of occs) {
           let o2 = 0, c2 = 0, v2 = 0;
@@ -81,13 +90,13 @@ describe("chemise sous un pull, Preppy", () => {
             const pieces = ids.map((id) => capsule.find((p) => p.id === id)).filter((p): p is CatalogItem => Boolean(p));
             const ch = pieces.some(estChemise), pu = pieces.some((p) => p.cat === "pull");
             tot++; if (ch) { avecChemise++; c2++; } if (pu) avecPull++; if (ch && pu) { lesDeux++; o2++; }
-            if (ch && pu && pieces.some((p) => p.cat === "veste")) { trio++; if (pieces.some((p) => p.cat === "manteau")) trioManteau++; }
+            if (ch && pu && pieces.some((p) => p.cat === "veste")) { trio++; if (pieces.some(estPullEpais)) trioEpais++; if (pieces.some((p) => p.cat === "manteau")) trioManteau++; }
             if (ch && pieces.some((p) => p.cat === "veste")) v2++;
           }
           parOcc.push(`${occ} ${o2}/${c2}${v2 ? ` (veste ${v2})` : ""}`);
         }
         const pc = (n: number) => `${Math.round((100 * n) / tot)} %`;
-        console.log(`   tenues ${tot} · avec chemise ${pc(avecChemise)} · avec pull ${pc(avecPull)} · chemise + pull ${pc(lesDeux)} · chemise + pull + veste ${pc(trio)} (dont avec manteau : ${trioManteau})`);
+        console.log(`   tenues ${tot} · avec chemise ${pc(avecChemise)} · avec pull ${pc(avecPull)} · chemise + pull ${pc(lesDeux)} · chemise + pull + veste ${pc(trio)} (dont avec manteau : ${trioManteau}, dont pull épais : ${trioEpais})`);
         console.log(`   par occasion (chemise+pull / avec chemise, sur ${N} ; veste : tenues à chemise qui ont une veste) : ${parOcc.join(" · ")}`);
       }
     }

@@ -433,6 +433,8 @@ export interface LeviersMesure {
   sansPullSurChemise?: boolean;
   /** Reproduit le comportement d'AVANT les trois couches (09/12/2026) : une veste dans la tenue empêche le pull sur la chemise. */
   sansTroisCouches?: boolean;
+  /** Reproduit le comportement d'AVANT le pull épais d'hiver (09/12/2026) : sous une veste, un pull de rôle « base » seulement, épais ou non. */
+  sansPullEpaisSousVeste?: boolean;
   /** Reproduit le comportement d'AVANT R-S39 (09/12/2026) : aucune cravate tirée. */
   sansCravate?: boolean;
   /**
@@ -602,6 +604,19 @@ export const SEUIL_MANTEAU = 12;
  * et la veste ; au-dessus, la veste seule suffit. Le manteau reste la pièce « Pour l'extérieur », par-dessus le tout (SEUIL_MANTEAU).
  */
 export const SEUIL_TROIS_COUCHES = 15;
+/**
+ * UN PULL ÉPAIS SOUS LA VESTE EN HIVER (09/12/2026, précisé par la propriétaire : « la règle du pull fin sous la veste est ok en
+ * automne mais en hiver cela peut être un pull plus épais »). Au-dessus de cette température — l'automne type est à 12° dans
+ * capsule.ts —, le pull glissé sous la veste est fin (jamais estPullEpais) ; à cette température et en dessous — l'hiver type est à
+ * 7° —, il peut être épais. Le rôle « calque » (ample) n'y entre qu'hors contexte habillé : R-B8 y signale toute pièce ample en
+ * superposition, règle que celle-ci ne relâche pas.
+ */
+export const SEUIL_PULL_EPAIS = 10;
+/** Un pull épais, lu sur le nom et le sous-type comme les autres familles de pièces : épais, torsadé, grosse maille. */
+export function estPullEpais(it: Pick<Item, "cat" | "name" | "subtype">): boolean {
+  if (it.cat !== "pull") return false;
+  return /epais|torsad|grosse maille/.test(`${it.subtype ?? ""} ${it.name || ""}`.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase());
+}
 /**
  * PLUS AUCUN VÊTEMENT D'EXTÉRIEUR À PARTIR DE 22 °C (17/11/2026, arbitré par la propriétaire, brief « Paramétrage des températures
  * maximales des vêtements d'extérieur ») : à partir de ce seuil, aucun manteau (manteau, trench, caban, doudoune, parka, imperméable) n'est
@@ -2031,9 +2046,11 @@ export function generateOutfit(
   // le plus de chemises.
   // TROIS COUCHES (09/12/2026, demandé le même jour : « une chemise sous un pull et au-dessus une veste et au-dessus un manteau ») :
   // à SEUIL_TROIS_COUCHES et en dessous, la veste n'empêche plus le pull ; il se glisse entre la chemise et la veste, et c'est alors
-  // un pull de rôle « base » (une maille fine), jamais un calque ample sous une veste. Le manteau reste la pièce « Pour l'extérieur ».
+  // un pull de rôle « base » (une maille fine) ; en hiver (SEUIL_PULL_EPAIS), hors contexte habillé, un pull plus épais aussi. Le
+  // manteau reste la pièce « Pour l'extérieur ».
   const PROBA_PULL_SUR_CHEMISE = 0.6;
   const hautDeBase = chosen.find((c) => TOP_LAYER_CATS.includes(c.cat));
+  const hiverSousVeste = !leviers?.sansPullEpaisSousVeste && weather.temp <= SEUIL_PULL_EPAIS;
   const pullsSurChemise =
     !leviers?.sansPullSurChemise && !useRobe && (!hasVeste || (!leviers?.sansTroisCouches && weather.temp <= SEUIL_TROIS_COUCHES)) && hautDeBase && isShirtLike(hautDeBase) && rolePieceOf(hautDeBase) === "base" && occasion !== "sport"
       ? hardBase.filter(
@@ -2042,7 +2059,9 @@ export function generateOutfit(
             !chosen.some((c) => c.id === i.id) &&
             !isColRoule(i) &&
             !estSweat(i) &&
-            ((!dressy && !hasVeste) || rolePieceOf(i) === "base") &&
+            ((!dressy && (!hasVeste || hiverSousVeste)) || rolePieceOf(i) === "base") &&
+            // Sous une veste, hors hiver, un pull fin seulement.
+            (!hasVeste || hiverSousVeste || !estPullEpais(i)) &&
             // Sous une veste, une maille FERMÉE seulement (un pull) : une maille ouverte — cardigan, gilet — prend la place de la veste
             // (cf. getOutfitsForItem, mailleOuverteParDessus), elle ne se glisse pas dessous.
             (!hasVeste || fermetureMaille(i) === "fermée") &&

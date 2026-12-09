@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { weatherForDay } from "../capsule";
 import { detectAccessoireType } from "../attributes";
-import { SEUIL_TROIS_COUCHES, generateOutfitWithFallback, type LeviersMesure } from "../logic";
+import { SEUIL_PULL_EPAIS, SEUIL_TROIS_COUCHES, estPullEpais, generateOutfitWithFallback, type LeviersMesure } from "../logic";
 import type { CategoryKey, Item, OccasionKey, ShoeType } from "../types";
 
 // R-S38 (pull sur la chemise) et R-S39 (cravate des tenues habillées), 09/12/2026. Chaque règle est mesurée dans la MÊME exécution,
@@ -85,5 +85,34 @@ describe("R-S38 — chemise, pull, veste", () => {
   });
   it("au-dessus, la veste seule", () => {
     expect(a(SEUIL_TROIS_COUCHES + 3)).toBe(0);
+  });
+});
+
+// Pull épais sous la veste en hiver (09/12/2026, précisé : « la règle du pull fin sous la veste est ok en automne mais en hiver cela
+// peut être un pull plus épais »).
+describe("R-S38 — sous la veste, un pull fin en automne, épais possible en hiver", () => {
+  const VESTE = 7030, EPAIS = 7031;
+  const epais = p(EPAIS, "pull", "Pull torsadé écru", { subtype: "Pull torsadé", rolePiece: "base", matiere: "Laine", color: "Écru", hex: "#EDE6D6" });
+  const pool = [chemise, epais, bas, souliers, p(VESTE, "veste", "Veste en tweed", { niveauFormalite: 2 })];
+  const avecEpaisSousVeste = (temp: number, leviers?: LeviersMesure) => {
+    const meteo = weatherForDay(temp, "Nuageux", "Automne");
+    let n = 0;
+    for (let i = 0; i < 300; i++) {
+      const ids = generateOutfitWithFallback(pool, meteo, "quotidien", "Présentiel", "Verre", [], "homme", null, leviers).ids;
+      if (ids.includes(CHEMISE) && ids.includes(EPAIS) && ids.includes(VESTE)) n++;
+    }
+    return n;
+  };
+  it("reconnaît un pull épais", () => {
+    expect(estPullEpais(epais)).toBe(true);
+    expect(estPullEpais(p(1, "pull", "Gros pull en grosse maille"))).toBe(true);
+    expect(estPullEpais(p(1, "pull", "Pull col rond épais"))).toBe(true);
+    expect(estPullEpais(pull)).toBe(false);
+  });
+  it("en automne, jamais un pull épais sous la veste", () => {
+    expect(avecEpaisSousVeste(SEUIL_PULL_EPAIS + 2)).toBe(0);
+  });
+  it("en hiver, oui", () => {
+    expect(avecEpaisSousVeste(SEUIL_PULL_EPAIS - 3)).toBeGreaterThan(0);
   });
 });
