@@ -32,7 +32,7 @@ const TENUES: Record<"homme" | "femme", Piece[]> = {
     { fichier: "cf-pantalon.webp", id: 159, cat: "pantalon", subtype: "Pantalon", name: "Pantalon large à pinces beige", ratio: 0.469 },
     { fichier: "cf-bottines.webp", id: 588, cat: "chaussures", subtype: "Bottines", name: "Bottines en cuir cognac", ratio: 0.92 },
     { fichier: "cf-cabas.webp", id: 52, cat: "sac", name: "Cabas en cuir cognac", ratio: 0.757 },
-    { fichier: "cf-foulard.webp", id: 737, cat: "accessoire", name: "Foulard en soie terracotta", ratio: 0.733, accessoireType: "Foulard" },
+    { fichier: "cf-foulard.webp", id: 737, cat: "accessoire", name: "Foulard en soie terracotta", ratio: 0.661, accessoireType: "Foulard" },
   ],
 };
 
