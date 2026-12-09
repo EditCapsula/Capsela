@@ -239,7 +239,7 @@ function chapitre(c, i, { avecTitreH2 = true } = {}) {
  */
 function hero(t) {
   const h = t.hero;
-  const suggeree = { femme: "pf-manteau.webp", homme: "p-manteau.webp" };
+  const suggeree = { femme: "cf-manteau.webp", homme: "p-manteau.webp" };
   const look = (g) => {
     const c = h.cartes[g];
     const sc = h.scenes[g];
@@ -409,8 +409,6 @@ function accueil(t) {
   const corps = `${entete(t, { surAccueil: true })}
 <main>
   ${hero(t)}
-
-  ${chapitre(t.tenue, 0)}
 
   ${dressing(t)}
 
