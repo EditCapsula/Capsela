@@ -120,6 +120,13 @@ export function photoDuFlux(ligne) {
       const u = new URL(v);
       hote = u.hostname;
       chemin = u.pathname;
+      // Les copies servies par Awin (images*.productserve.com/?url=ssl:media.street-one.com/…) : la photo d'origine est jugée.
+      const origine = /(^|\.)productserve\.com$/.test(hote) ? u.searchParams.get("url") : null;
+      if (origine) {
+        const o = new URL(origine.replace(/^ssl:/, "https://").replace(/^http:/, "https:"));
+        hote = o.hostname;
+        chemin = o.pathname;
+      }
     } catch {
       continue;
     }

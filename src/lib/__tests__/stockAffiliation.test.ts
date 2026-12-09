@@ -123,6 +123,10 @@ describe("stock des pièces affiliées", () => {
     const aPlat = "https://media.street-one.com/pdp/A1_5.webp";
     expect(photoDuFlux({ merchant_image_url: portee, alternate_image: "https://media.street-one.com/pdp/A1_3_m.webp", alternate_image_four: aPlat })).toBe(aPlat);
     expect(photoDuFlux({ merchant_image_url: portee })).toBeNull();
+    // La copie Awin de la photo portée n'est pas retenue non plus.
+    const copieAwin = "https://images2.productserve.com/?w=200&h=200&bg=white&url=ssl%3Amedia.street-one.com%2Fpdp%2FA1_2_m.webp&feedId=33953";
+    expect(photoDuFlux({ merchant_image_url: portee, aw_image_url: copieAwin, alternate_image_four: aPlat })).toBe(aPlat);
+    expect(photoDuFlux({ aw_image_url: copieAwin })).toBeNull();
     expect(photoDuFlux({ image_link: "https://cdn.shopify.com/a.jpg" })).toBe("https://cdn.shopify.com/a.jpg");
   });
 
