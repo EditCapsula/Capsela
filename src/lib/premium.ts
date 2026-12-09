@@ -11,8 +11,12 @@ import { getSupabase, isSupabaseConfigured } from "./supabase";
  * la clé de service y écrit.
  */
 
-/** Pièces qu'un dressing gratuit peut contenir — arbitré le 24/09/2026 à 20, porté à 50 le 12/10/2026 (demandé : « élève à 50 le nombre de pièces autorisées, après on bascule sur Premium »). */
-export const LIMITE_DRESSING_GRATUIT = 50;
+/**
+ * Pièces qu'un dressing gratuit peut contenir — arbitré le 24/09/2026 à 20, porté à 50 le 12/10/2026 (demandé : « élève à 50 le nombre
+ * de pièces autorisées, après on bascule sur Premium »), ramené à 30 le 09/12/2026 (demandé : « on va revoir la limite des pièces à 30
+ * au lieu de 50, change-le partout »). Un compte qui en a déjà plus les garde toutes ; seul l'ajout est bloqué (dressingEcran.ts).
+ */
+export const LIMITE_DRESSING_GRATUIT = 30;
 /**
  * Valises qu'un compte gratuit peut GARDER à la fois (23/11/2026, demandé : « limiter à 2 valises par compte avant de basculer au
  * premium » ; arbitré : les valises gardées — en supprimer une libère une place, comme les pièces du dressing). La limite porte sur la

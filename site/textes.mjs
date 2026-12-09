@@ -15,7 +15,7 @@
  *     (colorimetrieCapsule « hierarchie »), coupes préférées, silhouette. Elle complète le dressing là où il manque des pièces
  *     (composeWardrobePool). Un lien partenaire n'existe que pour certaines pièces (lien_affiliation, en stock).
  *   · Le ticket de caisse n'est PAS cité : il est masqué partout dans l'app (TICKET_DE_CAISSE_VISIBLE, 16/11/2026).
- *   · Premium : les limites de premium.ts (50 pièces, 2 tenues générées par jour, 2 valises) et les prix de PremiumScreen.tsx.
+ *   · Premium : les limites de premium.ts (30 pièces, 2 tenues générées par jour, 2 valises) et les prix de PremiumScreen.tsx.
  *     « L'œil de Capsela » est Premium (AVIS_DE_STYLISTE, autorisations.ts, 07/12/2026), comme le dit l'écran Premium de l'app.
  *   · La mise à plat n'est pas citée : masquée tant que le plan Photoroom Plus n'est pas pris (miseAPlat.ts).
  * Pas d'avis, pas de statistiques. Une capture d'écran montre ce que dit son texte, sinon le chapitre montre sa seule photo.
@@ -95,7 +95,7 @@ export const TEXTES = {
     langue: "fr",
     titrePage: "Capsela — Ta tenue du jour, composée avec ton dressing",
     description:
-      "Chaque matin, Capsela compose une tenue à partir de ton dressing, selon la météo et ce que tu as prévu. Gratuite sur Android, jusqu'à 50 pièces.",
+      "Chaque matin, Capsela compose une tenue à partir de ton dressing, selon la météo et ce que tu as prévu. Gratuite sur Android, jusqu'à 30 pièces.",
     nav: { tenue: "Tenue du jour", dressing: "Le dressing", style: "Mon style", agenda: "Agenda", premium: "Premium", marques: "Pour les marques", telecharger: "Télécharger", menu: "Menu" },
     autreLangue: { libelle: "EN", lien: "/en/", aria: "English version" },
     genre: { femme: "Femme", homme: "Homme", aria: "Voir les exemples pour une femme ou pour un homme" },
@@ -109,7 +109,7 @@ export const TEXTES = {
         homme: { sur: "Pluie · 4 °C", titre: "Une journée en ville", photo: "lui-rue.webp", alt: "Une tenue composée par Capsela, portée : manteau camel, chemise bleu ciel, pantalon beige et bottines, sous la pluie en ville" },
       },
       titre: "Qu'est-ce que tu portes\n*aujourd'hui ?*",
-      texte: "Chaque matin, Capsela compose une tenue à partir de ton dressing, selon la météo et ce que tu as prévu.",
+      texte: "Chaque matin, Capsela compose une tenue à partir de ton dressing, ton style, selon la météo et ce que tu as prévu.",
       googlePlay: "Télécharger sur Google Play",
       voirTenue: "Voir une tenue du jour",
       iphone: "Version iPhone bientôt disponible",
@@ -152,8 +152,8 @@ export const TEXTES = {
     },
     dressing: {
       sur: "Mon dressing",
-      titre: "Ta veste préférée.\n*De nouvelles idées pour la porter.*",
-      texte: "Photographie-la : Capsela retire le fond, la range dans ton dressing et l'associe à tes autres pièces. Pas besoin de tout photographier : en attendant, ta capsule complète tes tenues.",
+      titre: "Ta veste préférée.\n*De nouvelles façons de la porter.*",
+      texte: "Photographie tes pièces pour créer ton dressing digital. Capsela les organise et les associe entre elles pour composer de nouvelles tenues. Visualise l'ensemble de ton dressing, redécouvre tes vêtements et exploite toutes les possibilités de tes pièces. Pas besoin de tout photographier dès le départ : ta Capsule complète tes tenues au fil de tes envies.",
       etapesAria: "Une veste camel, de la photo à la tenue",
       etapes: [
         { titre: "Tu la photographies", texte: "Une photo suffit, sur son cintre.", alt: "Une femme photographie avec son téléphone une veste courte camel suspendue à un portant" },
@@ -279,7 +279,7 @@ export const TEXTES = {
       sur: "Gratuit ou Premium",
       titre: "Capsela *Premium.*",
       texte: "Capsela est gratuite, sans limite de temps. Premium lève les limites de la version gratuite.",
-      gratuit: { titre: "Gratuit", points: ["Jusqu'à 50 pièces dans ton dressing", "2 tenues générées par jour", "2 valises gardées à la fois", "Ta capsule, ton agenda, l'esprit du séjour"] },
+      gratuit: { titre: "Gratuit", points: ["Jusqu'à 30 pièces dans ton dressing", "2 tenues générées par jour", "2 valises gardées à la fois", "Ta capsule, ton agenda, l'esprit du séjour"] },
       premium: { titre: "Premium", points: ["Dressing illimité", "Tenues sans limite", "Valises sans limite", "L'œil de Capsela : un avis sur la photo de ta tenue"] },
       formules: [
         { nom: "Mensuel", prix: "4,99 €", periode: "par mois", note: "Sans engagement" },
@@ -295,7 +295,7 @@ export const TEXTES = {
         { q: "Comment fonctionne la capsule ?", r: "Capsela sélectionne dans son catalogue des pièces adaptées à ton style, à la saison, à tes couleurs et à ta colorimétrie, ainsi qu'à ta silhouette ou à tes coupes préférées. Là où ton dressing n'a pas encore de pièce, tes tenues s'appuient sur elles." },
         { q: "Comment les tenues sont-elles personnalisées ?", r: "Chaque tenue tient compte de la météo de ta ville, de ton occasion, de tes styles, de tes couleurs préférées, de ta colorimétrie (les couleurs de ta saison près du visage) et de ta silhouette ou de tes coupes. Capsela varie aussi ses propositions d'un jour à l'autre." },
         { q: "Comment fonctionnent les liens partenaires ?", r: "Certaines pièces suggérées mènent au site d'une marque partenaire, avec la mention « Lien partenaire ». Si tu achètes après l'avoir suivi, Capsela peut percevoir une commission, sans surcoût pour toi ; l'achat se fait chez la marque. Une pièce partenaire n'est jamais proposée plus souvent qu'une autre." },
-        { q: "L'application est-elle gratuite ?", r: "Oui, sans limite de temps. La version gratuite garde jusqu'à 50 pièces et 2 valises, et génère 2 tenues par jour." },
+        { q: "L'application est-elle gratuite ?", r: "Oui, sans limite de temps. La version gratuite garde jusqu'à 30 pièces et 2 valises, et génère 2 tenues par jour." },
         { q: "Comment fonctionne Capsela Premium ?", r: "Premium lève ces limites : dressing, tenues et valises sans limite, et donne accès à L'œil de Capsela, un avis sur la photo de ta tenue. 4,99 € par mois sans engagement, ou 54,99 € par an, par Google Play." },
         { q: "L'application est-elle disponible sur iPhone ?", r: "Pas encore : la version iPhone arrive bientôt sur l'App Store. Capsela est disponible sur Android, via Google Play." },
         { q: "Comment sont utilisées mes données ?", r: "Tes photos et tes réponses servent à faire fonctionner ton dressing, ta capsule et tes tenues. La colorimétrie ne demande jamais de photo de toi. Le détail est dans la politique de confidentialité." },
@@ -380,7 +380,7 @@ export const TEXTES = {
     langue: "en",
     titrePage: "Capsela — Today's outfit, built from your wardrobe",
     description:
-      "Every morning, Capsela builds an outfit from your wardrobe, around the weather and your plans. Free on Android, up to 50 pieces.",
+      "Every morning, Capsela builds an outfit from your wardrobe, around the weather and your plans. Free on Android, up to 30 pieces.",
     nav: { tenue: "Today's outfit", dressing: "The wardrobe", style: "My style", agenda: "Plans", premium: "Premium", marques: "For brands", telecharger: "Download", menu: "Menu" },
     autreLangue: { libelle: "FR", lien: "/", aria: "Version française" },
     genre: { femme: "Women", homme: "Men", aria: "Show the examples for women or for men" },
@@ -394,7 +394,7 @@ export const TEXTES = {
         homme: { sur: "Rain · 4 °C", titre: "A day in town", photo: "lui-rue.webp", alt: "An outfit composed by Capsela, worn: camel coat, sky-blue shirt, beige trousers and ankle boots, in the rain in town" },
       },
       titre: "What are you wearing\n*today?*",
-      texte: "Every morning, Capsela builds an outfit from your wardrobe, around the weather and what you have planned.",
+      texte: "Every morning, Capsela builds an outfit from your wardrobe and your style, around the weather and what you have planned.",
       googlePlay: "Get it on Google Play",
       voirTenue: "See an outfit of the day",
       iphone: "iPhone version coming soon",
@@ -438,7 +438,7 @@ export const TEXTES = {
     dressing: {
       sur: "My wardrobe",
       titre: "Your favourite jacket.\n*New ways to wear it.*",
-      texte: "Take a photo: Capsela removes the background, files it in your wardrobe and pairs it with your other pieces. No need to photograph everything: in the meantime, your capsule completes your outfits.",
+      texte: "Photograph your pieces to build your digital wardrobe. Capsela organises them and pairs them with each other to create new outfits. See your whole wardrobe at a glance, rediscover your clothes and make the most of every piece. No need to photograph everything from the start: your Capsule completes your outfits as you go.",
       etapesAria: "A camel jacket, from photo to outfit",
       etapes: [
         { titre: "You take a photo", texte: "One photo is enough, on its hanger.", alt: "A woman photographs a short camel jacket hanging on a rail with her phone" },
@@ -564,7 +564,7 @@ export const TEXTES = {
       sur: "Free or Premium",
       titre: "Capsela *Premium.*",
       texte: "Capsela is free, with no time limit. Premium lifts the limits of the free version.",
-      gratuit: { titre: "Free", points: ["Up to 50 pieces in your wardrobe", "2 generated outfits a day", "2 suitcases kept at a time", "Your capsule, your plans, the spirit of the trip"] },
+      gratuit: { titre: "Free", points: ["Up to 30 pieces in your wardrobe", "2 generated outfits a day", "2 suitcases kept at a time", "Your capsule, your plans, the spirit of the trip"] },
       premium: { titre: "Premium", points: ["Unlimited wardrobe", "Unlimited outfits", "Unlimited suitcases", "L'œil de Capsela: feedback on a photo of your outfit"] },
       formules: [
         { nom: "Monthly", prix: "€4.99", periode: "per month", note: "No commitment" },
@@ -580,7 +580,7 @@ export const TEXTES = {
         { q: "How does the capsule work?", r: "Capsela picks pieces from its catalogue to suit your style, the season, your colours and colour season, and your silhouette or preferred fits. Wherever your wardrobe has no piece yet, your outfits draw on them." },
         { q: "How are outfits personalised?", r: "Every outfit takes into account your city's weather, your occasion, your styles, your favourite colours, your colour season (its shades near your face) and your silhouette or fits. Capsela also varies its suggestions from one day to the next." },
         { q: "How do partner links work?", r: "Some suggested pieces lead to a partner brand's website, labelled “Partner link”. If you buy after following one, Capsela may earn a commission, at no extra cost to you; you buy from the brand. A partner piece is never suggested more often than any other." },
-        { q: "Is the app free?", r: "Yes, with no time limit. The free version keeps up to 50 pieces and 2 suitcases, and generates 2 outfits a day." },
+        { q: "Is the app free?", r: "Yes, with no time limit. The free version keeps up to 30 pieces and 2 suitcases, and generates 2 outfits a day." },
         { q: "How does Capsela Premium work?", r: "Premium lifts those limits: unlimited wardrobe, outfits and suitcases, plus L'œil de Capsela, feedback on a photo of your outfit. €4.99 a month with no commitment, or €54.99 a year, through Google Play." },
         { q: "Is the app available on iPhone?", r: "Not yet: the iPhone version is coming soon to the App Store. Capsela is available on Android, through Google Play." },
         { q: "How is my data used?", r: "Your photos and answers are used to run your wardrobe, your capsule and your outfits. Your colour season never requires a photo of you. The details are in the privacy policy (in French)." },

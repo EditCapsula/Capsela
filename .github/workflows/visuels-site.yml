@@ -1,0 +1,43 @@
+name: Pièces du site vitrine (originaux et versions réalistes)
+
+# 09/12/2026 (scripts/site/visuels-site.mjs) : télécharge les originaux publics des pièces du site et en génère une version plus
+# réaliste pour le SITE seulement. Rien n'est écrit en base ni dans le stockage : le catalogue n'est jamais modifié ; les fichiers sont
+# gardés en artefact 14 jours, à valider avant d'entrer dans site/medias. Coût : quelques centimes par pièce, sur la clé OpenAI du dépôt.
+
+on:
+  workflow_dispatch:
+    inputs:
+      seulement:
+        description: "Facultatif : fichiers à traiter, séparés par des virgules"
+        default: ""
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "scripts/site/visuels-site.json"
+
+permissions:
+  contents: read
+
+jobs:
+  visuels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Originaux et versions réalistes
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SUPABASE_URL: https://tkrbzrazejrxavtfspll.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SORTIE: sorties-site
+          SEULEMENT: ${{ inputs.seulement }}
+        run: node scripts/site/visuels-site.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visuels-site
+          path: sorties-site/
+          retention-days: 14

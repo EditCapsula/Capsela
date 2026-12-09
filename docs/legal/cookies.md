@@ -24,6 +24,7 @@ refusés, mais ne servent à rien d'autre.
 | `capsela.recommandees.…` (stockage local) | Éviter de te reproposer la tenue des jours précédents | Une quinzaine de jours glissants |
 | `capsela.accords.…` (stockage local) | Ne plus te proposer une association de couleurs écartée | Jusqu'à ce que tu changes d'avis, ou la suppression du compte |
 | `capsela-genre` (stockage local, site de présentation) | Retenir les exemples choisis, Femme ou Homme | Jusqu'à ce que tu effaces les données du site |
+| `capsela-site-consentement` (stockage local, site de présentation) | Retenir ton choix sur la mesure d'audience du site | Six mois, puis la question est reposée |
 | `capsela.authIntent` (stockage de session) | Revenir au bon écran après l'inscription | Jusqu'à la fermeture de l'onglet |
 | `capsela.dernierEcran` (stockage de session) | Rouvrir l'écran où tu étais après un rechargement | Jusqu'à la fermeture de l'onglet |
 
@@ -33,7 +34,8 @@ supprimes.
 ## Mesure d'audience (avec ton consentement)
 
 Si tu l'acceptes, Google Analytics mesure la fréquentation de l'application
-(pages vues, usage général) pour nous aider à l'améliorer. Il n'est chargé
+et, séparément, celle du site de présentation (pages vues, usage général,
+clics vers les boutiques d'applications) pour nous aider à les améliorer. Il n'est chargé
 qu'après ton accord ; sans lui, rien n'est déposé.
 
 | Nom | Émetteur | Rôle | Durée |
@@ -41,7 +43,8 @@ qu'après ton accord ; sans lui, rien n'est déposé.
 | `_ga`, `_ga_…` | Google | Distinguer les visites de façon statistique | 13 mois au plus, sans prolongation à chaque visite ; données conservées 2 mois (événements) et 14 mois (identifiant statistique) dans Google Analytics |
 
 Refuser est aussi simple qu'accepter, et ton choix se modifie à tout moment
-dans « Gérer mon compte ».
+dans « Gérer mon compte » (application) ou « Gérer les cookies », en bas de
+chaque page du site.
 
 ## Publicité (application Android, avec ton consentement)
 
