@@ -29,7 +29,7 @@ import { useCapsela } from "@/lib/store";
 import { autresManteaux, couchesPourLaMaison, manteauxPourLaCouche, separerCoucheExterieure, temperatureEstMinimale, temperatureReelle } from "@/lib/coucheExterieure";
 import PourLExterieur, { ConseilManteauPlusLong } from "@/components/PourLExterieur";
 import { RailPiecesTenue } from "@/components/HeroTenue";
-import { alternativesClassees, lienAffiliationValide, poolDeRemplacement } from "@/lib/remplacementPiece";
+import { alternativesClassees, estSuggestion, lienAffiliationValide, poolDeRemplacement } from "@/lib/remplacementPiece";
 import MentionPartenaire, { REL_PARTENAIRE } from "@/components/MentionPartenaire";
 import { momentDeLaCouche, phraseManteauTropLeger } from "@/lib/plafondManteau";
 import VariantesTenue, { type ArchitectureTenue, type BlocsTenue, type TraitementComposition, type VarianteTenue } from "@/components/maquettes/VariantesTenue";
@@ -1626,7 +1626,9 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                 />
               </div>
             )}
-            <Button variante="contour" className="mt-3" onClick={() => { setExterieurOuvert(false); ouvrirPiece(exterieur); }}>
+            {/* 09/12/2026 (retour de la propriétaire : « beaucoup trop d'étapes ») : cette feuille montre déjà la pièce, donc
+                « Voir la pièce » ouvre directement la fiche entière, sans repasser par la feuille courte (VuePiece). */}
+            <Button variante="contour" className="mt-3" onClick={() => { setExterieurOuvert(false); actions.openItem(exterieur.id, estSuggestion(exterieur), true); }}>
               {t("Voir la pièce")}
             </Button>
             {autresExterieurs.length > 0 && (
