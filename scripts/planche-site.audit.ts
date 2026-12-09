@@ -14,7 +14,10 @@ import type { CategoryKey } from "../src/lib/types";
  */
 type Piece = { fichier: string; id: number; cat: CategoryKey; subtype?: string; name: string; ratio: number; accessoireType?: string };
 
-/** Lui : la tenue « pluie, 4° » du film. Elle (07/12/2026, onglet Femme / Homme) : la tenue planifiée du samedi soir. */
+/**
+ * Lui : la tenue « pluie, 4° » du film. Elle : la tenue de la photo elle-rue-pluie (09/12/2026, demandé : la photo portée du premier
+ * écran est celle de la rue sous la pluie) — « Voir les pièces » montre exactement la tenue de la photo. Avant : la tenue du samedi soir.
+ */
 const TENUES: Record<"homme" | "femme", Piece[]> = {
   homme: [
     { fichier: "p-manteau.webp", id: 848, cat: "manteau", subtype: "Manteau long", name: "Manteau long", ratio: 0.652 },
@@ -24,11 +27,12 @@ const TENUES: Record<"homme" | "femme", Piece[]> = {
     { fichier: "p-echarpe.webp", id: 853, cat: "accessoire", name: "Écharpe épaisse", ratio: 0.626, accessoireType: "Écharpe" },
   ],
   femme: [
-    { fichier: "pf-robe.webp", id: 1075, cat: "robe", subtype: "Robe", name: "Robe blazer cintrée", ratio: 0.601 },
-    { fichier: "pf-manteau.webp", id: 819, cat: "manteau", subtype: "Manteau", name: "Manteau droit mi-long", ratio: 0.56 },
-    { fichier: "pf-bottines.webp", id: 1175, cat: "chaussures", subtype: "Bottines", name: "Bottines à talon architectural", ratio: 1.177 },
-    { fichier: "pf-sac.webp", id: 942, cat: "sac", name: "Sac structuré petit format", ratio: 0.907 },
-    { fichier: "pf-collants.webp", id: 497, cat: "accessoire", name: "Collants semi-opaques 30–40 DEN", ratio: 0.295, accessoireType: "Collants" },
+    { fichier: "cf-manteau.webp", id: 584, cat: "manteau", subtype: "Manteau", name: "Manteau droit en laine camel", ratio: 0.657 },
+    { fichier: "cf-pull.webp", id: 343, cat: "haut", subtype: "Pull", name: "Pull col roulé fin noir", ratio: 0.675 },
+    { fichier: "cf-pantalon.webp", id: 159, cat: "pantalon", subtype: "Pantalon", name: "Pantalon large à pinces beige", ratio: 0.469 },
+    { fichier: "cf-bottines.webp", id: 588, cat: "chaussures", subtype: "Bottines", name: "Bottines en cuir cognac", ratio: 0.92 },
+    { fichier: "cf-cabas.webp", id: 52, cat: "sac", name: "Cabas en cuir cognac", ratio: 0.757 },
+    { fichier: "cf-foulard.webp", id: 737, cat: "accessoire", name: "Foulard en soie terracotta", ratio: 0.733, accessoireType: "Foulard" },
   ],
 };
 

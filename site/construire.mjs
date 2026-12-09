@@ -23,6 +23,7 @@
  * L'application n'est pas concernée : ce dossier n'est ni importé par l'app ni construit par `npm run build`.
  * Mise en ligne : un second projet Vercel dont le dossier racine est `site` (cf. site/README.md).
  */
+import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,6 +40,15 @@ const ID_MESURE_SITE = "";
 const ID_MESURE = process.env.GA_ID || ID_MESURE_SITE;
 
 const ICI = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * L'EMPREINTE DES FICHIERS (09/12/2026, signalé : « Voir les pièces » sans effet sur le téléphone de la propriétaire, le navigateur
+ * gardant l'ancien site.js en cache). Chaque page appelle styles.css et site.js avec l'empreinte de leur contenu : une nouvelle version
+ * est toujours rechargée, l'ancienne reste en cache tant que rien ne change.
+ */
+const empreinte = (fichier) => createHash("sha256").update(readFileSync(join(ICI, fichier))).digest("hex").slice(0, 10);
+const VERSION_CSS = empreinte("styles.css");
+const VERSION_JS = empreinte("site.js");
 const DIST = join(ICI, "dist");
 const GENRES = ["femme", "homme"];
 
@@ -181,8 +191,8 @@ ${alternatives ? `<link rel="alternate" hreflang="fr" href="${alternatives.fr}">
 <meta name="theme-color" content="#f3eee5">
 ${ID_MESURE ? `<meta name="capsela-mesure" content="${ID_MESURE}">` : ""}
 <link rel="preload" href="/medias/BodoniModa.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css">
-<script src="/site.js" defer></script>
+<link rel="stylesheet" href="/styles.css?v=${VERSION_CSS}">
+<script src="/site.js?v=${VERSION_JS}" defer></script>
 </head>
 <body>
 ${corps}
@@ -229,7 +239,7 @@ function chapitre(c, i, { avecTitreH2 = true } = {}) {
  */
 function hero(t) {
   const h = t.hero;
-  const suggeree = { femme: "pf-manteau.webp", homme: "p-manteau.webp" };
+  const suggeree = { femme: "cf-manteau.webp", homme: "p-manteau.webp" };
   const look = (g) => {
     const c = h.cartes[g];
     const sc = h.scenes[g];
@@ -249,7 +259,7 @@ function hero(t) {
       <h1 class="titre titre-hero">${titre(h.titre)}</h1>
       <p class="texte">${echapper(h.texte)}</p>
       <div class="boutons">${boutonGooglePlay(h.googlePlay, "hero-cta")}</div>
-      <p class="hero-gratuit">${echapper(h.gratuit)}<br>${echapper(h.iphone)}</p>
+      <p class="hero-gratuit">${echapper(h.iphone)}</p>
     </div>
     <div class="hero-panneau">
       ${ongletsGenre(t)}
@@ -399,8 +409,6 @@ function accueil(t) {
   const corps = `${entete(t, { surAccueil: true })}
 <main>
   ${hero(t)}
-
-  ${chapitre(t.tenue, 0)}
 
   ${dressing(t)}
 

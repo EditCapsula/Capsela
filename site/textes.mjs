@@ -105,13 +105,12 @@ export const TEXTES = {
       voirPorte: "Voir le look porté",
       voirPieces: "Voir les pièces",
       scenes: {
-        femme: { sur: "Samedi · 6 °C", titre: "Un dîner en ville", photo: "elle-soiree.webp", alt: "Une tenue de soirée composée par Capsela, portée : robe blazer noire, manteau camel sur le bras, sac et bottines prune, à un dîner en ville" },
+        femme: { sur: "Pluie · 5 °C", titre: "Une journée en ville", photo: "elle-rue-pluie.webp", alt: "Une tenue composée par Capsela, portée : manteau camel, col roulé noir, pantalon beige à pinces, bottines et cabas cognac, foulard terracotta, sous la pluie en ville" },
         homme: { sur: "Pluie · 4 °C", titre: "Une journée en ville", photo: "lui-rue.webp", alt: "Une tenue composée par Capsela, portée : manteau camel, chemise bleu ciel, pantalon beige et bottines, sous la pluie en ville" },
       },
       titre: "Qu'est-ce que tu portes\n*aujourd'hui ?*",
       texte: "Chaque matin, Capsela compose une tenue à partir de ton dressing, selon la météo et ce que tu as prévu.",
       googlePlay: "Télécharger sur Google Play",
-      gratuit: "Gratuit jusqu'à 50 pièces · 2 tenues générées par jour",
       voirTenue: "Voir une tenue du jour",
       iphone: "Version iPhone bientôt disponible",
       plateformes: [
@@ -126,7 +125,7 @@ export const TEXTES = {
           meteo: "6°",
           titre: "Pour *ta soirée*",
           pourquoi: "Le manteau droit : 6° ce soir, Capsela l'ajoute par-dessus la robe.",
-          alt: "Exemple de tenue du jour pour samedi soir, 6 degrés : la robe blazer noire, les bottines prune et le sac, dans le dressing ; le manteau camel, pièce suggérée par Capsela.",
+          alt: "Exemple de tenue du jour sous la pluie, 5 degrés : col roulé noir, pantalon beige à pinces, bottines et cabas cognac, foulard terracotta, dans le dressing ; le manteau camel, pièce suggérée par Capsela.",
         },
         homme: {
           occasion: "Mardi · Travail",
@@ -154,7 +153,7 @@ export const TEXTES = {
     dressing: {
       sur: "Mon dressing",
       titre: "Ta veste préférée.\n*De nouvelles idées pour la porter.*",
-      texte: "Non. Dès le départ, Capsela te propose une capsule de pièces choisies pour toi, et tes premières tenues s'appuient sur elle. Ajoute tes vêtements au fil de l'eau, une photo à la fois.",
+      texte: "Photographie-la : Capsela retire le fond, la range dans ton dressing et l'associe à tes autres pièces. Pas besoin de tout photographier : en attendant, ta capsule complète tes tenues.",
       etapesAria: "Une veste camel, de la photo à la tenue",
       etapes: [
         { titre: "Tu la photographies", texte: "Une photo suffit, sur son cintre.", alt: "Une femme photographie avec son téléphone une veste courte camel suspendue à un portant" },
@@ -391,13 +390,12 @@ export const TEXTES = {
       voirPorte: "See it worn",
       voirPieces: "See the pieces",
       scenes: {
-        femme: { sur: "Saturday · 6 °C", titre: "Dinner in town", photo: "elle-soiree.webp", alt: "An evening outfit composed by Capsela, worn: black blazer dress, camel coat over the arm, plum bag and ankle boots, at a dinner in town" },
+        femme: { sur: "Rain · 5 °C", titre: "A day in town", photo: "elle-rue-pluie.webp", alt: "An outfit composed by Capsela, worn: camel coat, black roll-neck, beige pleated trousers, cognac ankle boots and tote, terracotta scarf, in the rain in town" },
         homme: { sur: "Rain · 4 °C", titre: "A day in town", photo: "lui-rue.webp", alt: "An outfit composed by Capsela, worn: camel coat, sky-blue shirt, beige trousers and ankle boots, in the rain in town" },
       },
       titre: "What are you wearing\n*today?*",
       texte: "Every morning, Capsela builds an outfit from your wardrobe, around the weather and what you have planned.",
       googlePlay: "Get it on Google Play",
-      gratuit: "Free up to 50 pieces · 2 generated outfits a day",
       voirTenue: "See an outfit of the day",
       iphone: "iPhone version coming soon",
       plateformes: [
@@ -412,7 +410,7 @@ export const TEXTES = {
           meteo: "6°",
           titre: "For *your evening*",
           pourquoi: "The straight coat: 6° tonight, so Capsela adds it over the dress.",
-          alt: "Example outfit of the day for Saturday night, 6 degrees: the black blazer dress, plum ankle boots and bag from the wardrobe; the camel coat, a piece suggested by Capsela.",
+          alt: "Example outfit of the day in the rain, 5 degrees: black roll-neck, beige pleated trousers, cognac ankle boots and tote, terracotta scarf from the wardrobe; the camel coat, a piece suggested by Capsela.",
         },
         homme: {
           occasion: "Tuesday · Work",
@@ -440,7 +438,7 @@ export const TEXTES = {
     dressing: {
       sur: "My wardrobe",
       titre: "Your favourite jacket.\n*New ways to wear it.*",
-      texte: "No. From day one, Capsela offers you a capsule of pieces chosen for you, and your first outfits draw on it. Add your own clothes as you go, one photo at a time.",
+      texte: "Take a photo: Capsela removes the background, files it in your wardrobe and pairs it with your other pieces. No need to photograph everything: in the meantime, your capsule completes your outfits.",
       etapesAria: "A camel jacket, from photo to outfit",
       etapes: [
         { titre: "You take a photo", texte: "One photo is enough, on its hanger.", alt: "A woman photographs a short camel jacket hanging on a rail with her phone" },
