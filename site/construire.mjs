@@ -99,7 +99,7 @@ const compoPartenaire = ({ alt, dressing, partenaire }) => `<div class="compo-pa
       </div>`;
 
 const telephone = (src, alt) => `<div class="telephone"><img src="/medias/${src}" alt="${echapper(alt)}" loading="lazy" width="600" height="1300"></div>`;
-const boutonGooglePlay = (libelle, classe = "") => `<a class="bouton bouton-plein ${classe}" href="${LIEN_GOOGLE_PLAY}" rel="noopener">${echapper(libelle)}</a>`;
+const boutonGooglePlay = (libelle, classe = "") => `<a class="bouton bouton-plein ${classe}" href="${LIEN_GOOGLE_PLAY}" rel="noopener">${echapper(libelle)} ↗</a>`;
 const FLECHE_BAS = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>`;
 const FLECHE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 const EXTERNE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>`;
@@ -116,12 +116,10 @@ const ongletsGenre = (t) =>
  */
 function entete(t, { surAccueil = false, autreLangue = t.autreLangue.lien } = {}) {
   const n = t.nav;
+  // La navigation courte (09/12/2026, maquette validée par la propriétaire) : le dressing et le style ; les marques à droite.
   const ancres = [
-    ["tenue", n.tenue],
     ["dressing", n.dressing],
     ["style", n.style],
-    ["agenda", n.agenda],
-    ["premium", n.premium],
   ];
   const href = (id) => (surAccueil ? `#${id}` : `${accueilDe(t)}#${id}`);
   return `<header class="entete${surAccueil ? " entete-accueil" : ""}">
@@ -130,7 +128,7 @@ function entete(t, { surAccueil = false, autreLangue = t.autreLangue.lien } = {}
   </nav>
   <a href="${accueilDe(t)}" class="entete-logo">${LOGO(false)}</a>
   <div class="entete-actions">
-    <a class="lien-marques" href="${t.marques.chemin}">${echapper(n.marques)}</a>
+    <a class="lien-marques" href="${t.marques.chemin}">${echapper(n.marques)} ↗</a>
     <a class="langue" href="${autreLangue}" hreflang="${t.langue === "fr" ? "en" : "fr"}" aria-label="${echapper(t.autreLangue.aria)}">${t.autreLangue.libelle}</a>
     ${boutonGooglePlay(n.telecharger, "bouton-petit entete-telecharger")}
     <details class="menu-mobile">
@@ -223,40 +221,41 @@ function chapitre(c, i, { avecTitreH2 = true } = {}) {
   </section>`;
 }
 
-/** Le premier écran : la tenue du jour comme première démonstration. */
+/**
+ * LE PREMIER ÉCRAN IMMERSIF (09/12/2026, maquette de la propriétaire, puis « il faut que ce soit plus immersif », « photo plein cadre »).
+ * À gauche, le bloc prune : la question, le bouton Google Play, les limites gratuites. À droite, la tenue PORTÉE en plein cadre, et
+ * « Voir les pièces » qui montre la même tenue composée par le moteur de l'app (planche-accueil.json), la pièce suggérée signalée.
+ * La photo est recadrée en haut et en bas pour remplir le panneau : la seule exception à « les visuels en entier », voulue ici.
+ */
 function hero(t) {
   const h = t.hero;
   const suggeree = { femme: "pf-manteau.webp", homme: "p-manteau.webp" };
-  const carte = (g) => {
+  const look = (g) => {
     const c = h.cartes[g];
+    const sc = h.scenes[g];
     const etiquettes = { [suggeree[g]]: { texte: `✦ ${h.legende.suggeree}`, classe: "etiquette-suggeree" } };
-    return `<figure class="hero-carte" data-pour="${g}">
-      <div class="hero-carte-tete"><span class="hero-occasion">${echapper(c.occasion)}</span><span class="hero-meteo">${echapper(c.meteo)}</span></div>
-      <p class="hero-carte-titre">${titre(c.titre)}</p>
-      ${planche(g, { etiquettes, alt: c.alt, classe: "planche-ordi" })}
-      ${planche(`${g}Mobile`, { etiquettes, alt: c.alt, classe: "planche-mobile" })}
-      <figcaption>
-        <p class="hero-pourquoi">${echapper(c.pourquoi)}</p>
-        <ul class="legende" role="list"><li class="legende-dressing">${echapper(h.legende.dressing)}</li><li class="legende-suggeree">${echapper(h.legende.suggeree)}</li><li class="legende-exemple">${echapper(h.exemple)}</li></ul>
-      </figcaption>
-    </figure>`;
+    return `<figure class="hero-look montre-photo" data-pour="${g}">
+        <img class="vue-photo" src="/medias/${sc.photo}" alt="${echapper(sc.alt)}" width="900" height="1350"${g === "femme" ? ' fetchpriority="high"' : ' loading="lazy"'}>
+        <div class="vue-planche">${planche(g, { etiquettes, alt: c.alt, classe: "planche-ordi" })}${planche(`${g}Mobile`, { etiquettes, alt: c.alt, classe: "planche-mobile" })}</div>
+        <figcaption class="hero-look-pied">
+          <div><p class="hero-look-sur">${echapper(sc.sur)} · ${echapper(h.exemple)}</p><p class="hero-look-titre">${echapper(sc.titre)}</p></div>
+          <button type="button" class="bouton-look" data-bascule-look aria-pressed="true" data-libelle-photo="${echapper(h.voirPorte)}" data-libelle-pieces="${echapper(h.voirPieces)}">${echapper(h.voirPieces)}</button>
+        </figcaption>
+      </figure>`;
   };
-  return `<section class="hero">
+  return `<div class="hero-bande"><section class="hero">
     <div class="hero-texte">
+      <p class="sur">${echapper(h.sur)}</p>
       <h1 class="titre titre-hero">${titre(h.titre)}</h1>
       <p class="texte">${echapper(h.texte)}</p>
-      <div class="boutons">
-        ${boutonGooglePlay(h.googlePlay, "hero-cta")}
-        <a class="lien-fleche" href="#tenue">${echapper(h.voirTenue)}${FLECHE_BAS}</a>
-      </div>
-      <p class="hero-gratuit">${echapper(h.gratuit)}</p>
-      <ul class="plateformes" role="list">${h.plateformes.map((p, i) => `<li${i ? ' class="a-venir"' : ""}><strong>${echapper(p.nom)}</strong>${echapper(p.statut)}</li>`).join("")}</ul>
+      <div class="boutons">${boutonGooglePlay(h.googlePlay, "hero-cta")}</div>
+      <p class="hero-gratuit">${echapper(h.gratuit)}<br>${echapper(h.iphone)}</p>
     </div>
-    <div class="hero-visuel">
+    <div class="hero-panneau">
       ${ongletsGenre(t)}
-      ${GENRES.map(carte).join("\n      ")}
+      ${GENRES.map(look).join("\n      ")}
     </div>
-  </section>`;
+  </section></div>`;
 }
 
 /** « Dois-je photographier toute mon armoire ? » : la veste camel en trois temps, la capsule, puis la pièce partenaire. */

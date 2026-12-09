@@ -1,8 +1,10 @@
 /*
- * Le site vitrine de Capsela (07/12/2026) : la charte de l'app (src/app/globals.css). Crème, encre, terracotta, le fond rosé du hero
- * (--color-hero-background), Bodoni Moda pour les titres (second temps en italique terracotta, point final), Manrope pour le reste,
- * surtitres en capitales espacées, boutons pleins terracotta en capitales. Les chiffres restent en Manrope, comme dans l'app.
- * Aucune couleur décorative de plus, aucun dégradé (refonte du 07/12/2026).
+ * Le site vitrine de Capsela (07/12/2026) : la charte de l'app (src/app/globals.css), Bodoni Moda pour les titres, Manrope pour le
+ * reste ; les chiffres restent en Manrope, comme dans l'app.
+ * PALETTE PRUNE ET IVOIRE (09/12/2026, maquette validée par la propriétaire) : fond ivoire #FBF6EE, prune #502634 pour les blocs et les
+ * boutons pleins, encre chaude #302520 pour les titres, italiques prune #4E2A32 (pêche rosé #F2C7B5 sur le prune), boutons
+ * rectangulaires en casse normale. L'app garde le terracotta tant que la propriétaire n'a pas tranché pour elle.
+ * Un seul dégradé : le voile du bas de la photo du premier écran, pour que sa légende reste lisible.
  */
 @font-face { font-family: "Bodoni Moda"; src: url(/medias/BodoniModa.woff2) format("woff2"); font-style: normal; font-weight: 400 900; font-display: swap; }
 @font-face { font-family: "Bodoni Moda"; src: url(/medias/BodoniModa-Italic.woff2) format("woff2"); font-style: italic; font-weight: 400 900; font-display: swap; }
@@ -11,8 +13,9 @@
 @font-face { font-family: "Chiffres"; src: url(/medias/Manrope.woff2) format("woff2"); unicode-range: U+0030-0039, U+00B0; font-weight: 200 800; }
 
 :root {
-  --creme: #f3eee5; --carte: #fbf8f3; --encre: #1d1a16; --encre-douce: #3f3b34; --terracotta: #8d5944; --hero: #f0e1d9;
-  --sur-terracotta: #fbf3ea; --sable: #d9cbb6; --filet: #e6dccb; --muted: #6c655a; --or: #c9966f;
+  --creme: #fbf6ee; --carte: #fffcf8; --encre: #302520; --encre-douce: #3d322c; --terracotta: #4e2a32; --hero: #f3e6ea;
+  --sur-terracotta: #fdf5f1; --sable: #d9cbb6; --filet: #e8ddd6; --muted: #6c625b; --or: #d9b2bf;
+  --prune: #502634; --prune-fonce: #3d1c27; --beige: #ebe2d8; --peche: #f2c7b5;
   --serif: "Chiffres", "Bodoni Moda", Georgia, serif; --sans: Manrope, system-ui, sans-serif;
   --bord: clamp(16px, 5vw, 72px); --large: 1200px;
   /* La hauteur réelle de l'en-tête (site.js la mesure) : une ancre ne glisse jamais un titre sous lui. */
@@ -25,18 +28,18 @@ img, video { display: block; max-width: 100%; height: auto; }
 a { color: inherit; }
 a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; border-radius: 6px; }
 
-.sur { font-weight: 600; font-size: 11.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--terracotta); margin: 0 0 14px; }
+.sur { font-weight: 600; font-size: 11.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--encre); margin: 0 0 14px; }
 /*
  * LA TAILLE OPTIQUE DE L'APP (07/12/2026, signalé sur le site en ligne : « la typo est difficile à lire »). Sans réglage, le navigateur
  * prend la taille optique de la taille affichée : en très grand, celle d'une affiche, aux déliés presque invisibles. L'app fixe
  * « opsz » 11 pour tous ses titres (globals.css, 12/11/2026) : des déliés plus épais. Le site fait de même partout où il pose le Bodoni.
  */
-.titre, .hero-carte-titre, .legal h1, .perso-carte h3, .offre h3, .styles-liste strong { font-variation-settings: "opsz" 11; font-optical-sizing: none; }
+.titre, .legal h1, .perso-carte h3, .offre h3, .styles-liste strong { font-variation-settings: "opsz" 11; font-optical-sizing: none; }
 .titre { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 4.4vw, 54px); line-height: 1.08; margin: 0 0 18px; }
 .titre em { font-style: italic; color: var(--terracotta); }
 /* Le titre du premier écran : deux lignes au plus, de 320 px à l'ordinateur (09/12/2026, brief : « à 320 px, le titre occupe quatre lignes »). */
 .titre-hero { font-size: clamp(27px, 8vw, 44px); line-height: 1.1; }
-@media (min-width: 960px) { .titre-hero { font-size: clamp(40px, 3.8vw, 54px); } }
+@media (min-width: 960px) { .titre-hero { font-size: clamp(38px, 3.2vw, 48px); } }
 .titre-moyen { font-size: clamp(28px, 3.4vw, 42px); }
 .texte { color: var(--encre-douce); max-width: 34em; margin: 0; font-size: 17.5px; }
 .texte + .texte { margin-top: 12px; }
@@ -46,29 +49,29 @@ a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px 
 /* Boutons : ceux de l'app (pleins terracotta, capitales espacées) */
 .boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 32px; }
 .boutons-centre { justify-content: center; }
-.bouton { display: inline-flex; align-items: center; justify-content: center; padding: 16px 26px; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; }
-.bouton-plein { background: var(--terracotta); color: var(--sur-terracotta); }
-.bouton-plein:hover { background: #7c4e3b; }
-.bouton-petit { padding: 10px 18px; font-size: 11.5px; }
+.bouton { display: inline-flex; align-items: center; justify-content: center; padding: 15px 26px; border-radius: 4px; font-size: 16px; font-weight: 600; letter-spacing: .01em; text-decoration: none; }
+.bouton-plein { background: var(--prune); color: var(--sur-terracotta); }
+.bouton-plein:hover { background: var(--prune-fonce); }
+.bouton-petit { padding: 9px 14px; font-size: 13.5px; white-space: nowrap; }
 /* Le lien secondaire : jamais un second bouton plein, une hiérarchie nette. */
-.lien-fleche { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--terracotta); text-decoration: none; border-bottom: 1.5px solid currentColor; padding-bottom: 3px; }
+.lien-fleche { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; letter-spacing: .01em; color: var(--terracotta); text-decoration: none; border-bottom: 1.5px solid currentColor; padding-bottom: 3px; }
 /* La version iPhone : un statut, pas un bouton — rien ne laisse croire qu'elle se télécharge. */
 .statut-iphone { margin: 18px 0 0; font-size: 11.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
 
 /* En-tête : le logo au centre, comme l'en-tête de l'app */
-.entete { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px 16px; padding: 12px var(--bord); background: rgba(243, 238, 229, .95); backdrop-filter: blur(10px); border-bottom: 1px solid var(--filet); }
+.entete { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px 16px; padding: 12px var(--bord); background: rgba(251, 246, 238, .96); backdrop-filter: blur(10px); border-bottom: 1px solid var(--filet); }
 /* Le logo agrandi (09/12/2026, demandé : « grossis le logo sur le site ») : 30 → 40 px sur ordinateur, 26 → 32 px sur téléphone. */
 .logo { height: 40px; width: auto; }
-.entete-liens { display: none; gap: 22px; font-size: 12.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.entete-liens { display: none; gap: 34px; font-size: 15px; font-weight: 500; letter-spacing: .01em; }
 .entete-liens a, .entete-actions a { text-decoration: none; }
 .entete-logo { grid-column: 2; }
 .entete-actions { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 16px; font-size: 13px; font-weight: 600; }
-.lien-marques { display: none; letter-spacing: .12em; text-transform: uppercase; font-size: 12.5px; }
+.lien-marques { display: none; font-size: 15px; font-weight: 500; letter-spacing: .01em; text-decoration: underline !important; text-underline-offset: 7px; }
 /* Le bouton de l'en-tête, seulement quand celui du premier écran n'est plus visible (site.js) : pas deux boutons l'un sur l'autre. */
 .cta-hero-suivi .entete-telecharger { display: none; }
 .cta-hero-suivi:not(.cta-hero-visible) .entete-telecharger { display: inline-flex; }
 .langue { color: var(--muted); letter-spacing: .08em; padding: 6px 2px; }
-@media (min-width: 1100px) { .entete-liens { display: flex; } .lien-marques { display: inline; } .menu-mobile { display: none; } }
+@media (min-width: 760px) { .entete-liens { display: flex; } .lien-marques { display: inline; } .menu-mobile { display: none; } }
 @media (max-width: 560px) { .entete { grid-template-columns: auto 1fr; } .entete-logo { grid-column: 1; } .entete-actions { grid-column: 2; gap: 10px; } .logo { height: 32px; } }
 
 /* Le menu des sections sur téléphone et tablette : une icône, une carte qui s'ouvre dessous. */
@@ -86,39 +89,46 @@ a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px 
 html:not([data-genre="homme"]) [data-pour="homme"] { display: none !important; }
 html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .onglets-genre { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--carte); border: 1px solid var(--filet); }
-.onglets-genre button { border: 0; background: transparent; min-height: 40px; padding: 8px 22px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
-.onglets-genre button[aria-pressed="true"] { background: var(--terracotta); color: var(--sur-terracotta); }
+.onglets-genre button { border: 0; background: transparent; min-height: 40px; padding: 8px 22px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 500; letter-spacing: .01em; color: var(--encre); cursor: pointer; }
+.onglets-genre button[aria-pressed="true"] { background: var(--prune); color: var(--sur-terracotta); }
 .onglets-genre button:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
 
 /*
- * LE PREMIER ÉCRAN (09/12/2026, briefs du lancement) : la tenue du jour comme première démonstration. Sur téléphone, à 390 × 844, le
- * bouton Google Play et au moins deux pièces se voient sans défiler : en-tête d'une ligne, titre sur deux lignes, carte resserrée et
- * planche « hero-home » du moteur (4 pièces, robe et manteau côte à côte). L'ordinateur garde la planche ample.
+ * LE PREMIER ÉCRAN IMMERSIF (09/12/2026) : le bloc prune et sa question à gauche ; à droite, la tenue portée en plein cadre, ou la même
+ * tenue composée par le moteur (« Voir les pièces »). Sur téléphone, le bloc puis le panneau ; sur ordinateur, côte à côte, sur toute
+ * la hauteur de l'écran.
  */
-.hero { max-width: var(--large); margin: 0 auto; padding: 22px var(--bord) clamp(40px, 7vw, 96px); display: grid; gap: 26px; align-items: center; }
-@media (min-width: 960px) { .hero { grid-template-columns: 1.2fr .8fr; gap: 56px; padding-top: clamp(32px, 4vw, 64px); } }
+.hero-bande { background: var(--prune); }
+.hero { display: grid; align-items: stretch; }
+@media (min-width: 960px) { .hero { grid-template-columns: 1fr 1fr; height: calc(100vh - var(--hauteur-entete)); min-height: 620px; } }
+.hero-texte { padding: 24px var(--bord) 28px; align-self: center; }
+@media (min-width: 960px) { .hero-texte { padding: 56px clamp(32px, 5vw, 80px); max-width: 680px; justify-self: end; } }
+.hero .sur, .hero .titre, .hero .texte, .hero-gratuit { color: var(--sur-terracotta); }
+.hero .titre em { color: var(--peche); }
 .hero .texte { font-size: 16.5px; }
-.hero .boutons { margin-top: 22px; gap: 12px 22px; }
-.hero-gratuit { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
-.plateformes { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 12.5px; color: var(--muted); }
-.plateformes strong { font-weight: 600; color: var(--encre); margin-right: 6px; }
-@media (max-width: 959px) { .plateformes li:not(.a-venir) { display: none; } }
-.hero-visuel { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.hero-carte { margin: 0; width: min(100%, 430px); background: var(--hero); border-radius: 28px; padding: 16px 16px 18px; box-shadow: 0 36px 70px -40px rgba(29, 26, 22, .45); }
-@media (min-width: 960px) { .hero-carte { padding: 24px 24px 26px; border-radius: 32px; } }
-.hero-carte-tete { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.hero-occasion { font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--terracotta); }
-.hero-meteo { flex: none; font-size: 12.5px; font-weight: 600; padding: 4px 12px; border-radius: 999px; background: var(--carte); border: 1px solid var(--filet); }
-.hero-carte-titre { margin: 4px 0 6px; font-family: var(--serif); font-size: 26px; line-height: 1.15; }
-@media (min-width: 960px) { .hero-carte-titre { font-size: 30px; margin: 8px 0 12px; } }
-.hero-carte-titre em { font-style: italic; color: var(--terracotta); }
+.hero .boutons { margin-top: 22px; }
+.hero-cta { background: var(--sur-terracotta); color: #4c292e; }
+.hero-cta:hover { background: #fff; }
+.hero-gratuit { margin: 14px 0 0; font-size: 14.5px; line-height: 1.6; }
+.hero-panneau { position: relative; background: var(--beige); overflow: hidden; min-height: 78vh; }
+@media (min-width: 960px) { .hero-panneau { min-height: 0; } }
+.hero-panneau .onglets-genre { position: absolute; top: 16px; right: 16px; z-index: 5; background: rgba(253, 248, 241, .94); }
+.hero-look { position: absolute; inset: 0; margin: 0; }
+/* La photo portée bord à bord : recadrée en haut et en bas seulement, la tenue reste entière. */
+.vue-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; transition: opacity .45s ease; }
+.vue-planche { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 70px 9% 130px; opacity: 0; pointer-events: none; transition: opacity .45s ease; }
+.vue-planche .planche { width: min(100%, 560px); }
+.hero-look:not(.montre-photo) .vue-photo { opacity: 0; }
+.hero-look:not(.montre-photo) .vue-planche { opacity: 1; pointer-events: auto; }
 .planche-ordi { display: none; }
 @media (min-width: 960px) { .planche-ordi { display: block; } .planche-mobile { display: none; } }
-.hero-carte figcaption { margin-top: 10px; }
-.hero-pourquoi { margin: 0; font-size: 14px; line-height: 1.5; color: var(--encre-douce); }
-.legende { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12px; color: var(--muted); }
-.legende-suggeree::before { content: "✦ "; color: var(--terracotta); }
-.legende-exemple { margin-left: auto; font-style: italic; }
+.hero-look-pied { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; padding: 90px var(--bord) 22px; background: linear-gradient(to bottom, rgba(30, 18, 22, 0), rgba(30, 18, 22, .72)); color: var(--sur-terracotta); }
+@media (min-width: 960px) { .hero-look-pied { padding: 110px 32px 28px; } }
+.hero-look-sur { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
+.hero-look-titre { margin: 0; font-family: var(--serif); font-style: italic; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.15; font-variation-settings: "opsz" 11; }
+.bouton-look { flex: none; min-height: 46px; padding: 12px 18px; border-radius: 4px; border: 0; background: #fffaf0; color: #474238; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.bouton-look:focus-visible { outline: 2px solid #fffaf0; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .vue-photo, .vue-planche { transition: none; } }
 .planche { position: relative; width: 100%; }
 /* L'ombre de l'app (FlatLayCapsela, « douce ») : 6 px de décalage, 12 px de flou, jamais noire. */
 .pl { position: absolute; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(29, 26, 22, .12)); }
@@ -269,9 +279,9 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .silhouettes img { width: 100%; border-radius: 12px; }
 
 /* Film */
-.film { padding: clamp(48px, 8vw, 100px) var(--bord); background: var(--encre); color: var(--creme); }
+.film { padding: clamp(48px, 8vw, 100px) var(--bord); background: var(--prune); color: var(--creme); }
 .film .sur { color: var(--or); }
-.film .titre em { color: #e0b49c; }
+.film .titre em { color: var(--peche); }
 .film-cadre { width: min(100%, 330px); margin: 32px auto 0; aspect-ratio: 9 / 16; border-radius: 28px; overflow: hidden; background: #000; }
 .film-cadre video { width: 100%; height: 100%; object-fit: cover; }
 
@@ -306,7 +316,7 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .final { text-align: center; padding: clamp(48px, 8vw, 110px) 16px; background: var(--hero); }
 
 /* Pied de page */
-.pied { background: var(--encre); color: var(--sable); padding: 48px var(--bord) 32px; font-size: 14px; }
+.pied { background: var(--prune); color: var(--sable); padding: 48px var(--bord) 32px; font-size: 14px; }
 .pied-haut { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
 .pied-haut a { color: var(--creme); }
 .pied-contact { display: flex; flex-wrap: wrap; gap: 8px 22px; }
