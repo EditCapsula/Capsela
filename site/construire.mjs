@@ -211,27 +211,6 @@ const carrousel = (t, classe, aria, items) => `<div class="carrousel">
       <p class="defiler" aria-hidden="true">${echapper(t.defiler)}<svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 5h15M12 1l4 4-4 4"/></svg></p>
     </div>`;
 
-function chapitre(c, i, { avecTitreH2 = true } = {}) {
-  const visuel = (g) => {
-    const v = c.genres?.[g] ?? {};
-    const photo = v.photo ?? c.photo;
-    const ecran = v.ecran ?? c.ecran;
-    return `<div class="chapitre-visuel${ecran ? "" : " sans-ecran"}">
-      <img class="chapitre-photo" src="/medias/${photo}" alt="${echapper(v.photoAlt ?? c.photoAlt)}" loading="lazy" width="900" height="1350">
-      ${ecran ? telephone(ecran, c.ecranAlt) : ""}
-    </div>`;
-  };
-  return `<section class="chapitre${i % 2 ? " inverse" : ""}" id="${c.id}">
-    <div class="chapitre-visuels">${parGenre(visuel)}</div>
-    <div class="chapitre-texte">
-      <p class="sur">${echapper(c.sur)}</p>
-      ${avecTitreH2 ? `<h2 class="titre">${titre(c.titre)}</h2>` : ""}
-      <p class="texte">${echapper(c.texte)}</p>
-      ${c.points?.length ? `<ul class="tirets">${c.points.map((p) => `<li>${echapper(p)}</li>`).join("")}</ul>` : ""}
-    </div>
-  </section>`;
-}
-
 /**
  * LE PREMIER ÉCRAN IMMERSIF (09/12/2026, maquette de la propriétaire, puis « il faut que ce soit plus immersif », « photo plein cadre »).
  * À gauche, le bloc prune : la question, le bouton Google Play, les limites gratuites. À droite, la tenue PORTÉE en plein cadre, et
@@ -406,6 +385,59 @@ function premium(t) {
   </section>`;
 }
 
+/**
+ * LA GALERIE DES STYLES (09/12/2026, demandé : « remplace la galerie actuelle de la rubrique Mon style par une galerie qui reprend la
+ * carte Styles de l'application »). Une carte à la fois, composée comme DecouverteStyles : la composition à plat à gauche, les trois
+ * looks portés empilés à droite (public/images/styles, copies allégées dans site/medias/styles-app), le nom et la description dessous.
+ * Seule interaction : passer d'un style à l'autre (flèches, balayage, nom du style). Ni cœur, ni « Pas pour moi », ni sélection :
+ * consulter une carte ne crée aucun choix. La piste défile horizontalement avec un aimant par carte : le balayage est celui du
+ * navigateur, le défilement vertical de la page reste intact, et sans script toutes les cartes restent accessibles en faisant défiler.
+ * Elle remplace le chapitre « Ton style » et l'ancienne grille d'une photo par style (pas de doublon) ; l'ancre #style y mène.
+ */
+function galerieStyles(t) {
+  const s = t.style;
+  const G = s.galerie;
+  const fleche = (sens) =>
+    `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${sens < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const noms = (g) => `<nav class="sg-noms" aria-label="${echapper(G.noms)}"><ol>${G[g].liste
+    .map(([, nom], i) => `<li><button type="button" data-sg-aller="${i}"${i === 0 ? ' aria-current="true"' : ""}>${echapper(nom)}</button></li>`)
+    .join("")}</ol></nav>`;
+  const galerie = (g) => {
+    const liste = G[g].liste;
+    const cartes = liste
+      .map(
+        ([slug, nom, desc], i) => `<figure class="sg-carte" data-sg-carte="${i}" role="group" aria-roledescription="${t.langue === "fr" ? "diapositive" : "slide"}" aria-label="${i + 1} ${G.sur} ${liste.length} : ${echapper(nom)}">
+          <div class="sg-visuels">
+            <img class="sg-compo" src="/medias/styles-app/${g}/${slug}.webp" alt="${echapper(G.compo.replace("%s", nom))}" width="720" height="960"${i ? ' loading="lazy"' : ""} draggable="false">
+            <div class="sg-looks">${[1, 2, 3].map((k) => `<img src="/medias/styles-app/looks/${g}/${slug}-${k}.webp" alt="${echapper(`${nom}, look ${k}`)}" width="480" height="640" loading="lazy" draggable="false">`).join("")}</div>
+          </div>
+          <figcaption><strong>${echapper(nom)}</strong><span>${echapper(desc)}</span></figcaption>
+        </figure>`
+      )
+      .join("\n");
+    return `<div class="sg-galerie" data-sg role="region" aria-roledescription="${t.langue === "fr" ? "carrousel" : "carousel"}" aria-label="${echapper(G.carte)}">
+      <div class="sg-piste" data-sg-piste tabindex="0">${cartes}</div>
+      <div class="sg-commandes">
+        <button type="button" class="sg-fleche" data-sg-prec aria-label="${echapper(G.precedent)}">${fleche(-1)}</button>
+        <p class="sg-position" aria-live="polite"><span data-sg-n>1</span> / ${liste.length}</p>
+        <button type="button" class="sg-fleche" data-sg-suiv aria-label="${echapper(G.suivant)}">${fleche(1)}</button>
+      </div>
+    </div>`;
+  };
+  return `<section class="sg" id="${s.id}" aria-labelledby="sg-titre">
+    <div class="sg-gauche">
+      <div class="sg-intro">
+        <p class="sur">${echapper(s.sur)}</p>
+        <h2 class="titre" id="sg-titre">${titre(s.titre)}</h2>
+        <p class="texte">${echapper(s.texte)}</p>
+        <div class="sg-onglets">${ongletsGenre(t)}</div>
+      </div>
+      ${parGenre(noms)}
+    </div>
+    <div class="sg-droite">${parGenre(galerie)}</div>
+  </section>`;
+}
+
 function accueil(t) {
   const corps = `${entete(t, { surAccueil: true })}
 <main>
@@ -413,20 +445,7 @@ function accueil(t) {
 
   ${dressing(t)}
 
-  ${chapitre({ ...t.style, points: [] }, 1)}
-
-  <section class="styles">
-    <div class="styles-onglets">${ongletsGenre(t)}</div>
-    ${parGenre((g) => `<div class="styles-genre">
-      <h2 class="titre centre">${titre(t.style.galerie[g].titre)}</h2>
-      ${carrousel(
-        t,
-        "styles-liste",
-        t.style.galerie.aria,
-        t.style.galerie[g].liste.map(([slug, nom, desc]) => `<li><img src="/medias/style-${g}-${slug}.webp" alt="${echapper(`${nom} : ${desc}`)}" loading="lazy" width="480" height="640"><strong>${echapper(nom)}</strong><span>${echapper(desc)}</span></li>`)
-      )}
-    </div>`)}
-  </section>
+  ${galerieStyles(t)}
 
   ${personnalisation(t)}
 

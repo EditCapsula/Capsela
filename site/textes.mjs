@@ -196,12 +196,14 @@ export const TEXTES = {
       sur: "Ton style",
       titre: "Est-ce que les suggestions\n*vont me ressembler ?*",
       texte: "Avant ta première tenue, tu choisis jusqu'à trois styles, tes couleurs préférées et ta colorimétrie. Capsela s'en sert, saison après saison, pour ta capsule et pour chacune de tes tenues.",
-      photo: "editorial-capsule.webp",
-      photoAlt: "Des pièces posées à plat, dans des tons chauds",
-      genres: { femme: { ecran: "ecran-femme-5-style.webp" }, homme: { ecran: "ecran-homme-5-style.webp" } },
-      ecranAlt: "L'écran Quel style te ressemble de Capsela",
       galerie: {
         aria: "Les styles, à faire défiler",
+        carte: "Les styles de Capsela",
+        noms: "Aller directement à un style",
+        precedent: "Style précédent",
+        suivant: "Style suivant",
+        sur: "sur",
+        compo: "Les pièces du style %s, à plat",
         femme: {
           titre: "Neuf styles,\n*jusqu'à trois pour toi.*",
           liste: [
@@ -481,12 +483,14 @@ export const TEXTES = {
       sur: "Your style",
       titre: "Will the suggestions\n*feel like me?*",
       texte: "Before your first outfit, you pick up to three styles, your favourite colours and your colour season. Capsela uses them, season after season, for your capsule and every outfit.",
-      photo: "editorial-capsule.webp",
-      photoAlt: "Pieces laid flat, in warm tones",
-      genres: { femme: { ecran: "ecran-femme-5-style.webp" }, homme: { ecran: "ecran-homme-5-style.webp" } },
-      ecranAlt: "Capsela's Which style suits you screen",
       galerie: {
         aria: "Styles, swipe to see more",
+        carte: "Capsela's styles",
+        noms: "Go straight to a style",
+        precedent: "Previous style",
+        suivant: "Next style",
+        sur: "of",
+        compo: "The %s style's pieces, laid flat",
         femme: {
           titre: "Nine styles,\n*up to three for you.*",
           liste: [

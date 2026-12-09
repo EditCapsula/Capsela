@@ -140,6 +140,55 @@
     b.setAttribute("aria-pressed", String(portee));
     b.textContent = portee ? b.dataset.libellePieces : b.dataset.libellePhoto;
   });
+  // LA GALERIE DES STYLES (09/12/2026) : une carte à la fois. La piste défile horizontalement avec un aimant par carte (balayage du
+  // navigateur, défilement vertical intact) ; flèches, nom du style et touches ← → y mènent. Aucun choix n'est enregistré.
+  const doux = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll("[data-sg]").forEach((galerie) => {
+    const piste = galerie.querySelector("[data-sg-piste]");
+    const cartes = [...piste.querySelectorAll("[data-sg-carte]")];
+    const compteur = galerie.querySelector("[data-sg-n]");
+    const noms = document.querySelectorAll(`.sg-noms[data-pour="${galerie.dataset.pour}"] [data-sg-aller]`);
+    let actuel = 0;
+    let visee = null; // pendant un défilement lancé par une flèche ou un nom : la carte visée (le compteur ne passe pas par les autres)
+    let delai = 0;
+    const marquer = (i) => {
+      if (i === actuel) return;
+      actuel = i;
+      compteur.textContent = String(i + 1);
+      noms.forEach((b, k) => (k === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+    };
+    const aller = (i) => {
+      const k = (i + cartes.length) % cartes.length;
+      visee = k;
+      clearTimeout(delai);
+      delai = setTimeout(() => (visee = null), 900);
+      piste.scrollTo({ left: cartes[k].offsetLeft, behavior: doux ? "smooth" : "auto" });
+      marquer(k);
+    };
+    let attente = 0;
+    piste.addEventListener("scroll", () => {
+      cancelAnimationFrame(attente);
+      attente = requestAnimationFrame(() => {
+        if (!piste.clientWidth) return;
+        const i = Math.max(0, Math.min(cartes.length - 1, Math.round(piste.scrollLeft / piste.clientWidth)));
+        if (visee !== null) {
+          if (i === visee) visee = null;
+          return;
+        }
+        marquer(i);
+      });
+    }, { passive: true });
+    galerie.querySelector("[data-sg-prec]").addEventListener("click", () => aller(actuel - 1));
+    galerie.querySelector("[data-sg-suiv]").addEventListener("click", () => aller(actuel + 1));
+    noms.forEach((b, k) => b.addEventListener("click", () => aller(k)));
+    piste.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        aller(actuel + (e.key === "ArrowRight" ? 1 : -1));
+      }
+    });
+  });
+
   document.addEventListener("click", (e) => {
     const bouton = e.target instanceof Element ? e.target.closest("[data-genre-choix]") : null;
     if (!bouton) return;
