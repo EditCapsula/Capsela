@@ -17,7 +17,7 @@ const libelles = (ids: StyleId[]) => ids.map((id) => STYLE_ID_TO_CATALOG_LABEL[i
  * comme accessoires »). LECTURE SEULE. Le catalogue n'a aucune cravate : trois cravates CANDIDATES (un nœud papillon Glamour, mesuré d'abord, n'entrait dans aucune capsule : Glamour n'est pas un style homme) sont ajoutées EN MÉMOIRE (ids
  * fictifs 109001…), avec les colonnes que le SQL proposé leur donnera. Mesuré dans la même exécution, style par style et saison par
  * saison : les cravates entrent-elles dans la capsule, quelles pièces sortent de la capsule à leur place (règle : ne modifier aucune
- * capsule d'un autre style), et quelle part des tenues habillées à chemise reçoit une cravate (R-S36, levier `sansCravate`).
+ * capsule d'un autre style), et quelle part des tenues habillées à chemise reçoit une cravate (R-S39, levier `sansCravate`).
  */
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SB_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;

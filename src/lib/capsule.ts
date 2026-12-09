@@ -1310,7 +1310,7 @@ export function computeDefaultCapsule(
     }
   }
 
-  // Une cravate quand la capsule a une chemise (09/12/2026, cf. SelectionStrategy.cravate) : R-S36 (logic.ts) ne peut en poser une sur
+  // Une cravate quand la capsule a une chemise (09/12/2026, cf. SelectionStrategy.cravate) : R-S39 (logic.ts) ne peut en poser une sur
   // une tenue habillée que si la capsule en contient. Le style est strict : aucune cravate n'est imposée à un style qui n'en déclare pas.
   const aUneChemise = out.some((it) => it.cat === "haut" && /chemise/i.test(`${it.subtype ?? ""} ${it.name}`) && !/surchemise/i.test(`${it.subtype ?? ""} ${it.name}`));
   if (strategy.cravate === "garantie" && aUneChemise && !out.some((it) => it.cat === "accessoire" && it.accessoireType === "Cravate")) {

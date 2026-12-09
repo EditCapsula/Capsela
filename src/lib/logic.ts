@@ -429,9 +429,11 @@ export interface LeviersMesure {
   robeMemeSiOccasionRelachee?: boolean;
   /** Reproduit le comportement d'AVANT la règle des mailles fermées, pour en mesurer le coût réel. */
   superpositionMaillesFermees?: boolean;
-  /** Reproduit le comportement d'AVANT R-S35 (09/12/2026) : pas de pull sur chemise en tenue habillée, et la superposition d'une chemise tirée à 35 % comme les autres. */
+  /** Reproduit le comportement d'AVANT R-S38 (09/12/2026) : pas de pull sur chemise en tenue habillée, et la superposition d'une chemise tirée à 35 % comme les autres. */
   sansPullSurChemise?: boolean;
-  /** Reproduit le comportement d'AVANT R-S36 (09/12/2026) : aucune cravate tirée. */
+  /** Reproduit le comportement d'AVANT les trois couches (09/12/2026) : une veste dans la tenue empêche le pull sur la chemise. */
+  sansTroisCouches?: boolean;
+  /** Reproduit le comportement d'AVANT R-S39 (09/12/2026) : aucune cravate tirée. */
   sansCravate?: boolean;
   /**
    * TRACE DE REPLI (07/09/2026) — observe l'échelle de `poolFor` sans la
@@ -594,6 +596,12 @@ export const SEUIL_SOIREE_FRAICHE = 21;
  * ARBITRAGE ÉDITORIAL. Levier de mesure : LeviersMesure.sansManteauParLeFroid.
  */
 export const SEUIL_MANTEAU = 12;
+/**
+ * TROIS COUCHES : CHEMISE, PULL, VESTE (09/12/2026, demandé par la propriétaire pour les looks Preppy : « tu peux avoir une chemise sous
+ * un pull et au-dessus une veste et au-dessus un manteau »). À cette température et en dessous, R-S38 pose un pull fin entre la chemise
+ * et la veste ; au-dessus, la veste seule suffit. Le manteau reste la pièce « Pour l'extérieur », par-dessus le tout (SEUIL_MANTEAU).
+ */
+export const SEUIL_TROIS_COUCHES = 15;
 /**
  * PLUS AUCUN VÊTEMENT D'EXTÉRIEUR À PARTIR DE 22 °C (17/11/2026, arbitré par la propriétaire, brief « Paramétrage des températures
  * maximales des vêtements d'extérieur ») : à partir de ce seuil, aucun manteau (manteau, trench, caban, doudoune, parka, imperméable) n'est
@@ -2012,26 +2020,32 @@ export function generateOutfit(
     primaryTop?.cat === "haut" &&
     hautBrasNus(primaryTop) &&
     !chosen.some((c) => c.cat === "pull");
-  // R-S35 — UN PULL SUR LA CHEMISE (09/12/2026, signalé par la propriétaire : « dans le style Preppy je n'ai quasiment jamais eu de
+  // R-S38 — UN PULL SUR LA CHEMISE (09/12/2026, signalé par la propriétaire : « dans le style Preppy je n'ai quasiment jamais eu de
   // chemise sous un pull, il faudrait le proposer davantage » ; arbitré le même jour : au bureau aussi, et plus souvent ailleurs).
   // Mesuré avant (audit chemise-sous-pull-preppy, homme Preppy) : 10 % des tenues, 0 % au bureau, en soirée et en événement — la
   // superposition y était interdite en contexte habillé et tirée à 35 % ailleurs. Quand le haut tiré est une chemise de base et qu'un
   // pull peut aller dessus (pullsSurChemise : maille, ni sweat ni col roulé, admise par les règles dures ; en contexte habillé, un
   // pull de rôle « base » seulement, jamais un calque ample — R-B8 le signalerait), la couche est tirée à PROBA_PULL_SUR_CHEMISE et
-  // c'est un pull qui la fait, contexte habillé compris. Une veste dans la tenue garde la priorité, comme avant. Sans pull possible,
+  // c'est un pull qui la fait, contexte habillé compris. Au-dessus de SEUIL_TROIS_COUCHES, une veste garde la priorité. Sans pull possible,
   // rien ne change. Le moteur ne connaît pas le style : tous les styles en profitent, la capsule Preppy la première parce qu'elle a
   // le plus de chemises.
+  // TROIS COUCHES (09/12/2026, demandé le même jour : « une chemise sous un pull et au-dessus une veste et au-dessus un manteau ») :
+  // à SEUIL_TROIS_COUCHES et en dessous, la veste n'empêche plus le pull ; il se glisse entre la chemise et la veste, et c'est alors
+  // un pull de rôle « base » (une maille fine), jamais un calque ample sous une veste. Le manteau reste la pièce « Pour l'extérieur ».
   const PROBA_PULL_SUR_CHEMISE = 0.6;
   const hautDeBase = chosen.find((c) => TOP_LAYER_CATS.includes(c.cat));
   const pullsSurChemise =
-    !leviers?.sansPullSurChemise && !useRobe && !hasVeste && hautDeBase && isShirtLike(hautDeBase) && rolePieceOf(hautDeBase) === "base" && occasion !== "sport"
+    !leviers?.sansPullSurChemise && !useRobe && (!hasVeste || (!leviers?.sansTroisCouches && weather.temp <= SEUIL_TROIS_COUCHES)) && hautDeBase && isShirtLike(hautDeBase) && rolePieceOf(hautDeBase) === "base" && occasion !== "sport"
       ? hardBase.filter(
           (i) =>
             i.cat === "pull" &&
             !chosen.some((c) => c.id === i.id) &&
             !isColRoule(i) &&
             !estSweat(i) &&
-            (!dressy || rolePieceOf(i) === "base") &&
+            ((!dressy && !hasVeste) || rolePieceOf(i) === "base") &&
+            // Sous une veste, une maille FERMÉE seulement (un pull) : une maille ouverte — cardigan, gilet — prend la place de la veste
+            // (cf. getOutfitsForItem, mailleOuverteParDessus), elle ne se glisse pas dessous.
+            (!hasVeste || fermetureMaille(i) === "fermée") &&
             blazerEtSweatCompatibles(i, chosen) &&
             (leviers?.superpositionMaillesFermees === true || !(isClosedKnit(hautDeBase) && isClosedKnit(i)))
         )
@@ -2290,7 +2304,7 @@ export function generateOutfit(
         // R-S22 (30/10/2026, demandé : « pour les tenues cocooning pas besoin de pousser une écharpe en accessoire ») — l'occasion
         // Cocooning seule : le Télétravail, autre contexte « maison », n'a pas été instruit (règle d'audit, point 7).
         (occasion !== "cocooning" || leviers?.echarpeEnCocooning || i.accessoireType !== "Écharpe") &&
-        // R-S36 : la cravate a son propre tirage, ci-dessous — jamais l'accessoire facultatif d'une tenue quelconque.
+        // R-S39 : la cravate a son propre tirage, ci-dessous — jamais l'accessoire facultatif d'une tenue quelconque.
         i.accessoireType !== "Cravate"
     );
     // Foulard, écharpe : près du visage (candidatsCouleur ; sans colorimétrie, liste inchangée).
@@ -2299,7 +2313,7 @@ export function generateOutfit(
     if (ac && !ids.includes(ac.id)) ids.push(ac.id);
   }
 
-  // R-S36 — LA CRAVATE DES TENUES HABILLÉES (09/12/2026, signalé par la propriétaire : « il manque des cravates pour les tenues
+  // R-S39 — LA CRAVATE DES TENUES HABILLÉES (09/12/2026, signalé par la propriétaire : « il manque des cravates pour les tenues
   // habillées de l'homme comme accessoires » ; arbitré le même jour : Bureau, Événement, Soirée et Rendez-vous). Elle ne se porte
   // qu'avec une chemise (isShirtLike : jamais un t-shirt, un polo, un col roulé), dans une tenue habillée (dressy, donc un Rendez-vous
   // habillé seulement), hors Télétravail (R-B18 retire déjà les accessoires). Une seule, tirée à part de l'accessoire facultatif, aux

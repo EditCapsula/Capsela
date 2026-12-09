@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { weatherForDay } from "../capsule";
 import { detectAccessoireType } from "../attributes";
-import { generateOutfitWithFallback, type LeviersMesure } from "../logic";
+import { SEUIL_TROIS_COUCHES, generateOutfitWithFallback, type LeviersMesure } from "../logic";
 import type { CategoryKey, Item, OccasionKey, ShoeType } from "../types";
 
-// R-S35 (pull sur la chemise) et R-S36 (cravate des tenues habillées), 09/12/2026. Chaque règle est mesurée dans la MÊME exécution,
+// R-S38 (pull sur la chemise) et R-S39 (cravate des tenues habillées), 09/12/2026. Chaque règle est mesurée dans la MÊME exécution,
 // sur le même pool, avec et sans son levier (`sansPullSurChemise`, `sansCravate`).
 
 const p = (id: number, cat: CategoryKey, name: string, over: Partial<Item> = {}): Item =>
@@ -26,7 +26,7 @@ const compte = (pool: Item[], occ: OccasionKey, test: (ids: number[]) => boolean
   return n;
 };
 
-describe("R-S36 — la cravate", () => {
+describe("R-S39 — la cravate", () => {
   it("se reconnaît au nom", () => {
     expect(detectAccessoireType("Cravate en soie marine")).toBe("Cravate");
     expect(detectAccessoireType("Nœud papillon noir")).toBe("Cravate");
@@ -46,7 +46,7 @@ describe("R-S36 — la cravate", () => {
   });
 });
 
-describe("R-S35 — un pull sur la chemise", () => {
+describe("R-S38 — un pull sur la chemise", () => {
   const pool = [chemise, pull, bas, souliers];
   const lesDeux = (ids: number[]) => ids.includes(CHEMISE) && ids.includes(PULL);
   it("au bureau aussi, ce que la règle d'avant interdisait", () => {
@@ -65,5 +65,25 @@ describe("R-S35 — un pull sur la chemise", () => {
     };
     expect(part()).toBeGreaterThan(0.5);
     expect(part({ sansPullSurChemise: true })).toBeLessThan(0.45);
+  });
+});
+
+// Trois couches (09/12/2026, demandé : « une chemise sous un pull et au-dessus une veste et au-dessus un manteau »).
+describe("R-S38 — chemise, pull, veste", () => {
+  const VESTE = 7020;
+  const pool = [chemise, pull, bas, souliers, p(VESTE, "veste", "Blazer marine", { niveauFormalite: 4 })];
+  const trio = (ids: number[]) => ids.includes(CHEMISE) && ids.includes(PULL) && ids.includes(VESTE);
+  const a = (temp: number, leviers?: LeviersMesure) => {
+    const meteo = weatherForDay(temp, "Nuageux", "Automne");
+    let n = 0;
+    for (let i = 0; i < 300; i++) if (trio(generateOutfitWithFallback(pool, meteo, "travail_formel", "Présentiel", "Verre", [], "homme", null, leviers).ids)) n++;
+    return n;
+  };
+  it("à SEUIL_TROIS_COUCHES et en dessous, le pull se glisse entre la chemise et la veste", () => {
+    expect(a(SEUIL_TROIS_COUCHES)).toBeGreaterThan(20);
+    expect(a(SEUIL_TROIS_COUCHES, { sansTroisCouches: true })).toBe(0);
+  });
+  it("au-dessus, la veste seule", () => {
+    expect(a(SEUIL_TROIS_COUCHES + 3)).toBe(0);
   });
 });
