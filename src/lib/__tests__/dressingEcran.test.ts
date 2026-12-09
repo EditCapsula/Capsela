@@ -100,7 +100,7 @@ describe("syntheseDressing — les quatre états de la limite gratuite", () => {
     expect(syntheseDressing("gratuit", n, c)).toEqual({ texte, complet });
   });
 
-  it("au-delà de la limite (pièces antérieures à celle-ci) : pas de « 53 / 50 », mais complet", () => {
+  it("au-delà de la limite (pièces antérieures à celle-ci) : pas de « 33 / 30 », mais complet", () => {
     expect(syntheseDressing("gratuit", L + 3, 6)).toEqual({ texte: `${L + 3} pièces · 6 catégories`, complet: true });
   });
 
