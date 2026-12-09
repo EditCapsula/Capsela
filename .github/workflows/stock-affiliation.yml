@@ -28,9 +28,25 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: node scripts/verifier-stock-affiliation.mjs
+      - name: Mac Alyster
+        run: node scripts/verifier-stock-affiliation.mjs
         env:
           FLUX_URL: ${{ secrets.AWIN_FLUX_MACALYSTER }}
+          SECRET: AWIN_FLUX_MACALYSTER
+          MARCHAND: "116483"
+          MARQUE: Mac Alyster
+          SUPABASE_URL: https://tkrbzrazejrxavtfspll.supabase.co
+          SB_SECRET_KEY: ${{ secrets.SB_SECRET_KEY }}
+          ECRIRE: ${{ inputs.ecrire || 'oui' }}
+      # 09/12/2026 : Street One, deuxième partenaire. Un flux par partenaire ; une étape qui échoue n'empêche pas l'autre.
+      - name: Street One
+        if: ${{ !cancelled() }}
+        run: node scripts/verifier-stock-affiliation.mjs
+        env:
+          FLUX_URL: ${{ secrets.AWIN_FLUX_STREETONE }}
+          SECRET: AWIN_FLUX_STREETONE
+          MARCHAND: "13254"
+          MARQUE: Street One
           SUPABASE_URL: https://tkrbzrazejrxavtfspll.supabase.co
           SB_SECRET_KEY: ${{ secrets.SB_SECRET_KEY }}
           ECRIRE: ${{ inputs.ecrire || 'oui' }}

@@ -13,6 +13,23 @@ Chaque matin, la tâche « Vérifier le stock des pièces affiliées » (`.githu
 - **Sécurité** : si le flux téléchargé compte moins de 100 variantes lisibles, il est tenu pour incomplet et rien n'est écrit.
 - **Rapport** : le résumé de chaque exécution, dans GitHub Actions, liste les pièces, leur état et ce qui a changé.
 
+### Plusieurs partenaires (09/12/2026)
+
+Un flux par partenaire, une étape par flux dans la tâche du matin ; une étape qui échoue n'empêche pas l'autre.
+
+| Partenaire | Identifiant Awin | Secret GitHub | Reconnaissance d'une pièce |
+| --- | --- | --- | --- |
+| Mac Alyster | 116483 | `AWIN_FLUX_MACALYSTER` | la variante (`?variant=`, boutique Shopify) |
+| Street One | 13254 | `AWIN_FLUX_STREETONE` | le produit Awin (`pclick.php?p=`), sinon la page produit (`ued` d'un lien profond, comparée à `merchant_deep_link`) |
+
+Seules les pièces dont le lien porte l'identifiant du partenaire sont vérifiées par son flux. Une page produit vue plusieurs fois
+(tailles, couleurs) est en stock dès qu'une de ses lignes l'est. Le nom de la marque affiché dans l'app vient de
+`src/lib/marquesPartenaires.ts` : un nouveau partenaire, c'est une ligne là, une étape dans `.github/workflows/stock-affiliation.yml`
+et un secret.
+
+Colonnes du flux Street One (Create-a-Feed, format CSV) : `aw_product_id`, `merchant_deep_link`, `aw_deep_link`, `in_stock`,
+`merchant_image_url`, `product_name`, `search_price`, `colour`, `merchant_category`.
+
 ### Mise en place
 
 1. **Migration** : exécuter `supabase/migrations/0072_stock_affiliation.sql`. Elle ajoute deux colonnes, sans toucher aux données.

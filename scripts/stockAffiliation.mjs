@@ -2,7 +2,7 @@
 // Fonctions pures, testées (src/lib/__tests__/stockAffiliation.test.ts) ; le téléchargement et l'écriture sont dans
 // verifier-stock-affiliation.mjs.
 //
-// Un lien d'affiliation Awin (cread.php) porte la page produit du marchand dans `ued`, et la VARIANTE précise dans `?variant=` : c'est
+// Un lien d'affiliation Awin (cread.php) porte la page produit du marchand dans `ued`, et, chez MacAlyster (Shopify), la VARIANTE précise dans `?variant=` : c'est
 // le numéro de la ligne du flux (colonne `id` du flux au format Google, MacAlyster FR), et il figure aussi dans `link`. La disponibilité
 // est lue dans `availability` (« in_stock », « out_of_stock », « preorder »…) ou, au format Awin classique, dans `in_stock` (1 / 0).
 
@@ -43,17 +43,39 @@ export function lireCsv(texte) {
   return reste.map((l) => Object.fromEntries(entete.map((nom, i) => [nom.trim(), (l[i] ?? "").trim()])));
 }
 
-/** Le marchand (awinmid) et la variante d'un lien d'affiliation Awin ; null pour un lien qui n'en est pas un. */
+/**
+ * LA PAGE PRODUIT, NORMALISÉE (09/12/2026, deuxième partenaire : Street One). Sans `?variant=` (boutique qui n'est pas sur Shopify),
+ * une pièce est retrouvée dans le flux par sa page produit : hôte sans « www. », chemin sans « / » final, en minuscules, sans
+ * paramètres. null pour une adresse illisible.
+ */
+export function pageNormalisee(adresse) {
+  try {
+    const u = new URL(String(adresse).trim());
+    if (!/^https?:$/.test(u.protocol)) return null;
+    return `${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "")}`.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Le marchand, la variante, la page produit et le produit Awin d'un lien d'affiliation ; null pour un lien qui n'en est pas un.
+ * Deux formes de lien Awin : `cread.php?awinmid=…&ued=<page du marchand>` (lien profond) et `pclick.php?p=<produit>&m=<marchand>`
+ * (lien d'un produit du flux, colonne `aw_deep_link`).
+ */
 export function lireLienAffiliation(lien) {
   try {
     const u = new URL(String(lien).trim());
     if (!/(^|\.)awin1\.com$/.test(u.hostname)) return null;
-    const marchand = u.searchParams.get("awinmid");
+    const marchand = u.searchParams.get("awinmid") || u.searchParams.get("m");
     const ued = u.searchParams.get("ued");
-    if (!marchand || !ued) return null;
+    const p = u.searchParams.get("p");
+    const produit = p && /^\d+$/.test(p) ? p : null;
+    if (!marchand || (!ued && !produit)) return null;
+    if (!ued) return { marchand, variante: null, page: null, produit };
     const page = new URL(ued);
     const variante = page.searchParams.get("variant");
-    return { marchand, variante: variante && /^\d+$/.test(variante) ? variante : null, page: `${page.origin}${page.pathname}` };
+    return { marchand, variante: variante && /^\d+$/.test(variante) ? variante : null, page: pageNormalisee(ued), produit };
   } catch {
     return null;
   }
@@ -82,11 +104,20 @@ export function photoDuFlux(ligne) {
   return null;
 }
 
-/** La disponibilité et la photo par variante (colonne `id`, sinon `?variant=` de `link`), et le marchand du flux. */
+/**
+ * La disponibilité et la photo par variante (colonne `id`, sinon `?variant=` de `link`), par page produit (`link`,
+ * `merchant_deep_link`) et par produit Awin (`aw_product_id`), et les marchands du flux. Une clé vue plusieurs fois (tailles,
+ * couleurs d'une même page) est disponible dès qu'une de ses lignes l'est.
+ */
+const PAGES_DU_FLUX = ["link", "merchant_deep_link"];
+const noter = (carte, cle, d) => carte.set(cle, carte.get(cle) === true ? true : d);
 export function indexerFlux(lignes) {
   const parVariante = new Map();
+  const parPage = new Map();
+  const parProduit = new Map();
   const photos = new Map();
   const marchands = new Set();
+  let lisibles = 0;
   for (const l of lignes) {
     if (l.advertiser_id) marchands.add(l.advertiser_id);
     const d = disponible(l);
@@ -99,33 +130,64 @@ export function indexerFlux(lignes) {
         variante = null;
       }
     }
+    const photo = photoDuFlux(l);
+    const cles = [];
     if (variante) {
-      parVariante.set(variante, parVariante.get(variante) === true ? true : d);
-      const photo = photoDuFlux(l);
-      if (photo && !photos.has(variante)) photos.set(variante, photo);
+      noter(parVariante, variante, d);
+      cles.push(`v:${variante}`);
     }
+    for (const c of PAGES_DU_FLUX) {
+      const page = l[c] ? pageNormalisee(l[c]) : null;
+      if (page) {
+        noter(parPage, page, d);
+        cles.push(`p:${page}`);
+      }
+    }
+    if (/^\d+$/.test(l.aw_product_id ?? "")) {
+      noter(parProduit, l.aw_product_id, d);
+      cles.push(`a:${l.aw_product_id}`);
+    }
+    if (cles.length) lisibles++;
+    if (photo) for (const k of cles) if (!photos.has(k)) photos.set(k, photo);
   }
-  return { parVariante, photos, marchands };
+  return { parVariante, parPage, parProduit, photos, marchands, lisibles };
 }
 
 /** En dessous de ce nombre de lignes lisibles, le flux est tenu pour incomplet : rien n'est écrit (un téléchargement coupé masquerait tout). */
 export const LIGNES_MINIMUM = 100;
 
 /**
- * Ce qui change pour chaque pièce dont le lien vient de ce marchand : `disponible` (true, false) et la raison. Une variante absente du
- * flux est indisponible (retirée du site). Une pièce d'un autre marchand, ou sans variante lisible, n'est pas touchée.
+ * Ce qui change pour chaque pièce dont le lien vient de ce marchand : `disponible` (true, false) et la raison. Une pièce absente du
+ * flux est indisponible (retirée du site). La pièce est retrouvée par sa variante, sinon son produit Awin, sinon sa page produit.
+ * Une pièce d'un autre marchand, ou dont le lien ne donne aucune de ces clés, n'est pas touchée.
+ *
+ * `marchand` (09/12/2026, un flux par partenaire) : l'identifiant Awin du flux lu. Indispensable dès qu'il y a deux partenaires :
+ * sans lui, et pour un flux sans colonne `advertiser_id`, les pièces de l'autre partenaire seraient dites « absentes du flux ».
+ *
+ * @param {any[]} pieces
+ * @param {Record<string, string>[]} lignes
+ * @param {string | null} [marchand]
  */
-export function decider(pieces, lignes) {
-  const { parVariante, photos, marchands } = indexerFlux(lignes);
-  if (parVariante.size < LIGNES_MINIMUM) throw new Error(`Flux incomplet : ${parVariante.size} variantes lisibles (au moins ${LIGNES_MINIMUM} attendues). Rien n'est écrit.`);
+export function decider(pieces, lignes, marchand = null) {
+  const { parVariante, parPage, parProduit, photos, marchands, lisibles } = indexerFlux(lignes);
+  if (lisibles < LIGNES_MINIMUM) throw new Error(`Flux incomplet : ${lisibles} lignes lisibles (au moins ${LIGNES_MINIMUM} attendues). Rien n'est écrit.`);
   const resultats = [];
   for (const p of pieces) {
     const l = lireLienAffiliation(p.lien_affiliation);
-    if (!l || !l.variante || (marchands.size && !marchands.has(l.marchand))) continue;
-    const etat = parVariante.get(l.variante);
+    if (!l) continue;
+    if (marchand ? l.marchand !== String(marchand) : marchands.size && !marchands.has(l.marchand)) continue;
+    const [carte, cle, k] = l.variante
+      ? [parVariante, l.variante, `v:${l.variante}`]
+      : l.produit
+        ? [parProduit, l.produit, `a:${l.produit}`]
+        : l.page
+          ? [parPage, l.page, `p:${l.page}`]
+          : [null, null, null];
+    if (!carte) continue;
+    const etat = carte.get(cle);
     const dispo = etat === true;
     const raison = etat === undefined ? "absente du flux" : etat ? "en stock" : "en rupture";
-    resultats.push({ id: p.id, nom: p.name, variante: l.variante, avant: p.affiliation_disponible ?? null, apres: dispo, raison, photo: photos.get(l.variante) ?? null });
+    resultats.push({ id: p.id, nom: p.name, variante: l.variante ?? l.produit ?? l.page, avant: p.affiliation_disponible ?? null, apres: dispo, raison, photo: photos.get(k) ?? null });
   }
   return resultats;
 }

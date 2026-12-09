@@ -23,5 +23,8 @@ describe("visuel du partenaire et stock", () => {
     expect(item({ ...base, lien_affiliation: lien, affiliation_disponible: true }).brand).toBe("Mac Alyster");
     expect(item({ ...base, lien_affiliation: lien, affiliation_disponible: false }).brand).toBeUndefined();
     expect(item({ ...base, lien_affiliation: "https://www.awin1.com/cread.php?awinmid=999&ued=x", affiliation_disponible: true }).brand).toBeUndefined();
+    // 09/12/2026 : Street One, en lien profond et en lien produit du flux.
+    expect(item({ ...base, lien_affiliation: "https://www.awin1.com/cread.php?awinmid=13254&awinaffid=1&ued=https%3A%2F%2Fwww.street-one.fr%2Fp%2Fx", affiliation_disponible: true }).brand).toBe("Street One");
+    expect(item({ ...base, lien_affiliation: "https://www.awin1.com/pclick.php?p=5012&a=1&m=13254", affiliation_disponible: true }).brand).toBe("Street One");
   });
 });
