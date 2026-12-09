@@ -46,6 +46,16 @@ Un second projet Vercel, dans le même dépôt :
   prérempli vers l'adresse de contact : aucun service de formulaire n'est relié au site.
 - Les planches (hero ordinateur et téléphone, veste camel) sortent du moteur de l'app : `npx vitest run --config vitest.audit.config.mts scripts/planche-site.audit.ts`.
 
+## Photos tierces
+
+Licence Pexels (usage commercial libre, sans attribution obligatoire ; ne pas laisser entendre que la personne photographiée
+recommande Capsela — le premier écran les présente comme des exemples). Téléchargées le 09/12/2026 :
+
+| Fichier | Photo |
+| --- | --- |
+| `medias/elle-vichy.webp` | « Mode femme, être assis, style », https://www.pexels.com/fr-fr/photo/mode-femme-etre-assis-style-8396735/ |
+| `medias/lui-mur.webp` | « Individu élégant appuyé contre un mur urbain », https://www.pexels.com/fr-fr/photo/individu-elegant-appuye-contre-un-mur-urbain-41378480/ |
+
 ## Mesure d'audience
 
 Google Analytics, dans une propriété PROPRE AU SITE, séparée de celle de l'app (demandé le 09/12/2026) : « Capsela — site vitrine »,
