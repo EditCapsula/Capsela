@@ -118,6 +118,14 @@ describe("stock des pièces affiliées", () => {
     expect(decider(pieces, flux(LIGNES_MINIMUM, [{ advertiser_id: "116483", id: "7", availability: "in_stock" }]), "116483").map((x: { id: number }) => x.id)).toEqual([1]);
   });
 
+  it("Street One : la photo à plat, jamais la photo portée ; sans photo à plat, aucune (09/12/2026)", () => {
+    const portee = "https://media.street-one.com/pdp/A1_2_m.webp";
+    const aPlat = "https://media.street-one.com/pdp/A1_5.webp";
+    expect(photoDuFlux({ merchant_image_url: portee, alternate_image: "https://media.street-one.com/pdp/A1_3_m.webp", alternate_image_four: aPlat })).toBe(aPlat);
+    expect(photoDuFlux({ merchant_image_url: portee })).toBeNull();
+    expect(photoDuFlux({ image_link: "https://cdn.shopify.com/a.jpg" })).toBe("https://cdn.shopify.com/a.jpg");
+  });
+
   it("aDetourer : sans visuel, ou quand la photo du partenaire change", () => {
     const photo = "https://x/c.jpg";
     expect(aDetourer(photo, null)).toBe(true);
