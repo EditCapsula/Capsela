@@ -68,7 +68,7 @@ import { composeWardrobePool } from "./selectors";
 import { notifLookSauvegarde, notifPieceAjoutee, notifValiseEnregistree } from "./centreNotifications";
 import { noterNotifications } from "./notificationsStore";
 import { fetchEtatPremium, peutAjouter, type EtatPremium, peutCreerValise } from "./premium";
-import { cleSlideIds, porteeLe } from "./retourPiece";
+import { cleSlideIds, porteeLe, tenuePorteeLe } from "./retourPiece";
 
 /** L'instant présent, lu au geste (porter, annuler : 17/11/2026) et jamais pendant un rendu. */
 const instantPresent = (): number => Date.now();
@@ -1805,7 +1805,8 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
           outfitOccasionRelachee: t.occasionRelachee,
           outfitNoCompleteOutfit: t.noCompleteOutfit,
           outfitFailureReason: t.failureReason as AppState["outfitFailureReason"],
-          outfitValidated: false,
+          // RENDUE TELLE QU'ELLE A ÉTÉ PORTÉE (09/12/2026) : rouvrir l'app garde « Tenue portée » si le Journal le dit pour aujourd'hui.
+          outfitValidated: tenuePorteeLe(s.history, t.ids, Date.now()),
           dismissedSuggestions: [],
           planAppliqueId: null,
           plansEcartes: s.planAppliqueId && !s.plansEcartes.includes(s.planAppliqueId) ? [...s.plansEcartes, s.planAppliqueId] : s.plansEcartes,
@@ -3490,7 +3491,13 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
       const s = exclus.size ? { ...s0, outfit: s0.outfit.filter((id) => !exclus.has(id)) } : s0;
       // Garde anti double-clic (recette 19/08/2026) : une fois déjà
       // validée, un second appel n'enregistre jamais une deuxième entrée.
-      if (s.outfitValidated) return;
+      // Le Journal fait foi (09/12/2026, tenuePorteeLe) : une tenue déjà portée aujourd'hui — app rouverte, état en mémoire perdu — n'est
+      // jamais enregistrée deux fois ; la validation d'hier, elle, ne bloque plus aujourd'hui (l'app restée ouverte passé minuit).
+      if (tenuePorteeLe(s.history, s0.outfit, Date.now(), [...exclus])) {
+        if (!s.outfitValidated) setState((st) => ({ ...st, outfitValidated: true }));
+        return;
+      }
+      if (s.outfitValidated && porteeLe(s.history, Date.now())) return;
       // Un jour à venir ne se porte pas (navigation par date) : l'écran n'en
       // propose pas l'action, et le Journal n'enregistre que le jour même.
       if (s.jourDecalage > 0) return;
