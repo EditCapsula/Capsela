@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { weatherForDay } from "../capsule";
 import { detectAccessoireType } from "../attributes";
-import { SEUIL_PULL_EPAIS, SEUIL_TROIS_COUCHES, estPullEpais, generateOutfitWithFallback, type LeviersMesure } from "../logic";
+import { SEUIL_PULL_EPAIS, SEUIL_PULL_SUR_CHEMISE, SEUIL_TROIS_COUCHES, computeLookScore, estPullEpais, generateOutfitWithFallback, type LeviersMesure } from "../logic";
 import type { CategoryKey, Item, OccasionKey, ShoeType } from "../types";
 
 // R-S38 (pull sur la chemise) et R-S39 (cravate des tenues habillées), 09/12/2026. Chaque règle est mesurée dans la MÊME exécution,
@@ -114,5 +114,38 @@ describe("R-S38 — sous la veste, un pull fin en automne, épais possible en hi
   });
   it("en hiver, oui", () => {
     expect(avecEpaisSousVeste(SEUIL_PULL_EPAIS - 3)).toBeGreaterThan(0);
+  });
+});
+
+// R-S40, le conseil « un pull par-dessus ta chemise » (09/12/2026, arbitré : à 12° et moins), et le bonus de note R-S11 d'une chemise
+// sous un pull (arbitré le même jour).
+describe("R-S40 et R-S11 — la chemise et son pull", () => {
+  const cardigan = p(7040, "pull", "Cardigan marine", { subtype: "Cardigan", rolePiece: "calque", matiere: "Laine" });
+  const pool = [chemise, tshirt, pull, cardigan, bas, souliers];
+  const conseil = (pieces: Item[], temp: number, occ: OccasionKey = "quotidien") =>
+    computeLookScore(pieces, occ, [], null, new Set(), weatherForDay(temp, "Nuageux", "Automne"), "Présentiel", "Verre", pool).proactives.find((x) => x.key === "pull_chemise");
+  it("propose un pull fermé sur une chemise seule, à 12° et moins", () => {
+    const c = conseil([chemise, bas, souliers], SEUIL_PULL_SUR_CHEMISE);
+    expect(c?.suggestedId).toBe(PULL);
+    expect(conseil([chemise, bas, souliers], SEUIL_PULL_SUR_CHEMISE, "travail_formel")?.suggestedId).toBe(PULL);
+  });
+  it("rien au-dessus de 12°, rien sur un t-shirt, rien quand le pull est déjà là, rien en Sport", () => {
+    expect(conseil([chemise, bas, souliers], SEUIL_PULL_SUR_CHEMISE + 1)).toBeUndefined();
+    expect(conseil([tshirt, bas, souliers], 5)).toBeUndefined();
+    expect(conseil([chemise, pull, bas, souliers], 5)).toBeUndefined();
+    expect(conseil([chemise, bas, souliers], 5, "sport")).toBeUndefined();
+  });
+  it("sans pull fermé à proposer, pas de conseil", () => {
+    const sansPull = [chemise, cardigan, bas, souliers];
+    const r = computeLookScore([chemise, bas, souliers], "quotidien", [], null, new Set(), weatherForDay(5, "Nuageux", "Automne"), "Présentiel", "Verre", sansPull);
+    expect(r.proactives.some((x) => x.key === "pull_chemise")).toBe(false);
+  });
+  it("une chemise sous un pull reçoit le bonus de superposition, au bureau aussi", () => {
+    const bonus = (pieces: Item[], occ: OccasionKey) =>
+      computeLookScore(pieces, occ, [], null, new Set(), automne, "Présentiel", "Verre").regles.some((r) => r.regle === "R-S11" && r.points > 0);
+    expect(bonus([chemise, pull, bas, souliers], "quotidien")).toBe(true);
+    expect(bonus([chemise, pull, bas, souliers], "travail_formel")).toBe(true);
+    expect(bonus([tshirt, pull, bas, souliers], "quotidien")).toBe(false);
+    expect(bonus([chemise, bas, souliers], "quotidien")).toBe(false);
   });
 });

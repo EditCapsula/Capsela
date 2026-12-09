@@ -56,7 +56,7 @@ export function statutTenue(args: {
 export function surtitreSuggestion(cle: string): string {
   if (cle === "veste_soir") return "À prévoir";
   if (cle === "color") return "Une touche de couleur";
-  if (cle === "layer") return "Pour compléter";
+  if (cle === "layer" || cle === "pull_chemise") return "Pour compléter";
   return "Conseil Capsela";
 }
 
