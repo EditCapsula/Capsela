@@ -81,6 +81,8 @@ const produits = choisies
     prix: l.price ?? l.search_price ?? "",
     page: page(l),
     photo: photoDuFlux(l),
+    // 09/12/2026 : toutes les photos du produit (portées et à plat), pour choisir la photo à plat quand le marchand en a une.
+    photos: [...new Set(["merchant_image_url", "large_image", "aw_image_url", "alternate_image", "alternate_image_two", "alternate_image_three", "alternate_image_four", "image_link"].map((c) => (l[c] ?? "").trim()).filter((v) => /^https:\/\//.test(v)))],
   }))
   .filter((p) => p.page && p.photo);
 mkdirSync("sorties", { recursive: true });
