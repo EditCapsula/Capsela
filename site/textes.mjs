@@ -150,7 +150,7 @@ export const TEXTES = {
       texte: "Non. Dès le départ, Capsela te propose une capsule de pièces choisies pour toi, et tes premières tenues s'appuient sur elle. Ajoute tes vêtements au fil de l'eau, une photo à la fois.",
       etapesAria: "Une veste camel, de la photo à la tenue",
       etapes: [
-        { titre: "Tu la photographies", texte: "Une photo suffit, posée sur ton lit.", alt: "Une femme photographie une veste camel posée sur son lit" },
+        { titre: "Tu la photographies", texte: "Une photo suffit, sur son cintre.", alt: "Une femme photographie avec son téléphone une veste courte camel suspendue à un portant" },
         { titre: "Capsela la détoure", texte: "Le fond disparaît, la veste rejoint ton dressing.", alt: "La même veste camel, détourée, telle qu'elle apparaît dans le dressing" },
         { titre: "Tu la retrouves dans ta tenue", texte: "Avec un col roulé, un pantalon à pinces et des bottines.", alt: "La veste camel dans une tenue : col roulé noir, pantalon beige à pinces, bottines cognac" },
       ],
@@ -297,6 +297,14 @@ export const TEXTES = {
       ],
     },
     final: { titre: "Ta prochaine tenue\n*t'attend.*" },
+    consentement: {
+      titre: "Mesure d'audience",
+      texte: "Nous aimerions mesurer la fréquentation du site pour l'améliorer. Ces statistiques sont établies par Google Analytics. Tu peux refuser : le site fonctionne exactement pareil.",
+      refuser: "Refuser",
+      accepter: "Accepter",
+      enSavoirPlus: "En savoir plus",
+      gerer: "Gérer les cookies",
+    },
     pied: {
       contact: "Nous écrire",
       marques: "Pour les marques",
@@ -421,7 +429,7 @@ export const TEXTES = {
       texte: "No. From day one, Capsela offers you a capsule of pieces chosen for you, and your first outfits draw on it. Add your own clothes as you go, one photo at a time.",
       etapesAria: "A camel jacket, from photo to outfit",
       etapes: [
-        { titre: "You take a photo", texte: "One photo is enough, laid on your bed.", alt: "A woman photographs a camel jacket laid on her bed" },
+        { titre: "You take a photo", texte: "One photo is enough, on its hanger.", alt: "A woman photographs a short camel jacket hanging on a rail with her phone" },
         { titre: "Capsela cuts it out", texte: "The background disappears, the jacket joins your wardrobe.", alt: "The same camel jacket, cut out, as it appears in the wardrobe" },
         { titre: "You find it in your outfit", texte: "With a roll-neck, pleated trousers and ankle boots.", alt: "The camel jacket in an outfit: black roll-neck, beige pleated trousers, cognac ankle boots" },
       ],
@@ -568,6 +576,14 @@ export const TEXTES = {
       ],
     },
     final: { titre: "Your next outfit\n*is waiting.*" },
+    consentement: {
+      titre: "Audience measurement",
+      texte: "We would like to measure visits to this site to improve it. These statistics are produced by Google Analytics. You can refuse: the site works exactly the same.",
+      refuser: "Refuse",
+      accepter: "Accept",
+      enSavoirPlus: "Learn more (in French)",
+      gerer: "Manage cookies",
+    },
     pied: {
       contact: "Contact us",
       marques: "For brands",

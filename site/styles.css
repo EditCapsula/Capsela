@@ -166,7 +166,8 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .etape { display: grid; grid-template-columns: 118px 1fr; gap: 16px; align-items: center; }
 @media (min-width: 760px) { .etapes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .etape { grid-template-columns: 1fr; align-items: start; } }
 .etape-visuel { aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; background: var(--carte); border: 1px solid var(--filet); }
-.etape-photo { width: 100%; height: 100%; object-fit: cover; object-position: 28% 88%; }
+/* La photo de l'étape 1 (09/12/2026, fournie par la propriétaire) : la veste au cintre, à droite de l'image, reste dans le cadre. */
+.etape-photo { width: 100%; height: 100%; object-fit: cover; object-position: 72% 40%; }
 .carte-piece { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 14%; }
 .carte-piece img { width: 100%; flex: 1; min-height: 0; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(29, 26, 22, .12)); }
 .carte-piece-nom { margin-top: 8px; font-size: 13px; font-weight: 600; text-align: center; }
@@ -348,6 +349,18 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .bouton:focus-visible, button:focus-visible { outline: 2px solid var(--encre); outline-offset: 3px; }
 .contact-repli { margin: 22px 0 0; font-size: 14px; color: var(--muted); }
 .contact-repli a { color: var(--terracotta); }
+
+/* Le bandeau de mesure d'audience (09/12/2026) : celui de l'app, deux boutons de même taille. */
+.bandeau-consentement { position: fixed; z-index: 200; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); max-width: 520px; margin: 0 auto; padding: 18px 20px 16px; background: var(--carte); border: 1px solid var(--filet); border-radius: 24px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .18); }
+.bandeau-consentement[hidden] { display: none; }
+.bandeau-titre { margin: 0; font-weight: 600; font-size: 15px; }
+.bandeau-texte { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--encre-douce); }
+.bandeau-texte a { color: var(--terracotta); }
+.bandeau-boutons { display: flex; gap: 10px; margin-top: 14px; }
+.bandeau-boutons button { flex: 1; min-height: 46px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+.bandeau-refuser { background: var(--creme); color: var(--encre); border: 1px solid var(--filet); }
+.bandeau-accepter { background: var(--terracotta); color: var(--sur-terracotta); border: 1px solid var(--terracotta); }
+.pied-cookies { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 
 /* Pages légales */
 .legal { max-width: 760px; margin: 0 auto; padding: 48px 16px 80px; }

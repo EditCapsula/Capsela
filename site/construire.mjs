@@ -29,6 +29,14 @@ import { fileURLToPath } from "node:url";
 import { EMAIL_CONTACT, LIEN_GOOGLE_PLAY, TEXTES } from "./textes.mjs";
 import { lireMarkdown } from "../src/lib/legal/markdown.ts";
 import { DOCUMENTS_LEGAUX } from "../src/lib/legal/documents.ts";
+import { ID_MESURE_CAPSELA } from "../src/lib/mesureAudience.ts";
+
+/**
+ * LA MESURE D'AUDIENCE DU SITE (09/12/2026, demandé : « intègre Google Analytics »). Le même ID de mesure que l'app (flux Web
+ * capsela.app, mesureAudience.ts), remplaçable par la variable GA_ID du projet Vercel du site. Rien n'est chargé sans accord :
+ * site.js lit le choix du bandeau, et ne pose gtag qu'après « Accepter » (page « Cookies et traceurs »).
+ */
+const ID_MESURE = process.env.GA_ID || ID_MESURE_CAPSELA;
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const DIST = join(ICI, "dist");
@@ -136,13 +144,23 @@ function entete(t, { surAccueil = false, autreLangue = t.autreLangue.lien } = {}
 </header>`;
 }
 
+/** Le bandeau de consentement (le même que celui de l'app, CookieBanner.tsx) : caché sans script, et tant qu'un choix existe. */
+const bandeauConsentement = (t) => {
+  const c = t.consentement;
+  return `<div class="bandeau-consentement" role="region" aria-label="${echapper(c.titre)}" hidden>
+  <p class="bandeau-titre">${echapper(c.titre)}</p>
+  <p class="bandeau-texte">${echapper(c.texte)} <a href="/legal/cookies.html">${echapper(c.enSavoirPlus)}</a></p>
+  <div class="bandeau-boutons"><button type="button" class="bandeau-refuser" data-consentement="refuse">${echapper(c.refuser)}</button><button type="button" class="bandeau-accepter" data-consentement="accepte">${echapper(c.accepter)}</button></div>
+</div>`;
+};
+
 function pied(t) {
   return `<footer class="pied">
   <div class="pied-haut">${LOGO(true)}<div class="pied-contact"><a href="${t.marques.chemin}">${echapper(t.pied.marques)}</a><a href="mailto:${EMAIL_CONTACT}">${echapper(t.pied.contact)}</a></div></div>
   <div class="pied-legal"><span>${echapper(t.pied.legal)}</span>
     ${t.pied.liens.map((l) => `<a href="/legal/${l.slug}.html">${echapper(l.libelle)}</a>`).join("\n    ")}
   </div>
-  <div class="pied-droits">${echapper(t.pied.droits)}</div>
+  <div class="pied-droits">${echapper(t.pied.droits)} · <button type="button" class="pied-cookies" data-consentement-ouvrir>${echapper(t.consentement.gerer)}</button></div>
 </footer>`;
 }
 
@@ -163,12 +181,14 @@ ${alternatives ? `<link rel="alternate" hreflang="fr" href="${alternatives.fr}">
 <meta property="og:image" content="/medias/film-affiche-femme.webp">
 <meta property="og:locale" content="${t.langue === "fr" ? "fr_FR" : "en_GB"}">
 <meta name="theme-color" content="#f3eee5">
+<meta name="capsela-mesure" content="${ID_MESURE}">
 <link rel="preload" href="/medias/BodoniModa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <script src="/site.js" defer></script>
 </head>
 <body>
 ${corps}
+${bandeauConsentement(t)}
 </body>
 </html>
 `;
@@ -261,7 +281,7 @@ function dressing(t) {
       <p class="texte">${echapper(d.texte)}</p>
     </div>
     <ol class="etapes" aria-label="${echapper(d.etapesAria)}">
-      ${etape(1, e1, `<img class="etape-photo" src="/medias/elle-dressing.webp" alt="${echapper(e1.alt)}" loading="lazy" width="900" height="1350">`)}
+      ${etape(1, e1, `<img class="etape-photo" src="/medias/elle-veste-cintre.webp" alt="${echapper(e1.alt)}" loading="lazy" width="900" height="1125">`)}
       ${etape(2, e2, `<div class="carte-piece" role="img" aria-label="${echapper(e2.alt)}"><img src="/medias/veste-camel.webp" alt="" loading="lazy" width="603" height="640"><span class="carte-piece-nom">${echapper(d.nomVeste)}</span><span class="carte-piece-sur">${echapper(d.dansDressing)}</span></div>`)}
       ${etape(3, e3, `<div class="carte-planche">${planche("veste", { alt: e3.alt })}</div>`)}
     </ol>

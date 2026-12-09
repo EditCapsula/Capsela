@@ -43,9 +43,94 @@
       if (!form.reportValidity()) return;
       const champ = (n) => String(new FormData(form).get(n) ?? "").trim();
       const corps = form.dataset.corps.replace("{marque}", champ("marque")).replace("{site}", champ("site")).replace("{email}", champ("email"));
+      window.capselaSuivre?.("demande_marque", { langue: document.documentElement.lang });
       window.location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(`${form.dataset.objet} : ${champ("marque")}`)}&body=${encodeURIComponent(corps)}`;
     })
   );
+
+  /*
+   * LA MESURE D'AUDIENCE (09/12/2026, demandé : « intègre Google Analytics »). Les mêmes règles que l'app (consent.ts, mesureAudience.ts) :
+   * rien n'est chargé ni déposé avant « Accepter » ; refuser est aussi simple qu'accepter ; le choix vaut six mois, puis la question est
+   * reposée ; « Gérer les cookies » (pied de page) la repose à tout moment. Cookies _ga : 13 mois au plus, jamais prolongés à chaque visite.
+   * La propriété `plateforme_capsela` vaut « site » : le site se distingue de l'app dans le même flux Web.
+   * Événements : `clic_store` (store, emplacement) à chaque bouton Google Play ; `demande_marque` quand le formulaire des marques ouvre
+   * la messagerie — un message préparé, dont l'envoi réel ne se voit pas depuis le site.
+   */
+  const CLE_CONSENTEMENT = "capsela-site-consentement";
+  const SIX_MOIS = 182 * 24 * 3600 * 1000;
+  const idMesure = document.querySelector('meta[name="capsela-mesure"]')?.content;
+  const bandeau = document.querySelector(".bandeau-consentement");
+  const lireChoix = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(CLE_CONSENTEMENT) || "null");
+      return v && Date.now() - v.le < SIX_MOIS ? v.etat : null;
+    } catch {
+      return null;
+    }
+  };
+  const ecrireChoix = (etat) => {
+    try {
+      localStorage.setItem(CLE_CONSENTEMENT, JSON.stringify({ etat, le: Date.now() }));
+    } catch {
+      /* mémoire refusée : le choix vaut pour cette visite */
+    }
+  };
+  let mesureChargee = false;
+  const chargerMesure = () => {
+    if (mesureChargee || !idMesure) return;
+    mesureChargee = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () {
+      window.dataLayer.push(arguments);
+    };
+    window.gtag("js", new Date());
+    window.gtag("set", "user_properties", { plateforme_capsela: "site" });
+    window.gtag("config", idMesure, { cookie_expires: 13 * 30 * 24 * 3600, cookie_update: false });
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(idMesure)}`;
+    document.head.appendChild(script);
+  };
+  const effacerCookiesMesure = () =>
+    document.cookie.split(";").map((c) => c.split("=")[0].trim()).filter((n) => n.startsWith("_ga")).forEach((n) => {
+      const domaines = ["", location.hostname, `.${location.hostname.split(".").slice(-2).join(".")}`];
+      domaines.forEach((d) => (document.cookie = `${n}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${d ? `; domain=${d}` : ""}`));
+    });
+  const suivre = (nom, parametres) => {
+    if (typeof window.gtag === "function") window.gtag("event", nom, { ...parametres, transport_type: "beacon" });
+  };
+  window.capselaSuivre = suivre;
+  const choixInitial = lireChoix();
+  if (choixInitial === "accepte") chargerMesure();
+  else if (choixInitial === null && bandeau) bandeau.hidden = false;
+
+  document.addEventListener("click", (e) => {
+    const cible = e.target instanceof Element ? e.target : null;
+    const decision = cible?.closest("[data-consentement]");
+    if (decision) {
+      const etat = decision.dataset.consentement;
+      const avant = lireChoix();
+      ecrireChoix(etat);
+      if (bandeau) bandeau.hidden = true;
+      if (etat === "accepte") chargerMesure();
+      else if (mesureChargee || avant === "accepte") {
+        // Retirer son accord : les cookies de mesure sont effacés, et la page rechargée sans Google Analytics.
+        effacerCookiesMesure();
+        location.reload();
+      }
+      return;
+    }
+    if (cible?.closest("[data-consentement-ouvrir]")) {
+      if (bandeau) bandeau.hidden = false;
+      bandeau?.querySelector("button")?.focus();
+      return;
+    }
+    const store = cible?.closest('a[href*="play.google.com"]');
+    if (store) {
+      const emplacement = store.closest("header") ? "entete" : store.closest("section")?.id || store.closest("section")?.className.split(" ")[0] || "page";
+      suivre("clic_store", { store: "google_play", emplacement });
+    }
+  });
 
   document.addEventListener("click", (e) => {
     const bouton = e.target instanceof Element ? e.target.closest("[data-genre-choix]") : null;
