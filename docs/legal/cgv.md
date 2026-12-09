@@ -30,8 +30,8 @@ Une analyse qui échoue n'est pas décomptée.
 - **Mensuel** : 4,99 € TTC par mois, sans engagement ;
 - **Annuel** : 54,99 € TTC par an, soit 4,58 € par mois.
 
-Les prix sont indiqués toutes taxes comprises. [À COMPLÉTER — mention TVA
-selon le régime de l'éditeur.] Un changement de prix ne s'applique pas à la
+Les prix sont indiqués toutes taxes comprises. TVA non applicable,
+art. 293 B du CGI. Un changement de prix ne s'applique pas à la
 période en cours ; il t'est annoncé avant le renouvellement suivant, et tu
 peux alors résilier.
 

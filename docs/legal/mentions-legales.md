@@ -11,7 +11,7 @@ L'application et le site Capsela sont édités par :
 - Gagny (93220), France
 - SIREN : 827 689 837
 - Immatriculation : Registre national des entreprises
-- TVA intracommunautaire : [À COMPLÉTER, ou « non applicable, art. 293 B du CGI »]
+- TVA non applicable, art. 293 B du CGI
 - Contact : capsela.app@gmail.com
 
 Directrice de la publication : Angela Tavares.
