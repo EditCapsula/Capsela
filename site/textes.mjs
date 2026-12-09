@@ -155,15 +155,15 @@ export const TEXTES = {
     },
     dressing: {
       sur: "Mon dressing",
-      titre: "Ta veste préférée.\n*De nouvelles façons de la porter.*",
+      titre: "Ton pull préféré.\n*De nouvelles façons de le porter.*",
       texte: "Photographie tes pièces pour créer ton dressing digital. Capsela les organise et les associe entre elles pour composer de nouvelles tenues. Visualise l'ensemble de ton dressing, redécouvre tes vêtements et exploite toutes les possibilités de tes pièces. Pas besoin de tout photographier dès le départ : ta Capsule complète tes tenues au fil de tes envies.",
-      etapesAria: "Une veste camel, de la photo à la tenue",
+      etapesAria: "Un pull corail, de la photo à la tenue",
       etapes: [
-        { titre: "Tu la photographies", texte: "Une photo suffit, sur son cintre.", alt: "Une femme photographie avec son téléphone une veste courte camel suspendue à un portant" },
-        { titre: "Capsela la détoure", texte: "Le fond disparaît, la veste rejoint ton dressing.", alt: "La même veste camel, détourée, telle qu'elle apparaît dans le dressing" },
-        { titre: "Tu la retrouves dans ta tenue", texte: "Avec un col roulé, un pantalon à pinces et des bottines.", alt: "La veste camel dans une tenue : col roulé noir, pantalon beige à pinces, bottines cognac" },
+        { titre: "Tu le photographies", texte: "Une photo suffit.", alt: "Une femme tient devant elle un pull ajouré corail, un téléphone posé sur un trépied à côté" },
+        { titre: "Capsela le détoure", texte: "Le fond disparaît, le pull rejoint ton dressing.", alt: "Le même pull corail, détouré, tel qu'il apparaît dans le dressing" },
+        { titre: "Tu le retrouves dans ta tenue", texte: "Avec un pantalon à pinces, des bottines et un cabas.", alt: "Le pull corail dans une tenue : pantalon beige à pinces, bottines et cabas cognac" },
       ],
-      nomVeste: "Veste courte camel",
+      nomVeste: "Pull ajouré corail",
       dansDressing: "Dans ton dressing",
     },
     capsule: {
@@ -442,15 +442,15 @@ export const TEXTES = {
     },
     dressing: {
       sur: "My wardrobe",
-      titre: "Your favourite jacket.\n*New ways to wear it.*",
+      titre: "Your favourite jumper.\n*New ways to wear it.*",
       texte: "Photograph your pieces to build your digital wardrobe. Capsela organises them and pairs them with each other to create new outfits. See your whole wardrobe at a glance, rediscover your clothes and make the most of every piece. No need to photograph everything from the start: your Capsule completes your outfits as you go.",
-      etapesAria: "A camel jacket, from photo to outfit",
+      etapesAria: "A coral jumper, from photo to outfit",
       etapes: [
-        { titre: "You take a photo", texte: "One photo is enough, on its hanger.", alt: "A woman photographs a short camel jacket hanging on a rail with her phone" },
-        { titre: "Capsela cuts it out", texte: "The background disappears, the jacket joins your wardrobe.", alt: "The same camel jacket, cut out, as it appears in the wardrobe" },
-        { titre: "You find it in your outfit", texte: "With a roll-neck, pleated trousers and ankle boots.", alt: "The camel jacket in an outfit: black roll-neck, beige pleated trousers, cognac ankle boots" },
+        { titre: "You take a photo", texte: "One photo is enough.", alt: "A woman holds up a coral openwork jumper, a phone on a tripod beside her" },
+        { titre: "Capsela cuts it out", texte: "The background disappears, the jumper joins your wardrobe.", alt: "The same coral jumper, cut out, as it appears in the wardrobe" },
+        { titre: "You find it in your outfit", texte: "With pleated trousers, ankle boots and a tote.", alt: "The coral jumper in an outfit: beige pleated trousers, cognac ankle boots and tote" },
       ],
-      nomVeste: "Short camel jacket",
+      nomVeste: "Coral openwork jumper",
       dansDressing: "In your wardrobe",
     },
     capsule: {
