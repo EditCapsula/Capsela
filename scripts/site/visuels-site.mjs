@@ -48,7 +48,7 @@ if (Array.isArray(spec.recherches) && spec.recherches.length) {
     for (const r of spec.recherches) {
       const trouvees = tout.filter((x) => (!r.genre || [r.genre, "unisexe"].includes(sansAccent(x.genre))) && r.mots.every((m) => sansAccent(x.name).includes(sansAccent(m))));
       lignes.push(`## ${r.fichier} (${trouvees.length})`);
-      for (const x of trouvees.slice(0, 8)) {
+      for (const x of trouvees.slice(0, r.max ?? 8)) {
         lignes.push(`${x.id} | ${x.genre} | ${x.category}/${x.sous_type ?? ""} | ${x.name} | ${x.url_image}`);
         if (!x.url_image) continue;
         const img = await fetch(x.url_image);
