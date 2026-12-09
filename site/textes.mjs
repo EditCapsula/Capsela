@@ -152,8 +152,8 @@ export const TEXTES = {
     },
     dressing: {
       sur: "Mon dressing",
-      titre: "Ta veste préférée.\n*De nouvelles idées pour la porter.*",
-      texte: "Photographie-la : Capsela retire le fond, la range dans ton dressing et l'associe à tes autres pièces. Pas besoin de tout photographier : en attendant, ta capsule complète tes tenues.",
+      titre: "Ta veste préférée.\n*De nouvelles façons de la porter.*",
+      texte: "Photographie tes pièces pour créer ton dressing digital. Capsela les organise et les associe entre elles pour composer de nouvelles tenues. Visualise l'ensemble de ton dressing, redécouvre tes vêtements et exploite toutes les possibilités de tes pièces. Pas besoin de tout photographier dès le départ : ta Capsule complète tes tenues au fil de tes envies.",
       etapesAria: "Une veste camel, de la photo à la tenue",
       etapes: [
         { titre: "Tu la photographies", texte: "Une photo suffit, sur son cintre.", alt: "Une femme photographie avec son téléphone une veste courte camel suspendue à un portant" },
@@ -438,7 +438,7 @@ export const TEXTES = {
     dressing: {
       sur: "My wardrobe",
       titre: "Your favourite jacket.\n*New ways to wear it.*",
-      texte: "Take a photo: Capsela removes the background, files it in your wardrobe and pairs it with your other pieces. No need to photograph everything: in the meantime, your capsule completes your outfits.",
+      texte: "Photograph your pieces to build your digital wardrobe. Capsela organises them and pairs them with each other to create new outfits. See your whole wardrobe at a glance, rediscover your clothes and make the most of every piece. No need to photograph everything from the start: your Capsule completes your outfits as you go.",
       etapesAria: "A camel jacket, from photo to outfit",
       etapes: [
         { titre: "You take a photo", texte: "One photo is enough, on its hanger.", alt: "A woman photographs a short camel jacket hanging on a rail with her phone" },
