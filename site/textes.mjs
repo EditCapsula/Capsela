@@ -98,7 +98,7 @@ export const TEXTES = {
     titrePage: "Capsela — Ta tenue du jour, composée avec ton dressing",
     description:
       "Chaque matin, Capsela compose une tenue à partir de ton dressing, selon la météo et ce que tu as prévu. Gratuite sur Android, jusqu'à 30 pièces.",
-    nav: { tenue: "Tenue du jour", dressing: "Le dressing", style: "Mon style", agenda: "Agenda", premium: "Premium", marques: "Pour les marques", telecharger: "Télécharger", menu: "Menu" },
+    nav: { tenue: "Tenue du jour", dressing: "Le dressing", style: "Mon style", agenda: "Agenda", premium: "Premium", marques: "Pour les marques", telecharger: "Télécharger", menu: "Menu", connexion: "Se connecter", connexionAria: "Se connecter à Capsela depuis le navigateur, sans télécharger l'app" },
     autreLangue: { libelle: "EN", lien: "/en/", aria: "English version" },
     genre: { femme: "Femme", homme: "Homme", aria: "Voir les exemples pour une femme ou pour un homme" },
     defiler: "Fais défiler",
@@ -386,7 +386,7 @@ export const TEXTES = {
     titrePage: "Capsela — Today's outfit, built from your wardrobe",
     description:
       "Every morning, Capsela builds an outfit from your wardrobe, around the weather and your plans. Free on Android, up to 30 pieces.",
-    nav: { tenue: "Today's outfit", dressing: "The wardrobe", style: "My style", agenda: "Plans", premium: "Premium", marques: "For brands", telecharger: "Download", menu: "Menu" },
+    nav: { tenue: "Today's outfit", dressing: "The wardrobe", style: "My style", agenda: "Plans", premium: "Premium", marques: "For brands", telecharger: "Download", menu: "Menu", connexion: "Log in", connexionAria: "Log in to Capsela in your browser, without downloading the app" },
     autreLangue: { libelle: "FR", lien: "/", aria: "Version française" },
     genre: { femme: "Women", homme: "Men", aria: "Show the examples for women or for men" },
     defiler: "Swipe",

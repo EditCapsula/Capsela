@@ -71,7 +71,10 @@ a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px 
 .cta-hero-suivi .entete-telecharger { display: none; }
 .cta-hero-suivi:not(.cta-hero-visible) .entete-telecharger { display: inline-flex; }
 .langue { color: var(--muted); letter-spacing: .08em; padding: 6px 2px; }
-@media (min-width: 760px) { .entete-liens { display: flex; } .lien-marques { display: inline; } .menu-mobile { display: none; } }
+/* « Se connecter » (09/12/2026) : un lien texte discret vers l'app web, visible sur ordinateur dans l'en-tête, dans le menu sur téléphone. */
+.lien-connexion { display: none; font-size: 15px; color: var(--muted); }
+.lien-connexion:hover { color: var(--encre); }
+@media (min-width: 760px) { .entete-liens { display: flex; } .lien-marques, .lien-connexion { display: inline; } .menu-mobile { display: none; } }
 @media (max-width: 560px) { .entete { grid-template-columns: auto 1fr; } .entete-logo { grid-column: 1; } .entete-actions { grid-column: 2; gap: 10px; } .logo { height: 32px; } }
 
 /* Le menu des sections sur téléphone et tablette : une icône, une carte qui s'ouvre dessous. */
