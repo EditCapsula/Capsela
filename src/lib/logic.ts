@@ -429,6 +429,10 @@ export interface LeviersMesure {
   robeMemeSiOccasionRelachee?: boolean;
   /** Reproduit le comportement d'AVANT la règle des mailles fermées, pour en mesurer le coût réel. */
   superpositionMaillesFermees?: boolean;
+  /** Reproduit le comportement d'AVANT R-S35 (09/12/2026) : pas de pull sur chemise en tenue habillée, et la superposition d'une chemise tirée à 35 % comme les autres. */
+  sansPullSurChemise?: boolean;
+  /** Reproduit le comportement d'AVANT R-S36 (09/12/2026) : aucune cravate tirée. */
+  sansCravate?: boolean;
   /**
    * TRACE DE REPLI (07/09/2026) — observe l'échelle de `poolFor` sans la
    * modifier. Rien d'autre ne l'observe aujourd'hui, alors qu'elle décide du
@@ -2008,7 +2012,34 @@ export function generateOutfit(
     primaryTop?.cat === "haut" &&
     hautBrasNus(primaryTop) &&
     !chosen.some((c) => c.cat === "pull");
-  if (!useRobe && !hasVeste && (coucheSurBrasNus || Math.random() < 0.35)) {
+  // R-S35 — UN PULL SUR LA CHEMISE (09/12/2026, signalé par la propriétaire : « dans le style Preppy je n'ai quasiment jamais eu de
+  // chemise sous un pull, il faudrait le proposer davantage » ; arbitré le même jour : au bureau aussi, et plus souvent ailleurs).
+  // Mesuré avant (audit chemise-sous-pull-preppy, homme Preppy) : 10 % des tenues, 0 % au bureau, en soirée et en événement — la
+  // superposition y était interdite en contexte habillé et tirée à 35 % ailleurs. Quand le haut tiré est une chemise de base et qu'un
+  // pull peut aller dessus (pullsSurChemise : maille, ni sweat ni col roulé, admise par les règles dures ; en contexte habillé, un
+  // pull de rôle « base » seulement, jamais un calque ample — R-B8 le signalerait), la couche est tirée à PROBA_PULL_SUR_CHEMISE et
+  // c'est un pull qui la fait, contexte habillé compris. Une veste dans la tenue garde la priorité, comme avant. Sans pull possible,
+  // rien ne change. Le moteur ne connaît pas le style : tous les styles en profitent, la capsule Preppy la première parce qu'elle a
+  // le plus de chemises.
+  const PROBA_PULL_SUR_CHEMISE = 0.6;
+  const hautDeBase = chosen.find((c) => TOP_LAYER_CATS.includes(c.cat));
+  const pullsSurChemise =
+    !leviers?.sansPullSurChemise && !useRobe && !hasVeste && hautDeBase && isShirtLike(hautDeBase) && rolePieceOf(hautDeBase) === "base" && occasion !== "sport"
+      ? hardBase.filter(
+          (i) =>
+            i.cat === "pull" &&
+            !chosen.some((c) => c.id === i.id) &&
+            !isColRoule(i) &&
+            !estSweat(i) &&
+            (!dressy || rolePieceOf(i) === "base") &&
+            blazerEtSweatCompatibles(i, chosen) &&
+            (leviers?.superpositionMaillesFermees === true || !(isClosedKnit(hautDeBase) && isClosedKnit(i)))
+        )
+      : [];
+  if (pullsSurChemise.length && (coucheSurBrasNus || Math.random() < PROBA_PULL_SUR_CHEMISE)) {
+    const pull = rand(harmoniser(candidatsCouleur(pullsSurChemise, [], colo), chosen, false));
+    if (pull) { chosen.push(pull); ids.push(pull.id); }
+  } else if (!pullsSurChemise.length && !useRobe && !hasVeste && (coucheSurBrasNus || Math.random() < 0.35)) {
     const firstLayer = chosen.find((c) => TOP_LAYER_CATS.includes(c.cat));
     if (firstLayer && rolePieceOf(firstLayer) === "base" && (!dressy || coucheSurBrasNus)) {
       // La base déjà choisie ancre l'occasion : le calque n'a pas à repasser
@@ -2258,12 +2289,29 @@ export function generateOutfit(
         (occasion !== "sport" || i.accessoireType !== "Gourde") &&
         // R-S22 (30/10/2026, demandé : « pour les tenues cocooning pas besoin de pousser une écharpe en accessoire ») — l'occasion
         // Cocooning seule : le Télétravail, autre contexte « maison », n'a pas été instruit (règle d'audit, point 7).
-        (occasion !== "cocooning" || leviers?.echarpeEnCocooning || i.accessoireType !== "Écharpe")
+        (occasion !== "cocooning" || leviers?.echarpeEnCocooning || i.accessoireType !== "Écharpe") &&
+        // R-S36 : la cravate a son propre tirage, ci-dessous — jamais l'accessoire facultatif d'une tenue quelconque.
+        i.accessoireType !== "Cravate"
     );
     // Foulard, écharpe : près du visage (candidatsCouleur ; sans colorimétrie, liste inchangée).
     const ac = rand(harmoniser(candidatsCouleur(accessoireBase, [], colo), chosen, false));
     if (ac) chosen.push(ac);
     if (ac && !ids.includes(ac.id)) ids.push(ac.id);
+  }
+
+  // R-S36 — LA CRAVATE DES TENUES HABILLÉES (09/12/2026, signalé par la propriétaire : « il manque des cravates pour les tenues
+  // habillées de l'homme comme accessoires » ; arbitré le même jour : Bureau, Événement, Soirée et Rendez-vous). Elle ne se porte
+  // qu'avec une chemise (isShirtLike : jamais un t-shirt, un polo, un col roulé), dans une tenue habillée (dressy, donc un Rendez-vous
+  // habillé seulement), hors Télétravail (R-B18 retire déjà les accessoires). Une seule, tirée à part de l'accessoire facultatif, aux
+  // couleurs de la tenue. Le moteur ne lit pas le genre ici : seules les capsules et dressings qui ont une cravate en reçoivent une.
+  const PROBA_CRAVATE: Partial<Record<OccasionKey, number>> = { travail_formel: 0.5, evenement_perso: 0.6, soiree: 0.4, date: 0.3 };
+  const probaCravate = PROBA_CRAVATE[occasion] ?? 0;
+  if (!leviers?.sansCravate && probaCravate > 0 && dressy && !useRobe && chosen.some((c) => c.cat === "haut" && isShirtLike(c)) && !chosen.some((c) => c.accessoireType === "Cravate")) {
+    const cravates = poolFor(["accessoire"]).filter((i) => i.cat === "accessoire" && i.accessoireType === "Cravate" && !ids.includes(i.id));
+    if (cravates.length && Math.random() < probaCravate) {
+      const cravate = rand(harmoniser(candidatsCouleur(cravates, [], colo), chosen, false));
+      if (cravate) { chosen.push(cravate); ids.push(cravate.id); }
+    }
   }
 
   // Sac/bijou désormais facultatifs (recette 19/08/2026) : leur absence

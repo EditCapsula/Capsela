@@ -577,6 +577,13 @@ export type SelectionStrategy = {
    * aucune cellule ne perd sa tenue ; 4 à 66 % des capsules changent selon la palette. Validé par la propriétaire le 15/11/2026.
    */
   filetSaison?: "respectee";
+  /**
+   * UNE CRAVATE DANS LA CAPSULE À CHEMISE (09/12/2026, signalé par la propriétaire : « il manque des cravates pour les tenues habillées
+   * de l'homme »). « garantie » : quand la capsule retient une chemise et qu'une cravate du catalogue relève d'un style du profil, la
+   * meilleure entre hors quota, comme les collants et la paire habillée — elle ne prend la place d'aucune pièce. Jamais d'un autre style :
+   * une capsule dont les styles n'ont pas de cravate reste identique. Absent : comportement d'avant (audit cravates-homme).
+   */
+  cravate?: "garantie";
 };
 /**
  * Depuis le 29/08/2026, la production ne consulte plus `morphoFit` au rang 3.
@@ -603,6 +610,8 @@ export const STRATEGIE_PRODUCTION: SelectionStrategy = {
   paireHabillee: "garantie",
   jumelles: "evitees",
   filetSaison: "respectee",
+  // LA CRAVATE (09/12/2026), cf. SelectionStrategy.cravate — mesurée dans scripts/cravates-homme.audit.ts.
+  cravate: "garantie",
   // LES COULEURS DE LA CAPSULE (15/11/2026), validé par la propriétaire après mesure (scripts/colorimetrie-capsule.audit.ts, run 46) :
   // couleur préférée d'abord, couleur de la saison colorimétrique ensuite, juste après la couverture des occasions. Femme, Noir /
   // Marine / Camel : couleurs préférées 31,4 → 39,7 %, saison 22,2 → 27,7 %, basiques 21,8 → 20,3, occasions impossibles 0 → 0.
@@ -1299,6 +1308,24 @@ export function computeDefaultCapsule(
       const pick = tier.filter((it) => tempDistance(it) === closest);
       out = [...out, pickBestMarginal(pick, covered, profile.morphology, strategy, out, profile.preferencesSilhouette ?? null) || pick[0]];
     }
+  }
+
+  // Une cravate quand la capsule a une chemise (09/12/2026, cf. SelectionStrategy.cravate) : R-S36 (logic.ts) ne peut en poser une sur
+  // une tenue habillée que si la capsule en contient. Le style est strict : aucune cravate n'est imposée à un style qui n'en déclare pas.
+  const aUneChemise = out.some((it) => it.cat === "haut" && /chemise/i.test(`${it.subtype ?? ""} ${it.name}`) && !/surchemise/i.test(`${it.subtype ?? ""} ${it.name}`));
+  if (strategy.cravate === "garantie" && aUneChemise && !out.some((it) => it.cat === "accessoire" && it.accessoireType === "Cravate")) {
+    const cravates = sourcePool.filter(
+      (it) =>
+        it.cat === "accessoire" &&
+        it.accessoireType === "Cravate" &&
+        !excluded.has(it.id) &&
+        dansLUnivers(it) &&
+        styles.length > 0 &&
+        styles.some((st) => styleFit(it, st)) &&
+        (it.meteoMinTemp == null || capsuleTemp >= it.meteoMinTemp) &&
+        (it.meteoMaxTemp == null || capsuleTemp <= it.meteoMaxTemp)
+    );
+    if (cravates.length) out = [...out, pickBestMarginal(cravates, covered, profile.morphology, strategy, out, profile.preferencesSilhouette ?? null) || cravates[0]];
   }
 
   // Une paire habillée (chaussureHabillee) dans chaque capsule femme (01/11/2026, cf. SelectionStrategy.paireHabillee) : sans elle, une

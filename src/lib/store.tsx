@@ -2898,7 +2898,8 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
         addCoupe: s.addCoupeTouched ? s.addCoupe : detectCoupe(v),
         addSacType: s.addSacTypeTouched ? s.addSacType : detectSacType(v),
         addBijouType: s.addBijouTypeTouched ? s.addBijouType : detectBijouType(v),
-        addAccessoireType: s.addAccessoireTypeTouched ? s.addAccessoireType : detectAccessoireType(v),
+        // « Cravate » n'est pas au menu (ACCESSOIRE_TYPES) : la pré-suggérer laisserait le menu sur une valeur absente ; elle se déduit du nom.
+        addAccessoireType: s.addAccessoireTypeTouched ? s.addAccessoireType : ((t) => (t === "Cravate" ? null : t))(detectAccessoireType(v)),
         addSubtype: s.addSubtypeTouched ? s.addSubtype : detectSubtype(s.addCat, v),
       })),
     setAddBrand: (v) => setState((s) => ({ ...s, addBrand: v })),
