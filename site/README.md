@@ -36,8 +36,8 @@ Un second projet Vercel, dans le même dépôt :
 3. Build Command : `node --experimental-strip-types construire.mjs` ; Output Directory : `dist`.
 4. `site/vercel.json` : `cleanUrls` (09/12/2026). Les textes légaux restent à `capsela.app/legal/<slug>` sans « .html », l'adresse
    que l'app publiait et que la fiche Google Play peut citer ; `/legal/<slug>.html` y redirige.
-5. L'adresse : décidée plus tard. Si le site prend `capsela.app`, l'app web passe sur `app.capsela.app`, et les adresses de retour
-   de connexion (Supabase, Google, Apple) changent avec elle.
+5. L'adresse (09/12/2026) : le site est servi à `capsela.app` (projet Vercel `capsela-site`), l'app web à `app.capsela.app`
+   (docs/lancement-p0-infra.md, section 13).
 
 ## Pages
 
@@ -45,6 +45,16 @@ Un second projet Vercel, dans le même dépôt :
 - `/marques/` et `/en/brands/` : la page « Pour les marques » (vouvoiement). La prise de contact ouvre la messagerie avec un message
   prérempli vers l'adresse de contact : aucun service de formulaire n'est relié au site.
 - Les planches (hero ordinateur et téléphone, veste camel) sortent du moteur de l'app : `npx vitest run --config vitest.audit.config.mts scripts/planche-site.audit.ts`.
+
+## Photos tierces
+
+Licence Pexels (usage commercial libre, sans attribution obligatoire ; ne pas laisser entendre que la personne photographiée
+recommande Capsela — le premier écran les présente comme des exemples). Téléchargées le 09/12/2026 :
+
+| Fichier | Photo |
+| --- | --- |
+| `medias/elle-vichy.webp` | « Mode femme, être assis, style », https://www.pexels.com/fr-fr/photo/mode-femme-etre-assis-style-8396735/ |
+| `medias/lui-mur.webp` | « Individu élégant appuyé contre un mur urbain », https://www.pexels.com/fr-fr/photo/individu-elegant-appuye-contre-un-mur-urbain-41378480/ |
 
 ## Mesure d'audience
 

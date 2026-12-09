@@ -154,6 +154,13 @@ secret ne porte le préfixe `NEXT_PUBLIC_`.
     `https://www.capsela.app/**`, en gardant `*.vercel.app` le temps de la
     transition) ; mentions légales ; puis rejouer connexion e-mail, mot de passe
     oublié (le lien doit ouvrir `capsela.app`) et Google.
+- **Bascule du 09/12/2026** (faite par la propriétaire, guidée) : le site vitrine prend `capsela.app` (projet Vercel
+  `capsela-site`, avec `www.capsela.app`), l'app web passe sur `app.capsela.app` (projet Vercel `capsela`, CNAME `app` chez OVH
+  vers la valeur affichée par Vercel). Supabase : Site URL `https://app.capsela.app` ; Redirect URLs `https://app.capsela.app/**`,
+  `https://capsela.vercel.app(/**)` et `app.capsela://auth/callback` (les anciennes `capsela.app/**` et `www.capsela.app/**`
+  retirées). Google : origine JavaScript `https://app.capsela.app` ajoutée. Connexion e-mail, mot de passe oublié et Google
+  testés sur `app.capsela.app`. Les textes légaux restent à `capsela.app/legal/<slug>` (site, `cleanUrls`). Les applications
+  natives ne dépendent pas du domaine (pages embarquées, retour par `app.capsela://`).
 - **Adresse de retour Google sur `*.supabase.co`** : l'URI de redirection
   `https://<projet>.supabase.co/auth/v1/callback` ne change pas avec le domaine
   de l'app. La remplacer par une adresse à soi (`api.capsela.app`) passe par

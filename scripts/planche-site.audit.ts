@@ -15,24 +15,25 @@ import type { CategoryKey } from "../src/lib/types";
 type Piece = { fichier: string; id: number; cat: CategoryKey; subtype?: string; name: string; ratio: number; accessoireType?: string };
 
 /**
- * Lui : la tenue « pluie, 4° » du film. Elle : la tenue de la photo elle-rue-pluie (09/12/2026, demandé : la photo portée du premier
- * écran est celle de la rue sous la pluie) — « Voir les pièces » montre exactement la tenue de la photo. Avant : la tenue du samedi soir.
+ * LES TENUES DU PREMIER ÉCRAN (09/12/2026, demandé : « des photos qui font moins IA, puis chercher dans la base des pièces qui leur
+ * correspondent pour rendre l'expérience réelle »). Deux vraies photos Pexels (site/README.md, « Photos tierces ») ; « Voir les pièces »
+ * montre les pièces du catalogue qui leur correspondent à 85 % au moins (audit du 09/12/2026). Cinq pièces manquaient et ont été
+ * ajoutées au catalogue ce jour-là (1374 à 1378), visuels générés puis validés contre la photo. Avant : les tenues « pluie » du film.
  */
 const TENUES: Record<"homme" | "femme", Piece[]> = {
   homme: [
-    { fichier: "p-manteau.webp", id: 848, cat: "manteau", subtype: "Manteau long", name: "Manteau long", ratio: 0.657 },
-    { fichier: "p-chemise.webp", id: 1360, cat: "haut", subtype: "Chemise", name: "Chemise en popeline bleu ciel", ratio: 0.871 },
-    { fichier: "p-pantalon.webp", id: 1361, cat: "pantalon", subtype: "Pantalon", name: "Pantalon à pinces beige", ratio: 0.517 },
-    { fichier: "p-bottines.webp", id: 813, cat: "chaussures", subtype: "Bottines", name: "Bottines en cuir / Chelsea", ratio: 1.152 },
-    { fichier: "p-echarpe.webp", id: 853, cat: "accessoire", name: "Écharpe épaisse", ratio: 0.63, accessoireType: "Écharpe" },
+    { fichier: "hh-blazer.webp", id: 1374, cat: "veste", subtype: "Blazer", name: "Blazer ample anthracite", ratio: 0.848 },
+    { fichier: "hh-chemise.webp", id: 610, cat: "haut", subtype: "Chemise", name: "Chemise rayée", ratio: 0.918 },
+    { fichier: "hh-pantalon.webp", id: 1375, cat: "pantalon", subtype: "Pantalon", name: "Pantalon barrel marron", ratio: 0.51 },
+    { fichier: "hh-mocassins.webp", id: 1229, cat: "chaussures", subtype: "Mocassins", name: "Mocassins contemporains", ratio: 1.81 },
+    { fichier: "hh-pochette.webp", id: 1376, cat: "sac", name: "Grande pochette en cuir bordeaux", ratio: 1.733 },
   ],
   femme: [
-    { fichier: "cf-manteau.webp", id: 584, cat: "manteau", subtype: "Manteau", name: "Manteau droit en laine camel", ratio: 0.657 },
-    { fichier: "cf-pull.webp", id: 343, cat: "haut", subtype: "Pull", name: "Pull col roulé fin noir", ratio: 0.679 },
-    { fichier: "cf-pantalon.webp", id: 159, cat: "pantalon", subtype: "Pantalon", name: "Pantalon large à pinces beige", ratio: 0.445 },
-    { fichier: "cf-bottines.webp", id: 588, cat: "chaussures", subtype: "Bottines", name: "Bottines en cuir cognac", ratio: 0.923 },
-    { fichier: "cf-cabas.webp", id: 52, cat: "sac", name: "Cabas en cuir cognac", ratio: 0.735 },
-    { fichier: "cf-foulard.webp", id: 737, cat: "accessoire", name: "Foulard en soie terracotta", ratio: 0.661, accessoireType: "Foulard" },
+    { fichier: "hf-blazer.webp", id: 1377, cat: "veste", subtype: "Blazer", name: "Blazer croisé vichy", ratio: 0.758 },
+    { fichier: "hf-debardeur.webp", id: 450, cat: "haut", subtype: "Débardeur", name: "Débardeur côte fin", ratio: 0.627 },
+    { fichier: "hf-jean.webp", id: 824, cat: "pantalon", subtype: "Jean", name: "Jean wide leg", ratio: 0.554 },
+    { fichier: "hf-sandales.webp", id: 1378, cat: "chaussures", subtype: "Sandales", name: "Sandales à brides et petit talon", ratio: 1.852 },
+    { fichier: "hf-sac.webp", id: 781, cat: "sac", name: "Sac à main structuré", ratio: 1.0 },
   ],
 };
 
@@ -61,9 +62,9 @@ test("planches de l'accueil du site", () => {
     contexte,
     homme: planche(TENUES.homme),
     femme: planche(TENUES.femme),
-    // 4 pièces au plus sur téléphone (maxPieces du contexte, appliqué par l'écran de l'app) : sans l'écharpe ni les collants.
-    hommeMobile: planche(TENUES.homme.filter((p) => p.cat !== "accessoire"), "hero-home"),
-    femmeMobile: planche(TENUES.femme.filter((p) => p.cat !== "accessoire"), "hero-home"),
+    // 4 pièces au plus sur téléphone (maxPieces du contexte, appliqué par l'écran de l'app) : sans le sac.
+    hommeMobile: planche(TENUES.homme.filter((p) => p.cat !== "sac"), "hero-home"),
+    femmeMobile: planche(TENUES.femme.filter((p) => p.cat !== "sac"), "hero-home"),
     veste: planche([VESTE, PULL, PANTALON, BOTTINES]),
   };
   writeFileSync("site/planche-accueil.json", JSON.stringify(sortie, null, 2) + "\n");
