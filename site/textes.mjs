@@ -40,27 +40,29 @@ export const LIEN_GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=a
 export const EMAIL_CONTACT = "capsela.app@gmail.com";
 
 /*
- * LES PIÈCES DE LA CAPSULE MONTRÉES SUR LE SITE : des pièces du catalogue, rognées (site/medias). `lien` reste vide : deux d'entre elles
- * ont un lien partenaire (cabas 483, sac 942), mais un lien d'affiliation posé sur le site suppose que le site soit déclaré comme espace
- * de diffusion chez Awin, et la page, statique, ne saurait pas qu'une pièce est épuisée. À remplir seulement après accord de la
- * propriétaire : le bouton « Voir la pièce » et la mention « Lien partenaire » n'apparaissent que pour une pièce dont `lien` est rempli.
+ * LES PIÈCES DE LA CAPSULE MONTRÉES SUR LE SITE (09/12/2026, demande de la propriétaire) : celles de l'écran Capsule de l'app, et
+ * aucune pièce déjà montrée ailleurs sur le site (planches du hero, veste camel, pièce partenaire). Détourées depuis les originaux du
+ * catalogue (vestiaire_universel, id en commentaire), sans retouche ; collier et écharpe sont la même image pour les deux genres.
+ * `lien` reste vide : un lien d'affiliation posé sur le site suppose que le site soit déclaré comme espace de diffusion chez Awin, et
+ * la page, statique, ne saurait pas qu'une pièce est épuisée. À remplir seulement après accord de la propriétaire : le bouton « Voir la
+ * pièce » et la mention « Lien partenaire » n'apparaissent que pour une pièce dont `lien` est rempli.
  */
 const PIECES_CAPSULE = {
   femme: [
-    { fichier: "cf-manteau.webp", fr: "Manteau droit en laine", en: "Straight wool coat", lien: null },
-    { fichier: "cf-pull.webp", fr: "Pull col roulé fin", en: "Fine roll-neck sweater", lien: null },
-    { fichier: "cf-pantalon.webp", fr: "Pantalon large à pinces", en: "Wide pleated trousers", lien: null },
-    { fichier: "cf-bottines.webp", fr: "Bottines en cuir", en: "Leather ankle boots", lien: null },
-    { fichier: "cf-cabas.webp", fr: "Cabas en cuir", en: "Leather tote", lien: null },
-    { fichier: "cf-foulard.webp", fr: "Foulard", en: "Silk scarf", lien: null },
+    { fichier: "cap-f-pull.webp", fr: "Pull col V", en: "V-neck sweater", lien: null }, // 454
+    { fichier: "cap-f-jupe.webp", fr: "Jupe midi satinée", en: "Satin midi skirt", lien: null }, // 826
+    { fichier: "cap-f-tshirt.webp", fr: "T-shirt blanc", en: "White T-shirt", lien: null }, // 448
+    { fichier: "cap-f-baskets.webp", fr: "Baskets blanches", en: "White sneakers", lien: null }, // 478
+    { fichier: "cap-collier.webp", fr: "Collier chaîne fine", en: "Fine chain necklace", lien: null }, // 686
+    { fichier: "cap-echarpe.webp", fr: "Écharpe", en: "Scarf", lien: null }, // 1207
   ],
   homme: [
-    { fichier: "p-manteau.webp", fr: "Manteau long", en: "Long coat", lien: null },
-    { fichier: "p-pull.webp", fr: "Pull col roulé fin", en: "Fine roll-neck sweater", lien: null },
-    { fichier: "p-chemise.webp", fr: "Chemise en popeline", en: "Poplin shirt", lien: null },
-    { fichier: "p-pantalon.webp", fr: "Pantalon à pinces", en: "Pleated trousers", lien: null },
-    { fichier: "p-bottines.webp", fr: "Bottines Chelsea", en: "Chelsea boots", lien: null },
-    { fichier: "p-echarpe.webp", fr: "Écharpe épaisse", en: "Chunky scarf", lien: null },
+    { fichier: "cap-h-manteau.webp", fr: "Manteau droit en laine", en: "Straight wool coat", lien: null }, // 512
+    { fichier: "cap-h-pull.webp", fr: "Pull col V", en: "V-neck sweater", lien: null }, // 503
+    { fichier: "cap-h-jean.webp", fr: "Jean droit clair", en: "Light straight jeans", lien: null }, // 516
+    { fichier: "cap-h-sac.webp", fr: "Sac bandoulière", en: "Crossbody bag", lien: null }, // 756
+    { fichier: "cap-collier.webp", fr: "Chaîne fine", en: "Fine chain", lien: null }, // 489
+    { fichier: "cap-echarpe.webp", fr: "Écharpe fine", en: "Light scarf", lien: null }, // 833
   ],
 };
 const pieces = (langue) => ({
