@@ -125,6 +125,14 @@ const ongletsGenre = (t) =>
  * L'en-tête : le logo au centre, comme l'app. Le bouton « Télécharger » n'y apparaît qu'une fois le bouton du premier écran dépassé
  * (site.js) — jamais deux boutons de téléchargement l'un sur l'autre. « Pour les marques » : un clic, depuis l'en-tête ou le menu.
  */
+/**
+ * L'APP WEB (09/12/2026, demandé : « un lien discret pour se connecter à l'application pour les utilisateurs qui n'ont pas téléchargé
+ * l'application ») : depuis la bascule du domaine, l'app web est à app.capsela.app. Discret : un lien texte, dans l'en-tête, le menu
+ * et le pied de page, jamais un second bouton à côté de « Télécharger ».
+ */
+const APP_WEB = "https://app.capsela.app";
+const lienConnexion = (t, classe) => `<a class="${classe}" href="${APP_WEB}" aria-label="${echapper(t.nav.connexionAria)}">${echapper(t.nav.connexion)}</a>`;
+
 function entete(t, { surAccueil = false, autreLangue = t.autreLangue.lien } = {}) {
   const n = t.nav;
   // La navigation courte (09/12/2026, maquette validée par la propriétaire) : le dressing et le style ; les marques à droite.
@@ -140,6 +148,7 @@ function entete(t, { surAccueil = false, autreLangue = t.autreLangue.lien } = {}
   <a href="${accueilDe(t)}" class="entete-logo">${LOGO(false)}</a>
   <div class="entete-actions">
     <a class="lien-marques" href="${t.marques.chemin}">${echapper(n.marques)} ↗</a>
+    ${lienConnexion(t, "lien-connexion")}
     <a class="langue" href="${autreLangue}" hreflang="${t.langue === "fr" ? "en" : "fr"}" aria-label="${echapper(t.autreLangue.aria)}">${t.autreLangue.libelle}</a>
     ${boutonGooglePlay(n.telecharger, "bouton-petit entete-telecharger")}
     <details class="menu-mobile">
@@ -147,6 +156,7 @@ function entete(t, { surAccueil = false, autreLangue = t.autreLangue.lien } = {}
       <nav aria-label="${echapper(n.menu)}">
         ${ancres.map(([id, l]) => `<a href="${href(id)}">${echapper(l)}</a>`).join("")}
         <a class="menu-marques" href="${t.marques.chemin}">${echapper(n.marques)}</a>
+        ${lienConnexion(t, "menu-connexion")}
       </nav>
     </details>
   </div>
@@ -165,7 +175,7 @@ const bandeauConsentement = (t) => {
 
 function pied(t) {
   return `<footer class="pied">
-  <div class="pied-haut">${LOGO(true)}<div class="pied-contact"><a href="${t.marques.chemin}">${echapper(t.pied.marques)}</a><a href="mailto:${EMAIL_CONTACT}">${echapper(t.pied.contact)}</a></div></div>
+  <div class="pied-haut">${LOGO(true)}<div class="pied-contact">${lienConnexion(t, "pied-connexion")}<a href="${t.marques.chemin}">${echapper(t.pied.marques)}</a><a href="mailto:${EMAIL_CONTACT}">${echapper(t.pied.contact)}</a></div></div>
   <div class="pied-legal"><span>${echapper(t.pied.legal)}</span>
     ${t.pied.liens.map((l) => `<a href="/legal/${l.slug}.html">${echapper(l.libelle)}</a>`).join("\n    ")}
   </div>
