@@ -132,6 +132,14 @@
     }
   });
 
+  // « Voir les pièces » / « Voir le look porté » (09/12/2026) : la même tenue, portée ou composée par l'app.
+  document.addEventListener("click", (e) => {
+    const b = e.target instanceof Element ? e.target.closest("[data-bascule-look]") : null;
+    if (!b) return;
+    const portee = b.closest(".hero-look").classList.toggle("montre-photo");
+    b.setAttribute("aria-pressed", String(portee));
+    b.textContent = portee ? b.dataset.libellePieces : b.dataset.libellePhoto;
+  });
   document.addEventListener("click", (e) => {
     const bouton = e.target instanceof Element ? e.target.closest("[data-genre-choix]") : null;
     if (!bouton) return;

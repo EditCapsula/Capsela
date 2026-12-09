@@ -96,11 +96,18 @@ export const TEXTES = {
     titrePage: "Capsela — Ta tenue du jour, composée avec ton dressing",
     description:
       "Chaque matin, Capsela compose une tenue à partir de ton dressing, selon la météo et ce que tu as prévu. Gratuite sur Android, jusqu'à 50 pièces.",
-    nav: { tenue: "Tenue du jour", dressing: "Dressing", style: "Style", agenda: "Agenda", premium: "Premium", marques: "Pour les marques", telecharger: "Télécharger", menu: "Menu" },
+    nav: { tenue: "Tenue du jour", dressing: "Le dressing", style: "Mon style", agenda: "Agenda", premium: "Premium", marques: "Pour les marques", telecharger: "Télécharger", menu: "Menu" },
     autreLangue: { libelle: "EN", lien: "/en/", aria: "English version" },
     genre: { femme: "Femme", homme: "Homme", aria: "Voir les exemples pour une femme ou pour un homme" },
     defiler: "Fais défiler",
     hero: {
+      sur: "Ton dressing digital",
+      voirPorte: "Voir le look porté",
+      voirPieces: "Voir les pièces",
+      scenes: {
+        femme: { sur: "Samedi · 6 °C", titre: "Un dîner en ville", photo: "elle-soiree.webp", alt: "Une tenue de soirée composée par Capsela, portée : robe blazer noire, manteau camel sur le bras, sac et bottines prune, à un dîner en ville" },
+        homme: { sur: "Pluie · 4 °C", titre: "Une journée en ville", photo: "lui-rue.webp", alt: "Une tenue composée par Capsela, portée : manteau camel, chemise bleu ciel, pantalon beige et bottines, sous la pluie en ville" },
+      },
       titre: "Qu'est-ce que tu portes\n*aujourd'hui ?*",
       texte: "Chaque matin, Capsela compose une tenue à partir de ton dressing, selon la météo et ce que tu as prévu.",
       googlePlay: "Télécharger sur Google Play",
@@ -145,8 +152,8 @@ export const TEXTES = {
       ecranAlt: "L'écran de la tenue du jour de Capsela",
     },
     dressing: {
-      sur: "Pour commencer",
-      titre: "Dois-je photographier\n*toute mon armoire ?*",
+      sur: "Mon dressing",
+      titre: "Ta veste préférée.\n*De nouvelles idées pour la porter.*",
       texte: "Non. Dès le départ, Capsela te propose une capsule de pièces choisies pour toi, et tes premières tenues s'appuient sur elle. Ajoute tes vêtements au fil de l'eau, une photo à la fois.",
       etapesAria: "Une veste camel, de la photo à la tenue",
       etapes: [
@@ -375,11 +382,18 @@ export const TEXTES = {
     titrePage: "Capsela — Today's outfit, built from your wardrobe",
     description:
       "Every morning, Capsela builds an outfit from your wardrobe, around the weather and your plans. Free on Android, up to 50 pieces.",
-    nav: { tenue: "Today's outfit", dressing: "Wardrobe", style: "Style", agenda: "Plans", premium: "Premium", marques: "For brands", telecharger: "Download", menu: "Menu" },
+    nav: { tenue: "Today's outfit", dressing: "The wardrobe", style: "My style", agenda: "Plans", premium: "Premium", marques: "For brands", telecharger: "Download", menu: "Menu" },
     autreLangue: { libelle: "FR", lien: "/", aria: "Version française" },
     genre: { femme: "Women", homme: "Men", aria: "Show the examples for women or for men" },
     defiler: "Swipe",
     hero: {
+      sur: "Your digital wardrobe",
+      voirPorte: "See it worn",
+      voirPieces: "See the pieces",
+      scenes: {
+        femme: { sur: "Saturday · 6 °C", titre: "Dinner in town", photo: "elle-soiree.webp", alt: "An evening outfit composed by Capsela, worn: black blazer dress, camel coat over the arm, plum bag and ankle boots, at a dinner in town" },
+        homme: { sur: "Rain · 4 °C", titre: "A day in town", photo: "lui-rue.webp", alt: "An outfit composed by Capsela, worn: camel coat, sky-blue shirt, beige trousers and ankle boots, in the rain in town" },
+      },
       titre: "What are you wearing\n*today?*",
       texte: "Every morning, Capsela builds an outfit from your wardrobe, around the weather and what you have planned.",
       googlePlay: "Get it on Google Play",
@@ -424,8 +438,8 @@ export const TEXTES = {
       ecranAlt: "Capsela's outfit of the day screen",
     },
     dressing: {
-      sur: "Getting started",
-      titre: "Do I have to photograph\n*my whole wardrobe?*",
+      sur: "My wardrobe",
+      titre: "Your favourite jacket.\n*New ways to wear it.*",
       texte: "No. From day one, Capsela offers you a capsule of pieces chosen for you, and your first outfits draw on it. Add your own clothes as you go, one photo at a time.",
       etapesAria: "A camel jacket, from photo to outfit",
       etapes: [
