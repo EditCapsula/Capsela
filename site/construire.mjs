@@ -12,8 +12,13 @@
  * d'occasions. La refonte du même jour (brief « Refonte UX/UI ») suit l'ordre : accueil, capsule, dressing, tenue du jour, agenda,
  * valise, occasions, style, personnalisation, film, Premium, FAQ, dernier appel.
  *
+ * LE LANCEMENT (09/12/2026, briefs « Optimiser le site vitrine » et « Retravailler les visuels ») : l'accueil part de la tenue du
+ * jour, puis suit quatre questions (tenue du jour ; dressing, veste camel et capsule ; style et personnalisation ; agenda et valise),
+ * avant Premium, la FAQ et le dernier appel. Une page « Pour les marques » par langue (/marques/, /en/brands/).
+ *
  * L'ONGLET FEMME / HOMME : chaque partie qui change selon le genre est écrite deux fois, marquée data-pour ; site.js et styles.css
- * n'en montrent qu'une (femme par défaut, sans script).
+ * n'en montrent qu'une (femme par défaut, sans script). Le sélecteur est posé près des exemples qu'il change (hero, style), plus dans
+ * l'en-tête : celui-ci reste bas sur téléphone, et la tenue apparaît dès le premier écran.
  *
  * L'application n'est pas concernée : ce dossier n'est ni importé par l'app ni construit par `npm run build`.
  * Mise en ligne : un second projet Vercel dont le dossier racine est `site` (cf. site/README.md).
@@ -24,6 +29,14 @@ import { fileURLToPath } from "node:url";
 import { EMAIL_CONTACT, LIEN_GOOGLE_PLAY, TEXTES } from "./textes.mjs";
 import { lireMarkdown } from "../src/lib/legal/markdown.ts";
 import { DOCUMENTS_LEGAUX } from "../src/lib/legal/documents.ts";
+import { ID_MESURE_CAPSELA } from "../src/lib/mesureAudience.ts";
+
+/**
+ * LA MESURE D'AUDIENCE DU SITE (09/12/2026, demandé : « intègre Google Analytics »). Le même ID de mesure que l'app (flux Web
+ * capsela.app, mesureAudience.ts), remplaçable par la variable GA_ID du projet Vercel du site. Rien n'est chargé sans accord :
+ * site.js lit le choix du bandeau, et ne pose gtag qu'après « Accepter » (page « Cookies et traceurs »).
+ */
+const ID_MESURE = process.env.GA_ID || ID_MESURE_CAPSELA;
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const DIST = join(ICI, "dist");
@@ -45,60 +58,114 @@ const parGenre = (rendu) => GENRES.map((g) => rendu(g).replace(/^\s*<(\w+)/, `<$
 
 const LOGO = (claire) => `<img class="logo" src="/medias/${claire ? "capsela-logo-claire.png" : "capsela-logo.png"}" alt="Capsela" width="150" height="40">`;
 
-const planche = (genre) =>
-  `<div class="planche" style="aspect-ratio: 100 / ${PLANCHE[genre].hauteur}">${PLANCHE[genre].pieces
-    .map(
-      (p) =>
-        `<img class="pl" src="/medias/${p.fichier}" alt="" style="left:${p.x.toFixed(2)}%;top:${((p.y / PLANCHE[genre].hauteur) * 100).toFixed(2)}%;width:${p.l.toFixed(2)}%;aspect-ratio:${p.l.toFixed(2)} / ${p.h.toFixed(2)};z-index:${p.z};transform:translate(-50%,-50%)${p.angle ? ` rotate(${p.angle}deg)` : ""}">`
-    )
-    .join("")}</div>`;
+/**
+ * Une planche composée par le moteur de l'app (planche-accueil.json). `etiquettes` : des légendes en HTML posées sous une pièce
+ * (fichier → { texte, classe }), nettes à toutes les tailles ; `alt` : la planche se lit alors comme une seule image.
+ */
+const planche = (cle, { etiquettes = {}, alt = null, classe = "" } = {}) => {
+  const pl = PLANCHE[cle];
+  const pieces = pl.pieces
+    .map((p) => {
+      const style = `left:${p.x.toFixed(2)}%;top:${((p.y / pl.hauteur) * 100).toFixed(2)}%;width:${p.l.toFixed(2)}%;aspect-ratio:${p.l.toFixed(2)} / ${p.h.toFixed(2)};z-index:${p.z};transform:translate(-50%,-50%)${p.angle ? ` rotate(${p.angle}deg)` : ""}`;
+      return `<img class="pl" src="/medias/${p.fichier}" alt="" style="${style}">`;
+    })
+    .join("");
+  const legendes = Object.entries(etiquettes)
+    .map(([fichier, e]) => {
+      const p = pl.pieces.find((x) => x.fichier === fichier);
+      if (!p) return "";
+      const bas = Math.min(((p.y + p.h / 2) / pl.hauteur) * 100, 96);
+      return `<span class="etiquette ${e.classe}" style="left:${p.x.toFixed(2)}%;top:${bas.toFixed(2)}%">${echapper(e.texte)}</span>`;
+    })
+    .join("");
+  const role = alt ? ` role="img" aria-label="${echapper(alt)}"` : ` aria-hidden="true"`;
+  return `<div class="planche ${classe}"${role} style="aspect-ratio: 100 / ${pl.hauteur}">${pieces}${legendes}</div>`;
+};
+
+/**
+ * LA PIÈCE PARTENAIRE DANS UNE TENUE (09/12/2026, brief visuels, 3) : deux groupes lisibles d'un coup d'œil — le pull et le pantalon du
+ * dressing, les bottines partenaires dans leur cadre —, chacun légendé en HTML sous les pièces, sans rien poser dessus. Les mêmes pièces
+ * détourées que la tenue de la veste camel ; le même visuel sur l'accueil et sur la page des marques.
+ */
+const compoPartenaire = ({ alt, dressing, partenaire }) => `<div class="compo-partenaire" role="img" aria-label="${echapper(alt)}">
+        <div class="compo-groupe compo-dressing">
+          <div class="compo-pieces"><img class="compo-pull" src="/medias/cf-pull.webp" alt="" loading="lazy" width="270" height="400"><img class="compo-pantalon" src="/medias/cf-pantalon.webp" alt="" loading="lazy" width="197" height="420"></div>
+          <span class="compo-legende">${echapper(dressing)}</span>
+        </div>
+        <div class="compo-groupe compo-piece-partenaire">
+          <div class="compo-cadre"><img src="/medias/cf-bottines.webp" alt="" loading="lazy" width="323" height="351"></div>
+          <span class="compo-legende compo-legende-partenaire">✦ ${echapper(partenaire)}</span>
+        </div>
+      </div>`;
 
 const telephone = (src, alt) => `<div class="telephone"><img src="/medias/${src}" alt="${echapper(alt)}" loading="lazy" width="600" height="1300"></div>`;
 const boutonGooglePlay = (libelle, classe = "") => `<a class="bouton bouton-plein ${classe}" href="${LIEN_GOOGLE_PLAY}" rel="noopener">${echapper(libelle)}</a>`;
+const FLECHE_BAS = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>`;
+const FLECHE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+const EXTERNE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>`;
 
-function entete(t, avecGenre = false) {
+const accueilDe = (t) => (t.langue === "fr" ? "/" : "/en/");
+
+/** Le sélecteur Femme / Homme, posé près des exemples qu'il change. */
+const ongletsGenre = (t) =>
+  `<div class="onglets-genre" role="group" aria-label="${echapper(t.genre.aria)}">${GENRES.map((g) => `<button type="button" data-genre-choix="${g}" aria-pressed="${g === "femme"}">${echapper(t.genre[g])}</button>`).join("")}</div>`;
+
+/**
+ * L'en-tête : le logo au centre, comme l'app. Le bouton « Télécharger » n'y apparaît qu'une fois le bouton du premier écran dépassé
+ * (site.js) — jamais deux boutons de téléchargement l'un sur l'autre. « Pour les marques » : un clic, depuis l'en-tête ou le menu.
+ */
+function entete(t, { surAccueil = false, autreLangue = t.autreLangue.lien } = {}) {
   const n = t.nav;
   const ancres = [
-    ["capsule", n.capsule],
-    ["dressing", n.dressing],
     ["tenue", n.tenue],
+    ["dressing", n.dressing],
+    ["style", n.style],
     ["agenda", n.agenda],
-    ["valise", n.valise],
+    ["premium", n.premium],
   ];
-  const accueil = t.langue === "fr" ? "/" : "/en/";
-  // Les ancres ne valent que sur l'accueil ; ailleurs (pages légales) elles y ramènent.
-  const href = (id) => (avecGenre ? `#${id}` : `${accueil}#${id}`);
-  return `<header class="entete">
-  <nav class="entete-liens" aria-label="${t.langue === "fr" ? "Sections" : "Sections"}">
+  const href = (id) => (surAccueil ? `#${id}` : `${accueilDe(t)}#${id}`);
+  return `<header class="entete${surAccueil ? " entete-accueil" : ""}">
+  <nav class="entete-liens" aria-label="Sections">
     ${ancres.map(([id, l]) => `<a href="${href(id)}">${echapper(l)}</a>`).join("")}
   </nav>
-  <a href="${accueil}" class="entete-logo">${LOGO(false)}</a>
+  <a href="${accueilDe(t)}" class="entete-logo">${LOGO(false)}</a>
   <div class="entete-actions">
-    <a class="lien-premium" href="${href("premium")}">${echapper(n.premium)}</a>
-    <a class="langue" href="${t.autreLangue.lien}" hreflang="${t.langue === "fr" ? "en" : "fr"}" aria-label="${echapper(t.autreLangue.aria)}">${t.autreLangue.libelle}</a>
-    ${boutonGooglePlay(n.telecharger, "bouton-petit")}
+    <a class="lien-marques" href="${t.marques.chemin}">${echapper(n.marques)}</a>
+    <a class="langue" href="${autreLangue}" hreflang="${t.langue === "fr" ? "en" : "fr"}" aria-label="${echapper(t.autreLangue.aria)}">${t.autreLangue.libelle}</a>
+    ${boutonGooglePlay(n.telecharger, "bouton-petit entete-telecharger")}
     <details class="menu-mobile">
       <summary aria-label="${echapper(n.menu)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
       <nav aria-label="${echapper(n.menu)}">
-        ${[...ancres, ["premium", n.premium]].map(([id, l]) => `<a href="${href(id)}">${echapper(l)}</a>`).join("")}
+        ${ancres.map(([id, l]) => `<a href="${href(id)}">${echapper(l)}</a>`).join("")}
+        <a class="menu-marques" href="${t.marques.chemin}">${echapper(n.marques)}</a>
       </nav>
     </details>
   </div>
-  ${avecGenre ? `<div class="onglets-genre" role="group" aria-label="${echapper(t.genre.aria)}">${GENRES.map((g) => `<button type="button" data-genre-choix="${g}" aria-pressed="${g === "femme"}">${echapper(t.genre[g])}</button>`).join("")}</div>` : ""}
 </header>`;
 }
 
+/** Le bandeau de consentement (le même que celui de l'app, CookieBanner.tsx) : caché sans script, et tant qu'un choix existe. */
+const bandeauConsentement = (t) => {
+  const c = t.consentement;
+  return `<div class="bandeau-consentement" role="region" aria-label="${echapper(c.titre)}" hidden>
+  <p class="bandeau-titre">${echapper(c.titre)}</p>
+  <p class="bandeau-texte">${echapper(c.texte)} <a href="/legal/cookies.html">${echapper(c.enSavoirPlus)}</a></p>
+  <div class="bandeau-boutons"><button type="button" class="bandeau-refuser" data-consentement="refuse">${echapper(c.refuser)}</button><button type="button" class="bandeau-accepter" data-consentement="accepte">${echapper(c.accepter)}</button></div>
+</div>`;
+};
+
 function pied(t) {
   return `<footer class="pied">
-  <div class="pied-haut">${LOGO(true)}<a href="mailto:${EMAIL_CONTACT}">${echapper(t.pied.contact)}</a></div>
+  <div class="pied-haut">${LOGO(true)}<div class="pied-contact"><a href="${t.marques.chemin}">${echapper(t.pied.marques)}</a><a href="mailto:${EMAIL_CONTACT}">${echapper(t.pied.contact)}</a></div></div>
   <div class="pied-legal"><span>${echapper(t.pied.legal)}</span>
     ${t.pied.liens.map((l) => `<a href="/legal/${l.slug}.html">${echapper(l.libelle)}</a>`).join("\n    ")}
   </div>
-  <div class="pied-droits">${echapper(t.pied.droits)}</div>
+  <div class="pied-droits">${echapper(t.pied.droits)} · <button type="button" class="pied-cookies" data-consentement-ouvrir>${echapper(t.consentement.gerer)}</button></div>
 </footer>`;
 }
 
-function document(t, corps, { titrePage, description, chemin, alternatives }) {
+/** `alternatives` : { fr, en } — les deux versions d'une même page (hreflang). */
+function document(t, corps, { titrePage, description, chemin, alternatives = null }) {
   return `<!doctype html>
 <html lang="${t.langue}">
 <head>
@@ -107,19 +174,21 @@ function document(t, corps, { titrePage, description, chemin, alternatives }) {
 <title>${echapper(titrePage)}</title>
 <meta name="description" content="${echapper(description)}">
 <link rel="canonical" href="${chemin}">
-${alternatives ? `<link rel="alternate" hreflang="fr" href="/"><link rel="alternate" hreflang="en" href="/en/"><link rel="alternate" hreflang="x-default" href="/">` : ""}
+${alternatives ? `<link rel="alternate" hreflang="fr" href="${alternatives.fr}"><link rel="alternate" hreflang="en" href="${alternatives.en}"><link rel="alternate" hreflang="x-default" href="${alternatives.fr}">` : ""}
 <meta property="og:type" content="website">
 <meta property="og:title" content="${echapper(titrePage)}">
 <meta property="og:description" content="${echapper(description)}">
 <meta property="og:image" content="/medias/film-affiche-femme.webp">
 <meta property="og:locale" content="${t.langue === "fr" ? "fr_FR" : "en_GB"}">
 <meta name="theme-color" content="#f3eee5">
+<meta name="capsela-mesure" content="${ID_MESURE}">
 <link rel="preload" href="/medias/BodoniModa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <script src="/site.js" defer></script>
 </head>
 <body>
 ${corps}
+${bandeauConsentement(t)}
 </body>
 </html>
 `;
@@ -133,7 +202,7 @@ const carrousel = (t, classe, aria, items) => `<div class="carrousel">
       <p class="defiler" aria-hidden="true">${echapper(t.defiler)}<svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 5h15M12 1l4 4-4 4"/></svg></p>
     </div>`;
 
-function chapitre(c, i) {
+function chapitre(c, i, { avecTitreH2 = true } = {}) {
   const visuel = (g) => {
     const v = c.genres?.[g] ?? {};
     const photo = v.photo ?? c.photo;
@@ -147,37 +216,101 @@ function chapitre(c, i) {
     <div class="chapitre-visuels">${parGenre(visuel)}</div>
     <div class="chapitre-texte">
       <p class="sur">${echapper(c.sur)}</p>
-      <h2 class="titre">${titre(c.titre)}</h2>
+      ${avecTitreH2 ? `<h2 class="titre">${titre(c.titre)}</h2>` : ""}
       <p class="texte">${echapper(c.texte)}</p>
       ${c.points?.length ? `<ul class="tirets">${c.points.map((p) => `<li>${echapper(p)}</li>`).join("")}</ul>` : ""}
     </div>
   </section>`;
 }
 
-/** La capsule : la sélection que Capsela propose — des pièces une à une, et la vraie capture de l'écran Ma capsule. */
-function capsule(t) {
+/** Le premier écran : la tenue du jour comme première démonstration. */
+function hero(t) {
+  const h = t.hero;
+  const suggeree = { femme: "pf-manteau.webp", homme: "p-manteau.webp" };
+  const carte = (g) => {
+    const c = h.cartes[g];
+    const etiquettes = { [suggeree[g]]: { texte: `✦ ${h.legende.suggeree}`, classe: "etiquette-suggeree" } };
+    return `<figure class="hero-carte" data-pour="${g}">
+      <div class="hero-carte-tete"><span class="hero-occasion">${echapper(c.occasion)}</span><span class="hero-meteo">${echapper(c.meteo)}</span></div>
+      <p class="hero-carte-titre">${titre(c.titre)}</p>
+      ${planche(g, { etiquettes, alt: c.alt, classe: "planche-ordi" })}
+      ${planche(`${g}Mobile`, { etiquettes, alt: c.alt, classe: "planche-mobile" })}
+      <figcaption>
+        <p class="hero-pourquoi">${echapper(c.pourquoi)}</p>
+        <ul class="legende" role="list"><li class="legende-dressing">${echapper(h.legende.dressing)}</li><li class="legende-suggeree">${echapper(h.legende.suggeree)}</li><li class="legende-exemple">${echapper(h.exemple)}</li></ul>
+      </figcaption>
+    </figure>`;
+  };
+  return `<section class="hero">
+    <div class="hero-texte">
+      <h1 class="titre titre-hero">${titre(h.titre)}</h1>
+      <p class="texte">${echapper(h.texte)}</p>
+      <div class="boutons">
+        ${boutonGooglePlay(h.googlePlay, "hero-cta")}
+        <a class="lien-fleche" href="#tenue">${echapper(h.voirTenue)}${FLECHE_BAS}</a>
+      </div>
+      <p class="hero-gratuit">${echapper(h.gratuit)}</p>
+      <ul class="plateformes" role="list">${h.plateformes.map((p, i) => `<li${i ? ' class="a-venir"' : ""}><strong>${echapper(p.nom)}</strong>${echapper(p.statut)}</li>`).join("")}</ul>
+    </div>
+    <div class="hero-visuel">
+      ${ongletsGenre(t)}
+      ${GENRES.map(carte).join("\n      ")}
+    </div>
+  </section>`;
+}
+
+/** « Dois-je photographier toute mon armoire ? » : la veste camel en trois temps, la capsule, puis la pièce partenaire. */
+function dressing(t) {
+  const d = t.dressing;
   const c = t.capsule;
+  const pa = t.partenaire;
+  const [e1, e2, e3] = d.etapes;
   const piece = (p) => `<li class="piece-capsule">
           <div class="piece-visuel"><img src="/medias/${p.fichier}" alt="" loading="lazy" width="420" height="520"></div>
           <span class="piece-nom">${echapper(p.nom)}</span>
-          ${p.lien ? `<a class="piece-lien" href="${echapper(p.lien)}" rel="sponsored noopener" target="_blank">${echapper(c.voirPiece)}</a><span class="piece-partenaire">${echapper(c.lienPartenaire)}</span>` : ""}
+          ${p.lien ? `<a class="piece-lien" href="${echapper(p.lien)}" rel="sponsored noopener" target="_blank">${echapper(c.voirPiece)}</a><span class="mention-affilie">${echapper(c.lienPartenaire)}</span>` : ""}
         </li>`;
-  return `<section class="capsule" id="capsule">
-    <div class="capsule-tete">
-      <p class="sur">${echapper(c.sur)}</p>
-      <h2 class="titre">${titre(c.titre)}</h2>
-      ${parGenre((g) => `<p class="texte">${echapper(c.texte[g])}</p>`)}
-      <p class="texte capsule-complement">${echapper(c.complement)}</p>
+  const etape = (n, e, visuel) => `<li class="etape">
+        <div class="etape-visuel">${visuel}</div>
+        <div class="etape-texte"><span class="etape-numero" aria-hidden="true">${n}</span><h3>${echapper(e.titre)}</h3><p>${echapper(e.texte)}</p></div>
+      </li>`;
+  return `<section class="dressing" id="dressing">
+    <div class="section-tete">
+      <p class="sur">${echapper(d.sur)}</p>
+      <h2 class="titre">${titre(d.titre)}</h2>
+      <p class="texte">${echapper(d.texte)}</p>
     </div>
-    <div class="capsule-corps">
-      ${parGenre((g) => `<ul class="capsule-pieces" role="list">
-        ${c.pieces[g].map(piece).join("\n        ")}
-      </ul>`)}
-      ${parGenre((g) => `<div class="capsule-ecran">${telephone(c.ecran[g], c.ecranAlt)}</div>`)}
+    <ol class="etapes" aria-label="${echapper(d.etapesAria)}">
+      ${etape(1, e1, `<img class="etape-photo" src="/medias/elle-veste-cintre.webp" alt="${echapper(e1.alt)}" loading="lazy" width="900" height="1125">`)}
+      ${etape(2, e2, `<div class="carte-piece" role="img" aria-label="${echapper(e2.alt)}"><img src="/medias/veste-camel.webp" alt="" loading="lazy" width="603" height="640"><span class="carte-piece-nom">${echapper(d.nomVeste)}</span><span class="carte-piece-sur">${echapper(d.dansDressing)}</span></div>`)}
+      ${etape(3, e3, `<div class="carte-planche">${planche("veste", { alt: e3.alt })}</div>`)}
+    </ol>
+
+    <div class="capsule" id="capsule">
+      <div class="capsule-tete">
+        <p class="sur">${echapper(c.sur)}</p>
+        <h2 class="titre titre-moyen">${titre(c.titre)}</h2>
+        ${parGenre((g) => `<p class="texte">${echapper(c.texte[g])}</p>`)}
+        <p class="texte capsule-complement">${echapper(c.complement)}</p>
+      </div>
+      <div class="capsule-corps">
+        ${parGenre((g) => `<ul class="capsule-pieces" role="list">
+          ${c.pieces[g].map(piece).join("\n          ")}
+        </ul>`)}
+        ${parGenre((g) => `<div class="capsule-ecran">${telephone(c.ecran[g], c.ecranAlt)}</div>`)}
+      </div>
+      <div class="capsule-pied">${boutonGooglePlay(c.cta)}</div>
     </div>
-    <div class="capsule-pied">
-      <p class="capsule-shopping">${echapper(c.shopping)}</p>
-      ${boutonGooglePlay(c.cta)}
+
+    <div class="partenaire">
+      <div class="partenaire-visuel">${compoPartenaire({ alt: pa.alt, dressing: pa.dressing, partenaire: pa.partenaire })}</div>
+      <div class="partenaire-texte">
+        <p class="sur">${echapper(pa.sur)}</p>
+        <h2 class="titre titre-moyen">${titre(pa.titre)}</h2>
+        <p class="texte">${echapper(pa.texte)}</p>
+        <p class="partenaire-explication"><span class="mention-affilie">${echapper(pa.mention)}</span>${echapper(pa.explication)}</p>
+        <a class="lien-fleche" href="${t.marques.chemin}">${echapper(pa.lienMarques)}${FLECHE}</a>
+      </div>
     </div>
   </section>`;
 }
@@ -189,6 +322,7 @@ const SILHOUETTES = ["sablier", "poire", "pomme", "rectangle", "triangle-inverse
 const COUPES_HOMME = ["ajustees", "droites", "amples"];
 function personnalisation(t) {
   const p = t.perso;
+  const e = t.exemple;
   const carte = (titreCarte, texte, visuel) => `<article class="perso-carte">
       <div class="perso-visuel">${visuel}</div>
       <h3>${echapper(titreCarte)}</h3>
@@ -209,6 +343,32 @@ function personnalisation(t) {
           : carte(p.silhouette.homme.titre, p.silhouette.homme.texte, `<div class="saisons">${COUPES_HOMME.map((n, i) => `<figure><img src="/medias/coupe-homme-${n}.webp" alt="" loading="lazy" width="300" height="400"><figcaption>${echapper(p.silhouette.homme.coupes[i])}</figcaption></figure>`).join("")}</div>`)
       )}
     </div>
+    <div class="exemple-profil">
+      <div class="exemple-pieces" role="img" aria-label="${echapper(e.alt)}">${e.pieces.map((f) => `<span><img src="/medias/${f}" alt="" loading="lazy" width="200" height="260"></span>`).join("")}</div>
+      <div class="exemple-texte"><p class="sur">${echapper(e.sur)}</p><p class="exemple-titre">${echapper(e.profil)}</p><p>${echapper(e.texte)}</p></div>
+    </div>
+  </section>`;
+}
+
+/** « Et pour une occasion à venir ? » : deux situations, la soirée planifiée et le week-end en valise. */
+function avance(t) {
+  const a = t.avance;
+  const situation = (s) => `<article class="situation" id="${s.id}">
+      ${parGenre((g) => `<img class="situation-photo" src="/medias/${s.genres[g].photo}" alt="${echapper(s.genres[g].alt)}" loading="lazy" width="900" height="1350">`)}
+      <div class="situation-texte">
+        <p class="sur">${echapper(s.sur)}</p>
+        <h3 class="situation-titre">${titre(s.titre)}</h3>
+        <p>${echapper(s.texte)}</p>
+        <ul class="tirets">${s.points.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul>
+      </div>
+    </article>`;
+  return `<section class="avance" id="${a.id}">
+    <div class="section-tete">
+      <p class="sur">${echapper(a.sur)}</p>
+      <h2 class="titre">${titre(a.titre)}</h2>
+      <p class="texte">${echapper(a.texte)}</p>
+    </div>
+    <div class="situations">${a.situations.map(situation).join("\n    ")}</div>
   </section>`;
 }
 
@@ -237,31 +397,32 @@ function premium(t) {
 }
 
 function accueil(t) {
-  const corps = `${entete(t, true)}
+  const corps = `${entete(t, { surAccueil: true })}
 <main>
-  <section class="hero">
-    <div class="hero-texte">
-      <p class="sur">${echapper(t.hero.sur)}</p>
-      <h1 class="titre titre-hero">${titre(t.hero.titre)}</h1>
-      <p class="texte">${echapper(t.hero.texte)}</p>
-      <div class="boutons">
-        ${boutonGooglePlay(t.hero.googlePlay)}
-        <a class="lien-fleche" href="#capsule">${echapper(t.hero.decouvrir)}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
-      </div>
-      <p class="statut-iphone">${echapper(t.hero.iphone)}</p>
-    </div>
-    ${parGenre((g) => `<figure class="hero-carte" role="img" aria-label="${echapper(t.hero.cartes[g].alt)}">
-      <p class="hero-carte-sur">${echapper(t.hero.cartes[g].sur)}</p>
-      <p class="hero-carte-titre">${titre(t.hero.cartes[g].titre)}</p>
-      ${planche(g)}
-    </figure>`)}
+  ${hero(t)}
+
+  ${chapitre(t.tenue, 0)}
+
+  ${dressing(t)}
+
+  ${chapitre({ ...t.style, points: [] }, 1)}
+
+  <section class="styles">
+    <div class="styles-onglets">${ongletsGenre(t)}</div>
+    ${parGenre((g) => `<div class="styles-genre">
+      <h2 class="titre centre">${titre(t.style.galerie[g].titre)}</h2>
+      ${carrousel(
+        t,
+        "styles-liste",
+        t.style.galerie.aria,
+        t.style.galerie[g].liste.map(([slug, nom, desc]) => `<li><img src="/medias/style-${g}-${slug}.webp" alt="${echapper(`${nom} : ${desc}`)}" loading="lazy" width="480" height="640"><strong>${echapper(nom)}</strong><span>${echapper(desc)}</span></li>`)
+      )}
+    </div>`)}
   </section>
 
-  ${capsule(t)}
+  ${personnalisation(t)}
 
-  ${t.chapitres.map(chapitre).join("\n  ")}
-
-  <div class="cta-intermediaire">${boutonGooglePlay(t.ctaFonctions)}</div>
+  ${avance(t)}
 
   <section class="occasions">
     <div class="centre">
@@ -275,22 +436,6 @@ function accueil(t) {
       t.occasions.liste.map(([cle, libelle]) => `<li><img src="/medias/occasion-${cle}.webp" alt="" loading="lazy" width="480" height="640"><span>${echapper(libelle)}</span></li>`)
     )}
   </section>
-
-  ${chapitre({ ...t.style, id: "style", points: [] }, 1)}
-
-  <section class="styles">
-    ${parGenre((g) => `<div class="styles-genre">
-      <h2 class="titre centre">${titre(t.style.galerie[g].titre)}</h2>
-      ${carrousel(
-        t,
-        "styles-liste",
-        t.style.galerie.aria,
-        t.style.galerie[g].liste.map(([slug, nom, desc]) => `<li><img src="/medias/style-${g}-${slug}.webp" alt="${echapper(`${nom} : ${desc}`)}" loading="lazy" width="480" height="640"><strong>${echapper(nom)}</strong><span>${echapper(desc)}</span></li>`)
-      )}
-    </div>`)}
-  </section>
-
-  ${personnalisation(t)}
 
   <section class="film">
     <div class="centre">
@@ -314,7 +459,79 @@ function accueil(t) {
   </section>
 </main>
 ${pied(t)}`;
-  return document(t, corps, { titrePage: t.titrePage, description: t.description, chemin: t.langue === "fr" ? "/" : "/en/", alternatives: true });
+  return document(t, corps, { titrePage: t.titrePage, description: t.description, chemin: accueilDe(t), alternatives: { fr: "/", en: "/en/" } });
+}
+
+/** La page « Pour les marques » (vouvoiement) : un exemple visuel, le fonctionnement confirmé, le pilote, et la prise de contact. */
+function pageMarques(t, autre) {
+  const m = t.marques;
+  const ex = m.exemple;
+  const fiche = `<div class="fiche-maquette" role="img" aria-label="${echapper(ex.fiche.alt)}">
+        <p class="fiche-entete">✦ ${echapper(ex.fiche.entete)}</p>
+        <div class="fiche-photo"><img src="/medias/cf-bottines.webp" alt="" loading="lazy" width="323" height="351"></div>
+        <p class="fiche-marque">${echapper(ex.fiche.marque)}</p>
+        <p class="fiche-nom">${echapper(ex.fiche.nom)}</p>
+        <span class="fiche-bouton">${echapper(ex.fiche.bouton)}${EXTERNE}</span>
+        <span class="fiche-mention">${echapper(ex.fiche.mention)}</span>
+      </div>`;
+  const c = m.contact;
+  const corps = `${entete(t, { autreLangue: autre })}
+<main class="marques">
+  <section class="marques-hero">
+    <p class="sur">${echapper(m.sur)}</p>
+    <h1 class="titre titre-hero">${titre(m.titre)}</h1>
+    <p class="texte texte-centre">${echapper(m.texte)}</p>
+    <div class="boutons boutons-centre">
+      <a class="bouton bouton-plein" href="#contact">${echapper(m.cta)}</a>
+      <a class="lien-fleche" href="#exemple">${echapper(m.voirExemple)}${FLECHE_BAS}</a>
+    </div>
+  </section>
+
+  <section class="marques-exemple" id="exemple">
+    <div class="section-tete">
+      <p class="sur">${echapper(ex.sur)}</p>
+      <h2 class="titre">${titre(ex.titre)}</h2>
+    </div>
+    <div class="exemple-grille">
+      <div class="exemple-tenue">${compoPartenaire({ alt: ex.alt, dressing: ex.dressing, partenaire: ex.partenaire })}</div>
+      <div class="exemple-zoom" aria-hidden="true">${FLECHE}</div>
+      ${fiche}
+    </div>
+    <ol class="trois-temps">
+      ${ex.etapes.map((e, i) => `<li><span class="etape-numero" aria-hidden="true">${i + 1}</span><h3>${echapper(e.titre)}</h3><p>${echapper(e.texte)}</p></li>`).join("\n      ")}
+    </ol>
+    <p class="note">${echapper(ex.note)}</p>
+  </section>
+
+  <section class="marques-fonctionnement">
+    <h2 class="titre centre">${titre(m.fonctionnement.titre)}</h2>
+    <ul class="fonctions" role="list">
+      ${m.fonctionnement.items.map((x) => `<li><h3>${echapper(x.titre)}</h3><p>${echapper(x.texte)}</p></li>`).join("\n      ")}
+    </ul>
+  </section>
+
+  <section class="marques-pilote">
+    <h2 class="titre">${titre(m.pilote.titre)}</h2>
+    <div>
+      <p class="texte">${echapper(m.pilote.texte)}</p>
+      <ul class="tirets">${m.pilote.points.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul>
+      <p class="texte pilote-fournir">${echapper(m.pilote.aFournir)}</p>
+    </div>
+  </section>
+
+  <section class="marques-contact" id="contact">
+    <h2 class="titre">${titre(c.titre)}</h2>
+    <form class="formulaire-marque" action="mailto:${EMAIL_CONTACT}" method="post" enctype="text/plain" data-email="${EMAIL_CONTACT}" data-objet="${echapper(c.objet)}" data-corps="${echapper(c.corps)}">
+      <label>${echapper(c.marque)}<input name="marque" type="text" autocomplete="organization" required></label>
+      <label>${echapper(c.site)}<input name="site" type="text" inputmode="url" autocomplete="url" placeholder="https://" required></label>
+      <label>${echapper(c.email)}<input name="email" type="email" autocomplete="email" required></label>
+      <button class="bouton bouton-plein" type="submit">${echapper(c.bouton)}</button>
+    </form>
+    <p class="contact-repli">${echapper(c.repli)} <a href="mailto:${EMAIL_CONTACT}?subject=${encodeURIComponent(c.objet)}">${EMAIL_CONTACT}</a></p>
+  </section>
+</main>
+${pied(t)}`;
+  return document(t, corps, { titrePage: m.titrePage, description: m.description, chemin: m.chemin, alternatives: { fr: TEXTES.fr.marques.chemin, en: TEXTES.en.marques.chemin } });
 }
 
 /* Les textes légaux : même lecteur que l'app (markdown.ts), rendu ici en HTML échappé. */
@@ -351,12 +568,12 @@ function rendreBlocs(blocs) {
 
 function pageLegale(t, doc) {
   const source = readFileSync(join(ICI, "..", "docs", "legal", `${doc.slug}.md`), "utf8");
-  const corps = `${entete(t)}
+  const corps = `${entete(t, { autreLangue: "/en/" })}
 <main class="legal">
 ${rendreBlocs(lireMarkdown(source))}
 </main>
 ${pied(t)}`;
-  return document(t, corps, { titrePage: `${doc.titre} — Capsela`, description: doc.sousTitre, chemin: `/legal/${doc.slug}.html`, alternatives: false });
+  return document(t, corps, { titrePage: `${doc.titre} — Capsela`, description: doc.sousTitre, chemin: `/legal/${doc.slug}.html` });
 }
 
 rmSync(DIST, { recursive: true, force: true });
@@ -367,5 +584,9 @@ cpSync(join(ICI, "styles.css"), join(DIST, "styles.css"));
 cpSync(join(ICI, "site.js"), join(DIST, "site.js"));
 writeFileSync(join(DIST, "index.html"), accueil(TEXTES.fr));
 writeFileSync(join(DIST, "en", "index.html"), accueil(TEXTES.en));
+for (const [t, autre] of [[TEXTES.fr, TEXTES.en.marques.chemin], [TEXTES.en, TEXTES.fr.marques.chemin]]) {
+  mkdirSync(join(DIST, t.marques.chemin), { recursive: true });
+  writeFileSync(join(DIST, t.marques.chemin, "index.html"), pageMarques(t, autre));
+}
 for (const doc of DOCUMENTS_LEGAUX) writeFileSync(join(DIST, "legal", `${doc.slug}.html`), pageLegale(TEXTES.fr, doc));
-console.log(`Site construit : 2 accueils, ${DOCUMENTS_LEGAUX.length} pages légales, dans ${DIST}`);
+console.log(`Site construit : 2 accueils, 2 pages marques, ${DOCUMENTS_LEGAUX.length} pages légales, dans ${DIST}`);

@@ -59,7 +59,8 @@ import Badge from "@/components/Badge";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import { degres } from "@/lib/unites";
-import { annoncerTenueSauvegardee } from "@/components/ToastCapsela";
+import { afficherToast, annoncerTenueSauvegardee } from "@/components/ToastCapsela";
+import { porteeLe, tenuePorteeLe } from "@/lib/retourPiece";
 
 /** Icônes des CTA de pièce suggérée (recette 23/08/2026) — trait fin, même style que TabBar, jamais d'emoji. */
 function PlusIcon() {
@@ -433,6 +434,20 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
   // Le manteau trop court qu'une proposition remplace (R-B25) ne se compte jamais d'office.
   const saufIds = [...(exterieur && !exterieurSuggere && !porterExterieur ? [exterieur.id] : []), ...(manteauRemplace ? [manteauRemplace.id] : [])];
   const sauf = saufIds.length ? saufIds : undefined;
+  /**
+   * PORTÉE AUJOURD'HUI (09/12/2026, brief « état du CTA Porter cette tenue ») : lue dans le Journal, daté et rechargé au démarrage
+   * (tenuePorteeLe) — l'état survit à la navigation et à la fermeture de l'app, revient à « Porter » le lendemain ou pour une autre tenue.
+   * `outfitValidated` couvre l'instant du clic, tant que le Journal du jour a bien une entrée.
+   */
+  const maintenantPorte = new Date().getTime();
+  const porteeDuJour =
+    decalage === 0 &&
+    (tenuePorteeLe(state.history, state.outfit, maintenantPorte, saufIds) || (state.outfitValidated && porteeLe(state.history, maintenantPorte) != null));
+  const porterLaTenue = () => {
+    if (porteeDuJour) return;
+    actions.wearOutfitToday(sauf);
+    afficherToast(t("Ta tenue du jour est enregistrée !"));
+  };
   // Une proposition qui remplace un manteau trop court n'a pas d'autre proposition : les autres candidats n'ont pas de longueur connue.
   const autresExterieurs = exterieur && natureExterieur === "couche"
     ? (exterieurSuggere
@@ -1028,21 +1043,26 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
               du brief, et le plus grand élément cliquable de l'écran. */}
           {/* UN JOUR À VENIR NE SE PORTE PAS ENCORE (27/09/2026) : le bouton n'est pas proposé. La ligne « À porter demain — enregistre-la ou
               demande un avis d'ici là » qui le remplaçait est retirée (14/10/2026, demandé : « n'apporte rien ») ; les deux actions restent. */}
-          {decalage > 0 ? null : state.outfitValidated ? (
-            /* Même hauteur que le bouton qu'il remplace (50 px) : valider la
-               tenue ne doit pas déplacer les actions en dessous. */
-            <div className="mt-[8px] flex-shrink-0 flex items-center gap-3 rounded-full py-[9px] px-4" style={{ minHeight: 56, background: "rgba(29,26,22,.07)" }}>
-              <span className="w-8 h-8 rounded-full bg-terracotta-deep text-cream flex items-center justify-center text-base flex-shrink-0">
-                ✓
-              </span>
-              {/* « TENUE CHOISIE ✓ » (12/11/2026, brief, 4) : le retour explicite après « Choisir cette tenue ». Devenu « Bonne journée avec
-                  cette tenue ! » le 17/11/2026 (demandé), avec « Porter cette tenue » pour le bouton, le libellé de l'accueil. */}
-              <div className="text-[13px] text-ink font-semibold" role="status">{t("Bonne journée avec cette tenue !")}</div>
+          {decalage > 0 ? null : porteeDuJour ? (
+            /* « ✓ TENUE PORTÉE » (09/12/2026, brief « état du CTA Porter cette tenue » ; avant : la pastille « Bonne journée avec cette
+               tenue ! », 17/11/2026). Le bouton reste à sa place et à sa taille (56 px) — rien ne bouge en dessous —, devient un statut :
+               fond beige (warm-bg), filet, texte terracotta et coche, sans action. Une seconde validation est impossible : il n'est plus
+               cliquable, et le store ignore une tenue déjà dans le Journal du jour. */
+            <div
+              role="status"
+              aria-label={t("Tenue portée aujourd'hui")}
+              className="mt-[8px] flex-shrink-0 w-full rounded-full t-bouton flex items-center justify-center gap-[10px] px-5 border border-warm-border bg-warm-bg text-sand-text"
+              style={{ minHeight: 56 }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+              {t("Tenue portée")}
             </div>
           ) : (
             <Button
               variante="principal"
-              onClick={vesteWithoutBase ? undefined : () => actions.wearOutfitToday(sauf)}
+              onClick={vesteWithoutBase ? undefined : porterLaTenue}
               disabled={vesteWithoutBase}
               title={vesteWithoutBase ? t("Ajoute un haut, une robe ou une combinaison sous ta veste.") : undefined}
               // LE MÊME BOUTON (Button « claire ») que « Découvrir le look » sur l'accueil
@@ -1591,7 +1611,7 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                 )}
               </div>
             </div>
-            {decalage === 0 && !state.outfitValidated && (
+            {decalage === 0 && !porteeDuJour && (
               <div className="flex items-center justify-between gap-3 mt-4 py-[10px] border-t border-border">
                 <span className="text-[13px] text-ink">{t("Je le porte aussi aujourd'hui")}</span>
                 <Toggle
@@ -1709,7 +1729,7 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
       aReco: aRecoMeteo,
       actionPorter,
       actionsSecondaires,
-      porter: { etat: decalage > 0 ? "a_venir" : state.outfitValidated ? "portee" : "a_porter", desactive: vesteWithoutBase, faire: () => actions.wearOutfitToday(sauf) },
+      porter: { etat: decalage > 0 ? "a_venir" : porteeDuJour ? "portee" : "a_porter", desactive: vesteWithoutBase, faire: porterLaTenue },
       enregistrer: { possible: canSaveOutfit, fait: isOutfitSaved, basculer: () => {
           if (!isOutfitSaved) annoncerTenueSauvegardee(actions.goLooks);
           actions.toggleSaveOutfitLook(exterieur ? [exterieur.id] : undefined);

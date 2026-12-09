@@ -318,6 +318,8 @@ export const EN: Record<string, string> = {
 
   // --- Accueil, carrousel et Ma tenue du jour (12/11/2026) ---
   "Acheter cette pièce": "Buy this piece",
+  "Découvrir la pièce": "Discover the piece",
+  "site du partenaire, nouvel onglet": "partner website, new tab",
   "Lien partenaire": "Partner link",
   "Ajoute au moins 2 pièces à cette tenue pour l'enregistrer.": "Add at least 2 pieces to this outfit to save it.",
   "Ajoute et gère tes pièces": "Add and manage your pieces",
@@ -417,6 +419,9 @@ export const EN: Record<string, string> = {
   "Ta sélection du jour · {n} pièces": "Today's selection · {n} pieces",
   "Ta tenue planifiée": "Your planned outfit",
   "Bonne journée avec cette tenue !": "Have a great day in this outfit!",
+  "Ta tenue du jour est enregistrée !": "Today's outfit is saved!",
+  "Tenue portée": "Outfit worn",
+  "Tenue portée aujourd'hui": "Outfit worn today",
   "Tenue issue du style {style}.": "Outfit from the {style} style.",
   "Tes tenues du jour": "Your outfits of the day",
   "Ton dressing et ta capsule ne couvrent pas encore cette occasion. Quelques pièces de plus suffiront.": "Your wardrobe and capsule don't cover this occasion yet. A few more pieces will do.",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { messagePortee, pieceDeRetour, porteeLe, SEUIL_RETOUR_JOURS } from "../retourPiece";
+import { messagePortee, pieceDeRetour, porteeLe, SEUIL_RETOUR_JOURS, tenuePorteeLe } from "../retourPiece";
 
 const J = 86_400_000;
 const maintenant = new Date(2026, 10, 17, 10, 0).getTime();
@@ -39,5 +39,29 @@ describe("tenue portée aujourd'hui", () => {
     const b = { ts: maintenant - 3600_000 };
     expect(porteeLe([a, b, { ts: maintenant - J }], maintenant)).toBe(b);
     expect(porteeLe([{ ts: maintenant - J }], maintenant)).toBeNull();
+  });
+});
+
+describe("tenue du jour portée (état du bouton « Porter cette tenue »)", () => {
+  const h = [{ ts: maintenant - 2 * 3_600_000, pieceIds: [1, 2, 3] }];
+  it("portée aujourd'hui, mêmes pièces, dans n'importe quel ordre", () => {
+    expect(tenuePorteeLe(h, [3, 1, 2], maintenant)).toBe(true);
+  });
+  it("le manteau montré à part n'empêche pas de la reconnaître", () => {
+    expect(tenuePorteeLe(h, [1, 2, 3, 9], maintenant)).toBe(true);
+  });
+  it("deux pièces mises à part (manteau et manteau remplacé) : reconnue quand l'écran les donne", () => {
+    expect(tenuePorteeLe(h, [1, 2, 3, 8, 9], maintenant, [8, 9])).toBe(true);
+  });
+  it("une autre tenue revient à « Porter »", () => {
+    expect(tenuePorteeLe(h, [1, 2, 4], maintenant)).toBe(false);
+    expect(tenuePorteeLe(h, [1, 2, 3, 8, 9], maintenant)).toBe(false);
+  });
+  it("le lendemain, l'état est réinitialisé", () => {
+    expect(tenuePorteeLe(h, [1, 2, 3], maintenant + J)).toBe(false);
+  });
+  it("sans tenue ni Journal : jamais portée", () => {
+    expect(tenuePorteeLe(h, [], maintenant)).toBe(false);
+    expect(tenuePorteeLe([], [1, 2, 3], maintenant)).toBe(false);
   });
 });

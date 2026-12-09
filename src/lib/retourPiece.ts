@@ -54,3 +54,30 @@ export function porteeLe<T extends Pick<HistoryEntry, "ts">>(historique: readonl
 
 /** La clé d'une liste de pièces, sans ordre : deux tenues aux mêmes pièces ont la même. */
 export const cleSlideIds = (ids: readonly number[]) => [...ids].sort((a, b) => a - b).join(",");
+
+/**
+ * LA TENUE DU JOUR EST-ELLE DÉJÀ PORTÉE ? (09/12/2026, brief « état du CTA Porter cette tenue » : l'état doit survivre à la navigation,
+ * à la fermeture de l'app, se réinitialiser au changement de jour, et revenir à « Porter » pour une autre tenue). Pur, testé.
+ *
+ * La validation est associée à la DATE et à l'IDENTITÉ de la tenue (ses pièces) par le Journal lui-même : « Porter cette tenue » y écrit
+ * une entrée datée, relue au démarrage (outfit_history). Une entrée de CE JOUR (heure locale) aux mêmes pièces dit que la tenue est portée ;
+ * hier, ou une autre tenue, ne le dit pas. L'entrée peut compter une pièce de moins que la tenue affichée : le manteau montré à part dans
+ * « Pour l'extérieur » n'est pas porté tant qu'on ne le choisit pas (`sauf` de wearOutfitToday).
+ */
+export function tenuePorteeLe(
+  historique: readonly Pick<HistoryEntry, "ts" | "pieceIds">[],
+  tenue: readonly number[],
+  maintenant = Date.now(),
+  sauf: readonly number[] = []
+): boolean {
+  if (!tenue.length) return false;
+  const debut = debutDuJour(maintenant);
+  const fin = debut + 86_400_000;
+  const dans = new Set(tenue);
+  const portees = cleSlideIds(tenue.filter((id) => !sauf.includes(id)));
+  return historique.some((h) => {
+    if (h.ts < debut || h.ts >= fin || !h.pieceIds.length || !h.pieceIds.every((id) => dans.has(id))) return false;
+    // Exactement les pièces portées (sans celles mises à part), ou au plus une de moins quand l'écran ne les connaît pas (réouverture).
+    return cleSlideIds(h.pieceIds) === portees || dans.size - new Set(h.pieceIds).size <= 1;
+  });
+}

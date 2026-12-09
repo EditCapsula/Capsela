@@ -66,7 +66,8 @@ Les prévisions météo proviennent d'un service tiers et ne sont pas garanties.
 
 ### Liens partenaires
 
-Certaines pièces du catalogue proposent un bouton « Acheter cette pièce ».
+Certaines pièces du catalogue proposent un bouton « Découvrir la pièce » ou
+« Acheter cette pièce ».
 C'est un lien d'affiliation, signalé comme tel (« Lien partenaire ») : si tu
 achètes après l'avoir suivi, Capsela peut percevoir une commission de la
 marque, sans surcoût pour toi. Le lien passe par la plateforme d'affiliation

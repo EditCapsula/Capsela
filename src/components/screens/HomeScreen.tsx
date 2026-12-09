@@ -37,6 +37,7 @@ import PourLExterieur, { ConseilManteauPlusLong } from "@/components/PourLExteri
 import { couchesPourLaMaison, manteauxPourLaCouche, separerCoucheExterieure, temperatureReelle, temperatureEstMinimale } from "@/lib/coucheExterieure";
 import { momentDeLaCouche, phraseManteauTropLeger } from "@/lib/plafondManteau";
 import { composerSlides, cleTenue as cleSlide, slidesDuSejour, surtitreDeSlide, typeDeJour, type SlideCarrousel, type SlideId } from "@/lib/carrousel";
+import { porteeLe, tenuePorteeLe } from "@/lib/retourPiece";
 import { annoncerTenueSauvegardee } from "@/components/ToastCapsela";
 
 // Les glyphes des accès vivent avec la rangée des accès (AccesAccueil.tsx, 19/11/2026) ; réexportés pour l'écran d'essai.
@@ -416,11 +417,12 @@ export default function HomeScreen() {
   const carrouselActif = !sansGenre && slides.length > 1;
   // PORTÉE AUJOURD'HUI (15/10/2026, demandé) : la tenue du jour validée « Porter cette tenue », ou une tenue du Journal d'aujourd'hui
   // faite des mêmes pièces (le validé ne survit pas toujours à un rechargement ; l'historique, si).
-  const auj = new Date().toDateString();
+  // La même lecture que la page Tenue (tenuePorteeLe, 09/12/2026) : le Journal du jour fait foi, la validation d'hier ne compte plus.
+  const maintenantPorte = new Date().getTime();
   const porteeAujourdhui =
     jourConsulte.decalage === 0 &&
     state.outfit.length > 0 &&
-    (state.outfitValidated || state.history.some((h) => new Date(h.ts).toDateString() === auj && cleSlide(h.pieceIds) === cleSlide(state.outfit)));
+    (tenuePorteeLe(state.history, state.outfit, maintenantPorte) || (state.outfitValidated && porteeLe(state.history, maintenantPorte) != null));
   const piecesDe = (ids: number[]) => ids.map((id) => resolvePool.find((i) => i.id === id)).filter((it): it is Item => Boolean(it));
   const dejaSauvegardee = (ids: number[]) => state.savedLooks.some((l) => cleSlide(l.pieceIds) === cleSlide(ids));
 

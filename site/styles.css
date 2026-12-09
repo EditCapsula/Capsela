@@ -34,7 +34,10 @@ a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px 
 .titre, .hero-carte-titre, .legal h1, .perso-carte h3, .offre h3, .styles-liste strong { font-variation-settings: "opsz" 11; font-optical-sizing: none; }
 .titre { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 4.4vw, 54px); line-height: 1.08; margin: 0 0 18px; }
 .titre em { font-style: italic; color: var(--terracotta); }
-.titre-hero { font-size: clamp(42px, 5vw, 64px); }
+/* Le titre du premier écran : deux lignes au plus, de 320 px à l'ordinateur (09/12/2026, brief : « à 320 px, le titre occupe quatre lignes »). */
+.titre-hero { font-size: clamp(27px, 8vw, 44px); line-height: 1.1; }
+@media (min-width: 960px) { .titre-hero { font-size: clamp(40px, 3.8vw, 54px); } }
+.titre-moyen { font-size: clamp(28px, 3.4vw, 42px); }
 .texte { color: var(--encre-douce); max-width: 34em; margin: 0; font-size: 17.5px; }
 .texte + .texte { margin-top: 12px; }
 .centre { text-align: center; }
@@ -59,41 +62,72 @@ a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px 
 .entete-liens a, .entete-actions a { text-decoration: none; }
 .entete-logo { grid-column: 2; }
 .entete-actions { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 16px; font-size: 13px; font-weight: 600; }
-.lien-premium { display: none; letter-spacing: .12em; text-transform: uppercase; }
+.lien-marques { display: none; letter-spacing: .12em; text-transform: uppercase; font-size: 12.5px; }
+/* Le bouton de l'en-tête, seulement quand celui du premier écran n'est plus visible (site.js) : pas deux boutons l'un sur l'autre. */
+.cta-hero-suivi .entete-telecharger { display: none; }
+.cta-hero-suivi:not(.cta-hero-visible) .entete-telecharger { display: inline-flex; }
 .langue { color: var(--muted); letter-spacing: .08em; padding: 6px 2px; }
-@media (min-width: 1000px) { .entete-liens { display: flex; } .lien-premium { display: inline; } .menu-mobile { display: none; } }
+@media (min-width: 1100px) { .entete-liens { display: flex; } .lien-marques { display: inline; } .menu-mobile { display: none; } }
 @media (max-width: 560px) { .entete { grid-template-columns: auto 1fr; } .entete-logo { grid-column: 1; } .entete-actions { grid-column: 2; gap: 10px; } .logo { height: 26px; } }
 
 /* Le menu des sections sur téléphone et tablette : une icône, une carte qui s'ouvre dessous. */
 .menu-mobile { position: relative; }
-.menu-mobile summary { list-style: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; color: var(--encre); }
+.menu-mobile summary { list-style: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; color: var(--encre); }
 .menu-mobile summary::-webkit-details-marker { display: none; }
 .menu-mobile[open] summary { background: var(--carte); }
 .menu-mobile nav { position: absolute; right: 0; top: calc(100% + 8px); min-width: 220px; display: flex; flex-direction: column; padding: 8px; background: var(--carte); border: 1px solid var(--filet); border-radius: 20px; box-shadow: 0 24px 50px -24px rgba(29, 26, 22, .35); }
 .menu-mobile nav a { padding: 12px 14px; border-radius: 12px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
 .menu-mobile nav a:hover { background: var(--creme); }
+.menu-mobile nav .menu-marques { margin-top: 6px; border-top: 1px solid var(--filet); border-radius: 0 0 12px 12px; color: var(--terracotta); }
+.langue { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 
 /* L'onglet Femme / Homme (site.js) : une seule version visible, femme par défaut. */
 html:not([data-genre="homme"]) [data-pour="homme"] { display: none !important; }
 html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
-.onglets-genre { grid-column: 1 / -1; justify-self: center; display: inline-flex; padding: 4px; border-radius: 999px; background: var(--carte); border: 1px solid var(--filet); }
-.onglets-genre button { border: 0; background: transparent; padding: 8px 22px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+.onglets-genre { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--carte); border: 1px solid var(--filet); }
+.onglets-genre button { border: 0; background: transparent; min-height: 40px; padding: 8px 22px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
 .onglets-genre button[aria-pressed="true"] { background: var(--terracotta); color: var(--sur-terracotta); }
 .onglets-genre button:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
 
-/* Accueil : la promesse de l'app, et sa planche composée par le moteur */
-.hero { max-width: var(--large); margin: 0 auto; padding: clamp(36px, 7vw, 96px) var(--bord); display: grid; gap: 44px; align-items: center; }
-@media (min-width: 960px) { .hero { grid-template-columns: 1.15fr .85fr; gap: 64px; } }
-.hero-carte { margin: 0; justify-self: center; width: min(100%, 460px); background: var(--hero); border-radius: 32px; padding: 26px 24px 28px; box-shadow: 0 36px 70px -40px rgba(29, 26, 22, .45); }
-.hero-carte-sur { margin: 0; text-align: center; font-size: 11.5px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--terracotta); }
-.hero-carte-titre { margin: 6px 0 16px; text-align: center; font-family: var(--serif); font-size: 30px; }
+/*
+ * LE PREMIER ÉCRAN (09/12/2026, briefs du lancement) : la tenue du jour comme première démonstration. Sur téléphone, à 390 × 844, le
+ * bouton Google Play et au moins deux pièces se voient sans défiler : en-tête d'une ligne, titre sur deux lignes, carte resserrée et
+ * planche « hero-home » du moteur (4 pièces, robe et manteau côte à côte). L'ordinateur garde la planche ample.
+ */
+.hero { max-width: var(--large); margin: 0 auto; padding: 22px var(--bord) clamp(40px, 7vw, 96px); display: grid; gap: 26px; align-items: center; }
+@media (min-width: 960px) { .hero { grid-template-columns: 1.2fr .8fr; gap: 56px; padding-top: clamp(32px, 4vw, 64px); } }
+.hero .texte { font-size: 16.5px; }
+.hero .boutons { margin-top: 22px; gap: 12px 22px; }
+.hero-gratuit { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.plateformes { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 12.5px; color: var(--muted); }
+.plateformes strong { font-weight: 600; color: var(--encre); margin-right: 6px; }
+@media (max-width: 959px) { .plateformes li:not(.a-venir) { display: none; } }
+.hero-visuel { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.hero-carte { margin: 0; width: min(100%, 430px); background: var(--hero); border-radius: 28px; padding: 16px 16px 18px; box-shadow: 0 36px 70px -40px rgba(29, 26, 22, .45); }
+@media (min-width: 960px) { .hero-carte { padding: 24px 24px 26px; border-radius: 32px; } }
+.hero-carte-tete { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.hero-occasion { font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--terracotta); }
+.hero-meteo { flex: none; font-size: 12.5px; font-weight: 600; padding: 4px 12px; border-radius: 999px; background: var(--carte); border: 1px solid var(--filet); }
+.hero-carte-titre { margin: 4px 0 6px; font-family: var(--serif); font-size: 26px; line-height: 1.15; }
+@media (min-width: 960px) { .hero-carte-titre { font-size: 30px; margin: 8px 0 12px; } }
 .hero-carte-titre em { font-style: italic; color: var(--terracotta); }
+.planche-ordi { display: none; }
+@media (min-width: 960px) { .planche-ordi { display: block; } .planche-mobile { display: none; } }
+.hero-carte figcaption { margin-top: 10px; }
+.hero-pourquoi { margin: 0; font-size: 14px; line-height: 1.5; color: var(--encre-douce); }
+.legende { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12px; color: var(--muted); }
+.legende-suggeree::before { content: "✦ "; color: var(--terracotta); }
+.legende-exemple { margin-left: auto; font-style: italic; }
 .planche { position: relative; width: 100%; }
 /* L'ombre de l'app (FlatLayCapsela, « douce ») : 6 px de décalage, 12 px de flou, jamais noire. */
 .pl { position: absolute; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(29, 26, 22, .12)); }
+/* Les légendes posées sur une planche : en HTML, nettes à toutes les tailles, sous la pièce qu'elles nomment. */
+.etiquette { position: absolute; z-index: 100; transform: translate(-50%, -40%); white-space: nowrap; padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; background: var(--carte); color: var(--encre-douce); border: 1px solid var(--filet); }
+.etiquette-suggeree, .etiquette-partenaire { background: var(--terracotta); color: var(--sur-terracotta); border-color: var(--terracotta); }
+@media (min-width: 640px) { .etiquette { font-size: 11px; padding: 5px 12px; } }
 
 /* La capsule : la sélection que Capsela propose, juste après l'accueil */
-.capsule { padding: clamp(48px, 7vw, 100px) var(--bord); background: var(--carte); border-block: 1px solid var(--filet); }
+.capsule { max-width: var(--large); margin: clamp(48px, 7vw, 88px) auto 0; padding: clamp(28px, 5vw, 64px) clamp(16px, 4vw, 56px); background: var(--carte); border: 1px solid var(--filet); border-radius: 32px; }
 .capsule-tete { max-width: 760px; margin: 0 auto; text-align: center; }
 .capsule-tete .texte { margin-inline: auto; }
 .capsule-complement { color: var(--muted); }
@@ -108,8 +142,7 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .piece-lien { margin-top: 4px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--terracotta); }
 .piece-partenaire { font-size: 11.5px; color: var(--muted); }
 .capsule-ecran { justify-self: center; }
-.capsule-pied { max-width: 760px; margin: 40px auto 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-.capsule-shopping { margin: 0; font-size: 15px; color: var(--muted); }
+.capsule-pied { max-width: 760px; margin: 36px auto 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
 
 /* Chapitres : photo éditoriale et vraie capture de l'app */
 .chapitre { max-width: var(--large); margin: 0 auto; padding: clamp(56px, 8vw, 110px) var(--bord); display: grid; gap: 56px; align-items: center; }
@@ -124,6 +157,65 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .tirets li { display: flex; gap: 14px; color: var(--encre-douce); }
 .tirets li::before { content: ""; flex: none; width: 18px; height: 2px; margin-top: .8em; background: var(--terracotta); }
 .cta-intermediaire { display: flex; justify-content: center; padding: 0 var(--bord) clamp(48px, 7vw, 90px); }
+
+/* « Dois-je photographier toute mon armoire ? » : la veste camel en trois temps, la capsule, la pièce partenaire. */
+.dressing { padding: clamp(48px, 8vw, 110px) var(--bord); }
+.section-tete { max-width: 760px; margin: 0 auto; text-align: center; }
+.section-tete .texte { margin-inline: auto; }
+.etapes { list-style: none; max-width: 1040px; margin: 36px auto 0; padding: 0; display: grid; gap: 14px; counter-reset: etape; }
+.etape { display: grid; grid-template-columns: 118px 1fr; gap: 16px; align-items: center; }
+@media (min-width: 760px) { .etapes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .etape { grid-template-columns: 1fr; align-items: start; } }
+.etape-visuel { aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; background: var(--carte); border: 1px solid var(--filet); }
+/* La photo de l'étape 1 (09/12/2026, fournie par la propriétaire) : la veste au cintre, à droite de l'image, reste dans le cadre. */
+.etape-photo { width: 100%; height: 100%; object-fit: cover; object-position: 72% 40%; }
+.carte-piece { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 14%; }
+.carte-piece img { width: 100%; flex: 1; min-height: 0; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(29, 26, 22, .12)); }
+.carte-piece-nom { margin-top: 8px; font-size: 13px; font-weight: 600; text-align: center; }
+.carte-piece-sur { font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); text-align: center; }
+@media (max-width: 759px) { .carte-piece { padding: 12%; } .carte-piece-nom, .carte-piece-sur { display: none; } }
+.carte-planche { height: 100%; display: flex; align-items: center; padding: 8%; background: var(--hero); }
+.etape-texte h3 { margin: 8px 0 4px; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.etape-texte p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+.etape-numero { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--terracotta); color: var(--terracotta); font-size: 12.5px; font-weight: 600; }
+.partenaire { max-width: 1040px; margin: clamp(48px, 7vw, 88px) auto 0; display: grid; gap: 28px; align-items: center; }
+@media (min-width: 860px) { .partenaire { grid-template-columns: .9fr 1.1fr; gap: 56px; } }
+.partenaire-visuel { background: var(--hero); border-radius: 28px; padding: 8% 7%; }
+.compo-partenaire { display: grid; grid-template-columns: 1.15fr 1fr; gap: 6%; align-items: end; }
+.compo-groupe { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+.compo-pieces { position: relative; width: 100%; aspect-ratio: 3 / 4.4; }
+.compo-pieces img, .compo-cadre img { position: absolute; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(29, 26, 22, .12)); }
+.compo-pull { left: 0; top: 0; width: 66%; height: 52%; object-position: left top; }
+.compo-pantalon { right: 0; bottom: 0; width: 56%; height: 74%; object-position: right bottom; }
+.compo-cadre { position: relative; width: 100%; aspect-ratio: 1; border: 1.5px solid var(--terracotta); border-radius: 22px; background: var(--carte); }
+.compo-cadre img { inset: 14%; width: 72%; height: 72%; }
+.compo-legende { white-space: nowrap; padding: 4px 12px; border-radius: 999px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; background: var(--carte); color: var(--encre-douce); border: 1px solid var(--filet); }
+.compo-legende-partenaire { background: var(--terracotta); color: var(--sur-terracotta); border-color: var(--terracotta); }
+@media (min-width: 640px) { .compo-legende { font-size: 11px; } }
+.partenaire-explication { margin: 16px 0 20px; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+.mention-affilie { display: inline-block; margin-right: 8px; padding: 2px 10px; border-radius: 999px; background: var(--filet); color: var(--encre-douce); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; vertical-align: 1px; }
+
+/* « Et pour une occasion à venir ? » : la soirée planifiée, le week-end en valise. */
+.avance { padding: clamp(48px, 8vw, 110px) var(--bord); }
+.situations { max-width: 1040px; margin: 36px auto 0; display: grid; gap: 18px; }
+@media (min-width: 860px) { .situations { grid-template-columns: 1fr 1fr; gap: 24px; } }
+.situation { background: var(--carte); border: 1px solid var(--filet); border-radius: 28px; overflow: hidden; }
+.situation-photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: center 30%; }
+.situation-texte { padding: 22px 22px 26px; }
+.situation-texte > p:not(.sur) { margin: 0; color: var(--encre-douce); font-size: 16px; }
+.situation-titre { font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.15; margin: 0 0 10px; font-variation-settings: "opsz" 11; }
+.situation-titre em { font-style: italic; color: var(--terracotta); }
+.situation .tirets { margin-top: 14px; }
+
+/* L'exemple de profil : ce que la capsule privilégie pour lui. */
+.exemple-profil { max-width: 1040px; margin: 24px auto 0; display: grid; gap: 18px; align-items: center; padding: 20px; background: var(--creme); border: 1px solid var(--filet); border-radius: 26px; }
+@media (min-width: 760px) { .exemple-profil { grid-template-columns: 1fr 1.1fr; gap: 32px; padding: 26px; } }
+.exemple-pieces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.exemple-pieces span { aspect-ratio: 4 / 5; display: flex; align-items: center; justify-content: center; padding: 12%; background: var(--carte); border: 1px solid var(--filet); border-radius: 16px; }
+.exemple-pieces img { width: 100%; height: 100%; object-fit: contain; }
+.exemple-texte .sur { margin-bottom: 6px; }
+.exemple-titre { margin: 0 0 6px; font-weight: 600; }
+.exemple-texte p:last-child { margin: 0; color: var(--encre-douce); font-size: 15.5px; }
+.styles-onglets { display: flex; justify-content: center; margin-bottom: 18px; }
 
 /* Les carrousels (occasions, styles) : un aperçu de la carte suivante, un fondu au bord, une invitation à faire défiler. */
 .carrousel { position: relative; }
@@ -183,12 +275,13 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .premium { padding: clamp(48px, 8vw, 110px) var(--bord); max-width: 1080px; margin: 0 auto; text-align: center; }
 .offres { display: grid; gap: 18px; margin: 40px 0 0; text-align: left; }
 @media (min-width: 860px) { .offres { grid-template-columns: .85fr 1.15fr; align-items: stretch; } }
-.offre { background: var(--carte); border: 1px solid var(--filet); border-radius: 26px; padding: 26px; }
+.offre { min-width: 0; background: var(--carte); border: 1px solid var(--filet); border-radius: 26px; padding: 26px; }
 .offre h3 { font-family: var(--serif); font-weight: 400; font-size: 28px; margin: 0; }
 .offre h3 em { font-style: italic; color: var(--terracotta); }
 .offre .tirets { margin-top: 16px; }
 .offre-premium { border-color: var(--terracotta); }
-.prix-cartes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+.prix-cartes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
+@media (max-width: 359px) { .offre { padding: 20px 16px; } .prix-carte { padding: 12px; } .prix-montant { font-size: 25px; } }
 .prix-carte { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: 18px; background: var(--creme); border: 1px solid var(--filet); }
 .prix-nom { font-size: 11.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--terracotta); }
 .prix-montant { font-family: var(--sans); font-size: 30px; font-weight: 600; letter-spacing: -.01em; color: var(--encre); }
@@ -212,10 +305,62 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .pied { background: var(--encre); color: var(--sable); padding: 48px var(--bord) 32px; font-size: 14px; }
 .pied-haut { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; }
 .pied-haut a { color: var(--creme); }
+.pied-contact { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .pied-legal { display: flex; flex-wrap: wrap; gap: 10px 22px; }
 .pied-legal span { width: 100%; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; font-size: 11px; }
 .pied-legal a { color: var(--creme); opacity: .85; text-decoration: none; }
 .pied-droits { margin-top: 28px; opacity: .6; font-size: 12px; }
+
+/* La page « Pour les marques » (09/12/2026) */
+.marques-hero { max-width: 900px; margin: 0 auto; padding: clamp(36px, 7vw, 96px) var(--bord) clamp(28px, 4vw, 56px); text-align: center; }
+.marques-exemple { padding: clamp(40px, 6vw, 80px) var(--bord); background: var(--carte); border-block: 1px solid var(--filet); }
+.exemple-grille { max-width: 980px; margin: 36px auto 0; display: grid; gap: 14px; align-items: center; justify-items: center; }
+@media (min-width: 860px) { .exemple-grille { grid-template-columns: 1fr auto 320px; gap: 28px; } }
+.exemple-tenue { width: min(100%, 460px); background: var(--hero); border-radius: 28px; padding: 8% 7%; }
+.exemple-zoom { color: var(--terracotta); transform: rotate(90deg); }
+@media (min-width: 860px) { .exemple-zoom { transform: none; } }
+.fiche-maquette { width: min(100%, 320px); background: var(--creme); border: 1px solid var(--filet); border-radius: 28px; padding: 18px 18px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; box-shadow: 0 30px 60px -36px rgba(29, 26, 22, .4); }
+.fiche-entete { align-self: flex-start; margin: 0 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--terracotta); }
+.fiche-photo { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 14%; background: var(--carte); border-radius: 20px; }
+.fiche-photo img { width: 100%; height: 100%; object-fit: contain; }
+.fiche-marque { margin: 14px 0 2px; font-size: 11.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.fiche-nom { margin: 0 0 14px; font-family: var(--serif); font-size: 24px; font-variation-settings: "opsz" 11; }
+.fiche-bouton { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; border-radius: 999px; background: var(--terracotta); color: var(--sur-terracotta); font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.fiche-mention { margin-top: 12px; padding: 3px 12px; border-radius: 999px; background: var(--filet); font-size: 11.5px; color: var(--encre-douce); }
+.trois-temps { list-style: none; max-width: 980px; margin: 36px auto 0; padding: 0; display: grid; gap: 22px; }
+@media (min-width: 860px) { .trois-temps { grid-template-columns: repeat(3, 1fr); gap: 28px; } }
+.trois-temps h3 { margin: 8px 0 4px; font-size: 16px; font-weight: 600; }
+.trois-temps p { margin: 0; font-size: 15px; color: var(--encre-douce); }
+.note { max-width: 980px; margin: 26px auto 0; font-size: 13px; font-style: italic; color: var(--muted); text-align: center; }
+.marques-fonctionnement { padding: clamp(48px, 7vw, 96px) var(--bord); max-width: var(--large); margin: 0 auto; }
+.fonctions { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.fonctions li { background: var(--carte); border: 1px solid var(--filet); border-radius: 22px; padding: 20px; }
+.fonctions h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+.fonctions p { margin: 0; font-size: 15px; color: var(--encre-douce); }
+.marques-pilote { max-width: 1040px; margin: 0 auto; padding: 0 var(--bord) clamp(48px, 7vw, 96px); display: grid; gap: 12px 56px; }
+@media (min-width: 860px) { .marques-pilote { grid-template-columns: .8fr 1.2fr; } }
+.pilote-fournir { margin-top: 18px !important; color: var(--muted); font-size: 15.5px; }
+.marques-contact { padding: clamp(48px, 7vw, 96px) var(--bord); background: var(--hero); text-align: center; }
+.formulaire-marque { max-width: 520px; margin: 28px auto 0; display: grid; gap: 14px; text-align: left; }
+.formulaire-marque label { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; font-weight: 600; }
+.formulaire-marque input { font: inherit; font-size: 16px; font-weight: 400; padding: 13px 16px; border-radius: 14px; border: 1px solid var(--sable); background: var(--carte); color: var(--encre); }
+.formulaire-marque input:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 1px; }
+.formulaire-marque .bouton { justify-self: center; margin-top: 8px; border: 0; cursor: pointer; font-family: inherit; }
+.bouton:focus-visible, button:focus-visible { outline: 2px solid var(--encre); outline-offset: 3px; }
+.contact-repli { margin: 22px 0 0; font-size: 14px; color: var(--muted); }
+.contact-repli a { color: var(--terracotta); }
+
+/* Le bandeau de mesure d'audience (09/12/2026) : celui de l'app, deux boutons de même taille. */
+.bandeau-consentement { position: fixed; z-index: 200; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); max-width: 520px; margin: 0 auto; padding: 18px 20px 16px; background: var(--carte); border: 1px solid var(--filet); border-radius: 24px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .18); }
+.bandeau-consentement[hidden] { display: none; }
+.bandeau-titre { margin: 0; font-weight: 600; font-size: 15px; }
+.bandeau-texte { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--encre-douce); }
+.bandeau-texte a { color: var(--terracotta); }
+.bandeau-boutons { display: flex; gap: 10px; margin-top: 14px; }
+.bandeau-boutons button { flex: 1; min-height: 46px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+.bandeau-refuser { background: var(--creme); color: var(--encre); border: 1px solid var(--filet); }
+.bandeau-accepter { background: var(--terracotta); color: var(--sur-terracotta); border: 1px solid var(--terracotta); }
+.pied-cookies { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 
 /* Pages légales */
 .legal { max-width: 760px; margin: 0 auto; padding: 48px 16px 80px; }

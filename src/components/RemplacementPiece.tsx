@@ -13,14 +13,15 @@ import { alternativesClassees, estSuggestion, justificationRemplacement, lienAff
 import MentionPartenaire, { REL_PARTENAIRE } from "@/components/MentionPartenaire";
 import { useCapsela } from "@/lib/store";
 import type { Item } from "@/lib/types";
+import { t } from "@/lib/langue";
 
 /**
  * LE FLAT LAY INTERACTIF (12/11/2026, brief « Flat lay interactif et remplacement des articles », lib/remplacementPiece.ts).
  *
  * Toucher une pièce d'un flat lay ouvre une feuille sur l'écran, le look restant visible dessous : le visuel en grand, la marque
  * (seulement si elle est connue), le nom, et deux actions — « Voir » (la fiche existante) et « Remplacer ». Une SUGGESTION de la capsule
- * garde sa marque « Suggestion », et y ajoute « Acheter cette pièce » quand un lien d'affiliation valide est renseigné (lien ouvert comme
- * partout dans l'app : un lien externe, nouvel onglet ou navigateur du téléphone). Rien d'autre : pas de description.
+ * garde sa marque « Suggestion » ; son action principale est « Découvrir la pièce » (09/12/2026), qui ouvre le lien d'affiliation quand il
+ * est valide (lien externe, nouvel onglet ou navigateur du téléphone), sinon la fiche de suggestion. Rien d'autre : pas de description.
  *
  * « Remplacer » montre les alternatives en grille, la meilleure d'abord ; en toucher une remplace CETTE pièce seulement, ferme la feuille
  * et laisse six secondes « Annuler » (le message commun, ToastCapsela). L'écran qui pose le flat lay dit comment le remplacement s'applique (`appliquer`) : la tenue
@@ -209,11 +210,22 @@ export function useContexteLook(p: { occasion: ContexteLook["occasion"]; weather
   };
 }
 
+const IconeLienExterne = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />
+  </svg>
+);
+const IconeRemplacer = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M20 8a8 8 0 0 0-14.5-2.5L4 7M4 3v4h4M4 16a8 8 0 0 0 14.5 2.5L20 17M20 21v-4h-4" />
+  </svg>
+);
+
 /**
  * LA VUE D'UNE PIÈCE DU LOOK (13/11/2026, harmonisation des fiches) : la même feuille courte partout où une pièce est vue dans un look —
  * flat lays, grille « Les pièces de ton look », idée de look, avis d'un proche. La provenance en tête, la photo entière, la marque, le
- * nom ; « Voir » (la fiche complète, ou la fiche de suggestion), « Remplacer » seulement là où la tenue se modifie, « Acheter cette pièce »
- * pour une suggestion au lien valide.
+ * nom ; « Voir » (la fiche complète) ou, pour une suggestion, « Découvrir la pièce » (le lien partenaire valide, sinon la fiche de
+ * suggestion), puis « Remplacer » seulement là où la tenue se modifie.
  */
 export function VuePiece({ piece, onFermer, onVoir, onRemplacer }: { piece: Item | null; onFermer: () => void; onVoir: (p: Item) => void; onRemplacer?: () => void }) {
   const suggestion = piece ? estSuggestion(piece) : false;
@@ -231,19 +243,15 @@ export function VuePiece({ piece, onFermer, onVoir, onRemplacer }: { piece: Item
               {piece.name}
             </h2>
           </div>
-          {/* LES ACTIONS (13/11/2026, planche « Feuille courte ») : empilées, pleine largeur ; « Voir » en action principale, « Remplacer »
-              là où la tenue se modifie, « Acheter cette pièce » pour une suggestion au lien valide — en contour, avec leur icône (sans icône pour « Acheter », 02/12/2026, demandé). Les
-              libellés courts sont demandés ; les lecteurs d'écran entendent le sens complet. */}
+          {/* LES ACTIONS (13/11/2026, planche « Feuille courte ») : empilées, pleine largeur ; libellés courts, sens complet pour les
+              lecteurs d'écran.
+              DEUX ACTIONS AU PLUS POUR UNE SUGGESTION (09/12/2026, brief « Fenêtre Suggestion Capsela » : « réduire les trois CTA à deux »).
+              « Voir » et « Acheter cette pièce » fusionnent en « Découvrir la pièce » : le lien partenaire quand il est valide (même
+              ouverture qu'avant, même question d'achat), sinon la fiche de suggestion. « Remplacer » reste la seconde action, en contour,
+              avec une icône discrète. La mention « Lien partenaire » reste sous les boutons, sans interaction. Une pièce du dressing garde
+              « Voir » et « Remplacer » sans changement. */}
           <div className="flex flex-col gap-[10px] mt-5">
-            <Button variante="principal" onClick={() => onVoir(piece)} aria-label={`Voir la fiche complète de ${piece.name}`}>
-              Voir
-            </Button>
-            {onRemplacer && (
-              <Button variante="contour" onClick={onRemplacer} aria-label={`Remplacer ${piece.name} dans ce look`}>
-                Remplacer
-              </Button>
-            )}
-            {lien && (
+            {lien ? (
               <a
                 href={lien}
                 onClick={() => {
@@ -253,13 +261,25 @@ export function VuePiece({ piece, onFermer, onVoir, onRemplacer }: { piece: Item
                 }}
                 target="_blank"
                 rel={REL_PARTENAIRE}
-                className="flex items-center justify-center gap-[8px] rounded-full border border-border text-terracotta t-bouton cursor-pointer"
+                aria-label={`${t("Découvrir la pièce")} : ${piece.name} (${t("site du partenaire, nouvel onglet")})`}
+                className="flex items-center justify-center gap-[10px] rounded-full bg-terracotta-deep active:bg-terracotta-hover text-cream t-bouton px-5 cursor-pointer"
                 style={{ minHeight: 52 }}
               >
-                Acheter cette pièce
+                {t("Découvrir la pièce")}
+                <IconeLienExterne />
               </a>
+            ) : (
+              <Button variante="principal" onClick={() => onVoir(piece)} aria-label={`Voir la fiche complète de ${piece.name}`}>
+                {suggestion ? t("Découvrir la pièce") : "Voir"}
+              </Button>
             )}
-            {lien && <MentionPartenaire className="text-center" />}
+            {onRemplacer && (
+              <Button variante="contour" onClick={onRemplacer} aria-label={`Remplacer ${piece.name} dans ce look`}>
+                {suggestion && <IconeRemplacer />}
+                Remplacer
+              </Button>
+            )}
+            {lien && <MentionPartenaire className="text-center mt-[6px]" />}
           </div>
         </>
       )}

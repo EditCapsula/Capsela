@@ -37,6 +37,20 @@ Un second projet Vercel, dans le même dépôt :
 4. L'adresse : décidée plus tard. Si le site prend `capsela.app`, l'app web passe sur `app.capsela.app`, et les adresses de retour
    de connexion (Supabase, Google, Apple) changent avec elle.
 
+## Pages
+
+- `/` et `/en/` : l'accueil (tenue du jour, puis quatre questions, Premium, FAQ).
+- `/marques/` et `/en/brands/` : la page « Pour les marques » (vouvoiement). La prise de contact ouvre la messagerie avec un message
+  prérempli vers l'adresse de contact : aucun service de formulaire n'est relié au site.
+- Les planches (hero ordinateur et téléphone, veste camel) sortent du moteur de l'app : `npx vitest run --config vitest.audit.config.mts scripts/planche-site.audit.ts`.
+
+## Mesure d'audience
+
+Google Analytics, avec le même ID de mesure que l'app (`ID_MESURE_CAPSELA`, `src/lib/mesureAudience.ts` ; la variable `GA_ID` du
+projet Vercel du site le remplace). Rien n'est chargé avant « Accepter » dans le bandeau ; « Gérer les cookies », en pied de page,
+repose la question. La propriété utilisateur `plateforme_capsela` vaut `site`. Événements : `clic_store` (`store`, `emplacement`) et
+`demande_marque` (le formulaire des marques a ouvert la messagerie ; l'envoi lui-même ne se voit pas depuis le site).
+
 ## À compléter
 
 - Les mentions légales (SIREN, adresse) : dans `docs/legal`, puis `npm run legal:generer` pour l'app ; le site les relit à chaque construction.
@@ -44,3 +58,4 @@ Un second projet Vercel, dans le même dépôt :
 - Le lien App Store, quand l'app iPhone sera publique : remplacer le statut « Version iPhone bientôt disponible » (`hero.iphone` dans `site/textes.mjs`) par un second bouton.
 - Les liens partenaires des pièces de la capsule (`PIECES_CAPSULE`, `lien: null`) : après la déclaration du site comme espace promotionnel chez Awin, et pour des pièces en stock.
 - Le film est en français, y compris sur la page anglaise.
+- Le nom d'une marque partenaire sur la page des marques : seulement une fois le partenariat confirmé (la fiche montrée est une maquette).
