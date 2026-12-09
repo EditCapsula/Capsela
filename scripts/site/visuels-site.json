@@ -3,18 +3,174 @@
   "base": "https://tkrbzrazejrxavtfspll.supabase.co/storage/v1/object/public/catalog-images/",
   "refaire": true,
   "pieces": [
-    { "fichier": "cf-manteau", "chemin": "femme/manteaux-exterieurs/584-1789485824634.webp", "taille": "1024x1536", "description": "a straight camel wool coat, notched lapels, below the knee" },
-    { "fichier": "cf-pull", "chemin": "femme/pulls-gilets/343.webp", "taille": "1024x1536", "description": "a fine black merino roll-neck sweater with ribbed cuffs and hem" },
-    { "fichier": "cf-pantalon", "chemin": "femme/pantalons/159.webp", "taille": "1024x1536", "description": "wide-leg beige wool trousers with front pleats, a visible waistband with belt loops and a button, full length" },
-    { "fichier": "cf-bottines", "chemin": "femme/chaussures/588-1789485902973.webp", "taille": "1024x1024", "description": "a pair of cognac leather ankle boots with a block heel, matte smooth calf leather, visible welt stitching" },
-    { "fichier": "cf-cabas", "chemin": "femme/sacs/52.webp", "taille": "1024x1024", "description": "a cognac grained leather tote bag with two handles, matte leather, visible edge stitching" },
-    { "fichier": "cf-foulard", "chemin": "unisexe/accessoires/737-1792045912377.webp", "taille": "1024x1024", "description": "a terracotta silk scarf, softly knotted, with a subtle satin sheen and natural drape" },
-    { "fichier": "p-manteau", "chemin": "homme/manteaux-exterieurs/370.webp", "taille": "1024x1536", "description": "a long single-breasted camel wool overcoat for men, notched lapels" },
-    { "fichier": "p-chemise", "chemin": "homme/hauts/157-1793546908969.webp", "taille": "1024x1536", "description": "a sky-blue cotton poplin shirt for men, buttoned, with collar and cuffs" },
-    { "fichier": "p-pantalon", "chemin": "homme/pantalons/128.webp", "taille": "1024x1536", "description": "beige pleated wool trousers for men, a visible waistband with belt loops and a button, full length" },
-    { "fichier": "p-bottines", "chemin": "homme/chaussures/702-1792044082005.webp", "taille": "1024x1024", "description": "a pair of dark brown leather Chelsea boots for men, matte calf leather, elastic side panels, pull tabs" },
-    { "fichier": "p-echarpe", "chemin": "homme/accessoires/375.webp", "taille": "1024x1536", "description": "a thick grey wool scarf with fringed ends, soft knit texture" },
-    { "fichier": "p-pull", "chemin": "homme/pulls-gilets/543-1787592695115.webp", "taille": "1024x1536", "description": "a fine black wool roll-neck sweater for men with ribbed cuffs and hem" },
-    { "fichier": "veste-camel", "chemin": "femme/vestes-blazers/709-1792044292429.webp", "taille": "1024x1024", "description": "a short camel boiled-wool jacket with a shirt collar, two flap chest pockets, black buttons and contrast piping" }
+    {
+      "fichier": "cf-manteau",
+      "chemin": "femme/manteaux-exterieurs/584-1789485824634.webp",
+      "taille": "1024x1536",
+      "description": "a straight camel wool coat, notched lapels, below the knee"
+    },
+    {
+      "fichier": "cf-pull",
+      "chemin": "femme/pulls-gilets/343.webp",
+      "taille": "1024x1536",
+      "description": "a fine black merino roll-neck sweater with ribbed cuffs and hem"
+    },
+    {
+      "fichier": "cf-pantalon",
+      "chemin": "femme/pantalons/159.webp",
+      "taille": "1024x1536",
+      "description": "wide-leg beige wool trousers with front pleats, a visible waistband with belt loops and a button, full length"
+    },
+    {
+      "fichier": "cf-bottines",
+      "chemin": "femme/chaussures/588-1789485902973.webp",
+      "taille": "1024x1024",
+      "description": "a pair of cognac leather ankle boots with a block heel, matte smooth calf leather, visible welt stitching"
+    },
+    {
+      "fichier": "cf-cabas",
+      "chemin": "femme/sacs/52.webp",
+      "taille": "1024x1024",
+      "description": "a cognac grained leather tote bag with two handles, matte leather, visible edge stitching"
+    },
+    {
+      "fichier": "cf-foulard",
+      "chemin": "unisexe/accessoires/737-1792045912377.webp",
+      "taille": "1024x1024",
+      "description": "a terracotta silk scarf, softly knotted, with a subtle satin sheen and natural drape"
+    },
+    {
+      "fichier": "p-manteau",
+      "chemin": "homme/manteaux-exterieurs/370.webp",
+      "taille": "1024x1536",
+      "description": "a long single-breasted camel wool overcoat for men, notched lapels"
+    },
+    {
+      "fichier": "p-chemise",
+      "chemin": "homme/hauts/157-1793546908969.webp",
+      "taille": "1024x1536",
+      "description": "a sky-blue cotton poplin shirt for men, buttoned, with collar and cuffs"
+    },
+    {
+      "fichier": "p-pantalon",
+      "chemin": "homme/pantalons/128.webp",
+      "taille": "1024x1536",
+      "description": "beige pleated wool trousers for men, a visible waistband with belt loops and a button, full length"
+    },
+    {
+      "fichier": "p-bottines",
+      "chemin": "homme/chaussures/702-1792044082005.webp",
+      "taille": "1024x1024",
+      "description": "a pair of dark brown leather Chelsea boots for men, matte calf leather, elastic side panels, pull tabs"
+    },
+    {
+      "fichier": "p-echarpe",
+      "chemin": "homme/accessoires/375.webp",
+      "taille": "1024x1536",
+      "description": "a thick grey wool scarf with fringed ends, soft knit texture"
+    },
+    {
+      "fichier": "p-pull",
+      "chemin": "homme/pulls-gilets/543-1787592695115.webp",
+      "taille": "1024x1536",
+      "description": "a fine black wool roll-neck sweater for men with ribbed cuffs and hem"
+    },
+    {
+      "fichier": "veste-camel",
+      "chemin": "femme/vestes-blazers/709-1792044292429.webp",
+      "taille": "1024x1024",
+      "description": "a short camel boiled-wool jacket with a shirt collar, two flap chest pockets, black buttons and contrast piping"
+    }
+  ],
+  "traiterPieces": false,
+  "recherches": [
+    {
+      "fichier": "cap-f-pull",
+      "genre": "femme",
+      "mots": [
+        "pull",
+        "col v"
+      ]
+    },
+    {
+      "fichier": "cap-f-jupe",
+      "genre": "femme",
+      "mots": [
+        "jupe"
+      ]
+    },
+    {
+      "fichier": "cap-f-baskets",
+      "genre": "femme",
+      "mots": [
+        "basket",
+        "blanc"
+      ]
+    },
+    {
+      "fichier": "cap-f-tshirt",
+      "genre": "femme",
+      "mots": [
+        "t-shirt",
+        "blanc"
+      ]
+    },
+    {
+      "fichier": "cap-f-collier",
+      "genre": "femme",
+      "mots": [
+        "collier"
+      ]
+    },
+    {
+      "fichier": "cap-f-echarpe",
+      "genre": "femme",
+      "mots": [
+        "écharpe"
+      ]
+    },
+    {
+      "fichier": "cap-h-pull",
+      "genre": "homme",
+      "mots": [
+        "pull",
+        "col v"
+      ]
+    },
+    {
+      "fichier": "cap-h-manteau",
+      "genre": "homme",
+      "mots": [
+        "manteau"
+      ]
+    },
+    {
+      "fichier": "cap-h-sac",
+      "genre": "homme",
+      "mots": [
+        "sac"
+      ]
+    },
+    {
+      "fichier": "cap-h-jean",
+      "genre": "homme",
+      "mots": [
+        "jean"
+      ]
+    },
+    {
+      "fichier": "cap-h-chaine",
+      "genre": "homme",
+      "mots": [
+        "chaîne"
+      ]
+    },
+    {
+      "fichier": "cap-h-echarpe",
+      "genre": "homme",
+      "mots": [
+        "écharpe"
+      ]
+    }
   ]
 }

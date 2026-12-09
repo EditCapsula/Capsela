@@ -30,6 +30,8 @@ jobs:
       - name: Originaux et versions réalistes
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SUPABASE_URL: https://tkrbzrazejrxavtfspll.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
           SORTIE: sorties-site
           SEULEMENT: ${{ inputs.seulement }}
         run: node scripts/site/visuels-site.mjs

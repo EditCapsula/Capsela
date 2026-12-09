@@ -27,7 +27,40 @@ const consigne = (p) =>
   "Plain transparent background. No hanger, no mannequin, no person, no text, no logo, no props.";
 
 const rapport = [];
-for (const p of spec.pieces.filter((x) => !seulement.length || seulement.includes(x.fichier))) {
+
+/*
+ * LA RECHERCHE DE PIÈCES DU CATALOGUE (09/12/2026, demandé : la section capsule montre des pièces absentes du reste du site, cohérentes
+ * avec l'écran Capsule de l'app). Pour chaque recherche : les pièces du genre dont le nom contient tous les mots (lecture publique de
+ * vestiaire_universel, clé publique de l'app), listées dans candidats.txt, et leurs originaux téléchargés dans candidats/ pour un choix
+ * à l'œil. Rien n'est écrit.
+ */
+const sansAccent = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+if (Array.isArray(spec.recherches) && spec.recherches.length) {
+  const url = process.env.SUPABASE_URL;
+  const cleApi = process.env.SUPABASE_ANON_KEY;
+  mkdirSync(join(sortie, "candidats"), { recursive: true });
+  const lignes = [];
+  if (!url || !cleApi) lignes.push("Recherche impossible : SUPABASE_URL ou SUPABASE_ANON_KEY absente.");
+  else {
+    const res = await fetch(`${url}/rest/v1/vestiaire_universel?select=id,name,genre,category,sous_type,url_image&limit=5000`, { headers: { apikey: cleApi, Authorization: `Bearer ${cleApi}` } });
+    const tout = res.ok ? await res.json() : [];
+    if (!res.ok) lignes.push(`Lecture du catalogue refusée (${res.status}) : ${(await res.text()).slice(0, 200)}`);
+    for (const r of spec.recherches) {
+      const trouvees = tout.filter((x) => (!r.genre || [r.genre, "unisexe"].includes(sansAccent(x.genre))) && r.mots.every((m) => sansAccent(x.name).includes(sansAccent(m))));
+      lignes.push(`## ${r.fichier} (${trouvees.length})`);
+      for (const x of trouvees.slice(0, 8)) {
+        lignes.push(`${x.id} | ${x.genre} | ${x.category}/${x.sous_type ?? ""} | ${x.name} | ${x.url_image}`);
+        if (!x.url_image) continue;
+        const img = await fetch(x.url_image);
+        if (img.ok) writeFileSync(join(sortie, "candidats", `${r.fichier}-${x.id}.webp`), Buffer.from(await img.arrayBuffer()));
+      }
+    }
+  }
+  writeFileSync(join(sortie, "candidats.txt"), lignes.join("\n") + "\n");
+  console.log(lignes.join("\n"));
+}
+
+for (const p of spec.pieces.filter((x) => spec.traiterPieces !== false && (!seulement.length || seulement.includes(x.fichier)))) {
   const r = await fetch(spec.base + p.chemin);
   if (!r.ok) {
     rapport.push(`${p.fichier} : original introuvable (${r.status})`);
