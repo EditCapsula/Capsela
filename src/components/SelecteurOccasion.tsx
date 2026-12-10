@@ -28,13 +28,14 @@ const FONDU = 36;
  * inatteignables). Les actions du store (setOccasion, setWorkMode…) recalculent la tenue, comme avant : aucune logique parallèle.
  */
 /**
- * La forme de la ligne des occasions (18/11/2026, exploration « Ma tenue du jour », écran d'essai seulement) : « onglets » est celle de
- * la page ; « segmente » un segmented control (piste et segment actif plein) ; « pastilles » des catégories en pastilles qui défilent.
+ * La forme de la ligne des occasions (18/11/2026, exploration « Ma tenue du jour », écran d'essai seulement) : « onglets » était celle
+ * de la page jusqu'au 10/12/2026 ; depuis (demandé : « harmonise le système de tab sur la page Tenue, reprends celui du dressing »),
+ * la page prend les « pastilles », identiques aux catégories du Dressing ; « segmente » un segmented control (piste et segment actif plein) ; « pastilles » des catégories en pastilles qui défilent.
  * Mêmes occasions, mêmes actions, même clavier : seule la forme change.
  */
 export type FormeOccasions = "onglets" | "segmente" | "pastilles";
 
-export default function SelecteurOccasion({ forme = "onglets" }: { forme?: FormeOccasions } = {}) {
+export default function SelecteurOccasion({ forme = "pastilles" }: { forme?: FormeOccasions } = {}) {
   const { state, actions } = useCapsela();
   const [feuilleOuverte, setFeuilleOuverte] = useState(false);
   const ligne = useRef<HTMLDivElement>(null);
@@ -98,7 +99,7 @@ export default function SelecteurOccasion({ forme = "onglets" }: { forme?: Forme
     <>
       {/* « Qu'est-ce qui est prévu aujourd'hui ? » retiré, sans remplacement (12/11/2026, brief « Optimisation UX/UI – Ma tenue du jour »,
           point 1) : les onglets d'occasion se suffisent. L'espace au-dessus est gardé. */}
-      <div className="mt-[14px]" />
+      <div className={forme === "pastilles" ? "mt-[4px]" : "mt-[14px]"} />
 
       {/* La ligne déborde jusqu'aux bords de l'écran (marges négatives = padding de page) ; le filet bas court sur toute sa largeur. */}
       <div className={"relative -mx-6 mt-[4px] " + (forme === "onglets" ? "border-b border-border" : "")}>
@@ -106,8 +107,8 @@ export default function SelecteurOccasion({ forme = "onglets" }: { forme?: Forme
           ref={ligne}
           role="tablist"
           aria-label="Occasion"
-          className={"scrollarea flex overflow-x-auto whitespace-nowrap " + (forme === "onglets" ? "gap-[22px]" : forme === "pastilles" ? "gap-[8px] py-[2px]" : "")}
-          style={{ paddingLeft: PAD_GAUCHE, paddingRight: FONDU, overscrollBehaviorX: "contain" }}
+          className={"scrollarea flex overflow-x-auto whitespace-nowrap " + (forme === "onglets" ? "gap-[22px]" : forme === "pastilles" ? "gap-2 py-3" : "")}
+          style={{ paddingLeft: PAD_GAUCHE, paddingRight: forme === "pastilles" ? PAD_GAUCHE : FONDU, overscrollBehaviorX: "contain", scrollbarWidth: "none" }}
         >
           <div className={forme === "segmente" ? "flex flex-shrink-0 rounded-full p-[3px] gap-[2px]" : "contents"} style={forme === "segmente" ? { background: "var(--color-warm-bg)", border: "1px solid var(--color-border)" } : undefined}>
           {OCCASIONS.map(([key, label], i) => {
@@ -126,18 +127,16 @@ export default function SelecteurOccasion({ forme = "onglets" }: { forme?: Forme
                     ? "relative flex-shrink-0 h-[44px] text-[13.5px] cursor-pointer " + (actif ? "font-semibold text-ink" : "font-medium text-muted")
                     : forme === "segmente"
                       ? "relative flex-shrink-0 h-[38px] px-[14px] rounded-full text-[13px] cursor-pointer " + (actif ? "font-semibold" : "font-medium text-muted")
-                      : "relative flex-shrink-0 h-[38px] px-[14px] rounded-full text-[13px] cursor-pointer " + (actif ? "font-semibold" : "font-medium text-ink")
+                      : // Les pastilles du Dressing (Puces, DressingUI.tsx), à l'identique (10/12/2026, harmonisation demandée).
+                        "relative flex-shrink-0 h-[40px] px-[15px] rounded-full border text-[12.5px] font-medium whitespace-nowrap cursor-pointer " +
+                        (actif ? "bg-terracotta-deep border-terracotta-deep text-on-terracotta" : "bg-card border-border text-ink")
                 }
                 style={
                   forme === "segmente"
                     ? actif
                       ? { background: "var(--color-card)", color: "var(--color-ink)", boxShadow: "0 1px 3px rgba(29,26,22,.12)" }
                       : undefined
-                    : forme === "pastilles"
-                      ? actif
-                        ? { background: "var(--color-terracotta-deep)", color: "var(--color-cream)" }
-                        : { background: "var(--color-card)", border: "1px solid var(--color-border)" }
-                      : undefined
+                    : undefined
                 }
               >
                 {libelle(label)}
@@ -147,12 +146,12 @@ export default function SelecteurOccasion({ forme = "onglets" }: { forme?: Forme
           })}
           </div>
         </div>
-        {/* Fondu discret à droite, sans flèche : il dit qu'il reste des onglets. */}
-        <div
+        {/* Fondu discret à droite, sans flèche : il dit qu'il reste des onglets. Pas sur les pastilles, coupées au bord comme au Dressing. */}
+        {forme !== "pastilles" && <div
           aria-hidden="true"
           className="absolute top-0 right-0 bottom-0 pointer-events-none"
           style={{ width: FONDU, background: "linear-gradient(to right, rgba(243,238,229,0), var(--color-cream))" }}
-        />
+        />}
       </div>
 
       {/* Phrase + déclencheur sur UNE ligne, pour toutes les occasions. Une phrase longue passe à la ligne dans sa colonne, le
