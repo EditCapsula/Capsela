@@ -4,6 +4,7 @@ import { useContexteRepris, useDefilementRepris, useGarderContexte } from "@/lib
 import { SejourEnCours } from "@/components/SejourEnCours";
 import { sejourEnCours } from "@/lib/valiseDuJour";
 import { t } from "@/lib/langue";
+import { coinDesFetesOuvert, momentsAVenir } from "@/lib/coinDesFetes";
 import { styleDuLook, texteEditorialLook } from "@/lib/editorialLook";
 import { useContexteLook, useRemplacementPiece } from "@/components/RemplacementPiece";
 import { useMemo, useRef, useState } from "react";
@@ -750,6 +751,34 @@ export default function HomeScreen() {
       {retroActif === 0 && (sejour || (rappelValise && state.jourDecalage === 0)) && (
         <div className={`px-6 ${carrouselActif ? "mt-2" : "mt-3"}`}>
           {sejour ? <SejourEnCours sejour={sejour} /> : rappelValise && <CarteProchainDepart rappel={rappelValise} />}
+        </div>
+      )}
+
+      {/* LE COIN DES FÊTES (10/12/2026, coinDesFetes.ts) : du 1er décembre au 1er janvier, une carte qui ouvre l'écran des tenues du
+          réveillon de Noël et du Nouvel An. Pour aujourd'hui seulement, comme le voyage. */}
+      {retroActif === 0 && state.jourDecalage === 0 && coinDesFetesOuvert(new Date()) && (
+        <div className="px-6 mt-3">
+          <button
+            onClick={() => actions.go("fetes")}
+            className="w-full text-left rounded-hero px-5 py-[18px] cursor-pointer active:opacity-90"
+            style={{ background: "var(--color-hero-background)" }}
+          >
+            <div className="t-surtitre text-muted">
+              <span className="font-serif italic text-terracotta" aria-hidden="true">✦</span> {t("Jusqu'au 1er janvier")}
+            </div>
+            <div className="t-titre-section text-ink mt-2">
+              {t("Le coin des")} <span className="italic text-terracotta">{t("fêtes")}</span>
+            </div>
+            <div className="text-[13px] text-muted-3 leading-[1.45] mt-1">
+              {/* Après Noël, le réveillon n'est plus proposé (momentsAVenir) : la carte ne le promet plus. */}
+              {momentsAVenir(new Date()).some((m) => m.cle === "reveillon")
+                ? t("Des tenues pour le réveillon de Noël et le Nouvel An, composées pour ton style.")
+                : t("Des tenues pour le Nouvel An, composées pour ton style.")}
+            </div>
+            <div className="t-cta text-terracotta mt-3 flex items-center gap-1">
+              {t("Voir les tenues")} <span aria-hidden="true">›</span>
+            </div>
+          </button>
         </div>
       )}
 

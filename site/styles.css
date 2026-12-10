@@ -218,7 +218,12 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 @media (min-width: 860px) { .situations { grid-template-columns: 1fr 1fr; gap: 24px; } }
 .situation { background: var(--carte); border: 1px solid var(--filet); border-radius: 28px; overflow: hidden; }
 .situation-photo { width: 100%; height: auto; }
-@media (min-width: 560px) and (max-width: 859px), (min-width: 1100px) { .situation { display: grid; grid-template-columns: 1fr 1fr; align-items: center; } }
+/* En deux colonnes, la photo prend toute la hauteur de la carte (10/12/2026) ; le texte reste centré. */
+@media (min-width: 560px) and (max-width: 859px), (min-width: 1100px) {
+  .situation { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
+  .situation-photo { height: 100%; object-fit: cover; }
+  .situation-texte { align-self: center; }
+}
 .situation-texte { padding: 22px 22px 26px; }
 .situation-texte > p:not(.sur) { margin: 0; color: var(--encre-douce); font-size: 16px; }
 .situation-titre { font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.15; margin: 0 0 10px; font-variation-settings: "opsz" 11; }
@@ -226,7 +231,7 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .situation .tirets { margin-top: 14px; }
 
 /* L'exemple de profil : ce que la capsule privilégie pour lui. */
-.exemple-profil { max-width: 1040px; margin: 24px auto 0; display: grid; gap: 18px; align-items: center; padding: 20px; background: var(--creme); border: 1px solid var(--filet); border-radius: 26px; }
+.exemple-profil { max-width: var(--large); margin: 24px auto 0; display: grid; gap: 18px; align-items: center; padding: 20px; background: var(--creme); border: 1px solid var(--filet); border-radius: 26px; }
 @media (min-width: 760px) { .exemple-profil { grid-template-columns: 1fr 1.1fr; gap: 32px; padding: 26px; } }
 .exemple-pieces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .exemple-pieces span { aspect-ratio: 4 / 5; display: flex; align-items: center; justify-content: center; padding: 12%; background: var(--carte); border: 1px solid var(--filet); border-radius: 16px; }
@@ -302,6 +307,14 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .perso-visuel { display: flex; align-items: center; justify-content: center; }
 .pastilles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; width: 100%; max-width: 300px; padding: 16px 0; }
 .pastilles span { aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(29, 26, 22, .08); }
+/* Sur ordinateur (10/12/2026) : les trois cartes partagent leurs lignes (sous-grille), donc les visuels occupent la même
+   hauteur, centrés, et les titres et textes commencent sur la même ligne d'une carte à l'autre. */
+@media (min-width: 900px) {
+  .perso-cartes { grid-template-columns: repeat(3, 1fr); grid-template-rows: auto auto 1fr; row-gap: 0; }
+  .perso-carte { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+  .perso-carte h3 { align-self: start; }
+  .perso-carte p { align-self: start; }
+}
 .saisons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; }
 .saisons figure { margin: 0; text-align: center; }
 .saisons img { width: 100%; height: auto; border-radius: 14px; }

@@ -661,7 +661,7 @@ export default function CreateLookScreen() {
         {groupeFeuille ? (
           <>
             <LienRetour onClick={() => setCategorieFeuille(null)} label="Revenir aux catégories" texte="Catégories" />
-            <div className="grid grid-cols-3 gap-x-[10px] gap-y-[14px] mt-2">
+            <div className="grid grid-cols-3 gap-x-[10px] gap-y-[14px] mt-2 items-start">
               {groupeFeuille.items.map((it) => {
                 const on = state.lookDraftIds.includes(it.id);
                 const blocked = estBloquee(it);

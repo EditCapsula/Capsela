@@ -39,8 +39,6 @@ export const EN: Record<string, string> = {
   // --- Accueil (WelcomeScreen) ---
   "La bonne tenue,": "The right outfit,",
   "au bon moment": "at the right moment",
-  "Des idées de tenues adaptées à ton style, à la météo et à tes occasions — pensées à partir de ta capsule et de ton dressing.":
-    "Outfit ideas suited to your style, the weather and your plans, built from your capsule and your wardrobe.",
   Commencer: "Get started",
 
   // --- Présentation (OnboardingScreen, ONBOARDING_SLIDES) ---
@@ -412,6 +410,27 @@ export const EN: Record<string, string> = {
   "Préparer une valise": "Pack a suitcase",
   "Qu'est-ce que le layering ?": "What is layering?",
   "Touche le + pour l'ajouter.": "Tap + to add it.",
+  // Le coin des fêtes (10/12/2026).
+  "Le coin des": "The festive",
+  "fêtes": "corner",
+  "Jusqu'au 1er janvier": "Until 1 January",
+  "Des tenues pour le réveillon de Noël et le Nouvel An, composées pour ton style.": "Outfits for Christmas Eve and New Year's Eve, put together for your style.",
+  "Voir les tenues": "See the outfits",
+  "Des tenues pour le Nouvel An, composées pour ton style.": "Outfits for New Year's Eve, put together for your style.",
+  "Des tenues pour les fêtes de fin d'année, composées pour ton style avec ton dressing et ta capsule.": "Outfits for the holidays, put together for your style from your wardrobe and your capsule.",
+  "Pas encore de tenue de fête à te proposer : ajoute à ton dressing des pièces habillées, une robe, une chemise ou des chaussures de soirée.": "No party outfit to suggest yet: add a few dressy pieces to your wardrobe, a dress, a shirt or evening shoes.",
+  "Le réveillon": "Christmas",
+  "de Noël": "Eve",
+  "Le 24 décembre au soir": "The evening of 24 December",
+  "Une tenue chic et chaleureuse, pour un dîner qui dure.": "A chic, cosy outfit for a long dinner.",
+  "Le Nouvel": "New Year's",
+  "An": "Eve",
+  "Le 31 décembre au soir": "The evening of 31 December",
+  "La tenue la plus festive de l'année, pour passer minuit.": "The most festive outfit of the year, to see in midnight.",
+  "Voir la tenue {n}": "See outfit {n}",
+  "Tenue {n}": "Outfit {n}",
+  "Avec une pièce de fête à découvrir": "With a party piece to discover",
+  "{n} pièces": "{n} pieces",
   "Revenir à mon style": "Back to my style",
   "Sauvegarder": "Save",
   "Sauvegardée": "Saved",

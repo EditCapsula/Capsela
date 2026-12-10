@@ -40,7 +40,13 @@ Contact pour toute question sur tes données : capsela.app@gmail.com.
   naissance ; celles enregistrées avant le 24/11/2026 ont été remplacées par
   leur tranche, puis effacées ;
 - si tu te connectes avec Google : ton nom tel que Google nous le transmet et
-  ton adresse e-mail.
+  ton adresse e-mail ;
+- si tu te connectes avec Apple : ton nom, si tu acceptes de le partager, et ton
+  adresse e-mail. Si tu choisis « Masquer mon adresse e-mail », Apple nous
+  transmet une adresse relais qu'il crée pour Capsela et nous ne connaissons
+  pas ta véritable adresse : c'est à cette adresse relais que nous écrivons, et
+  Apple fait suivre le message. Apple traite cette connexion sous sa
+  propre responsabilité, selon sa politique de confidentialité.
 
 ### Ton profil de style
 
@@ -309,8 +315,7 @@ Cedex 07).
 
 ## 9. Âge minimum
 
-Capsela est destinée aux personnes de 15 ans et plus. [À VÉRIFIER — âge
-retenu.] Entre 15 et 17 ans, la publicité n'est jamais personnalisée. Ta
+Capsela est destinée aux personnes de 15 ans et plus. Entre 15 et 17 ans, la publicité n'est jamais personnalisée. Ta
 tranche d'âge ne change rien à tes tenues, à ta capsule ni aux suggestions.
 
 ## 10. Modifications

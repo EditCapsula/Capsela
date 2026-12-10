@@ -15,6 +15,11 @@ import { Capacitor } from "@capacitor/core";
  * ne changent pas (Google Play viendra par le même module, avec sa propre clé).
  *
  * Tout échoue en douceur : une offre illisible rend null, un achat raté rend un statut — jamais d'exception jusqu'à l'écran.
+ *
+ * RevenueCat CONFIRMÉ le 10/12/2026 par la propriétaire (« on garde RevenueCat »). Ce n'est pas le prestataire de paiement : Apple et
+ * Google encaissent, c'est imposé (3.1.1 et règles de Google Play). RevenueCat évite d'écrire et de maintenir la vérification des
+ * reçus, le suivi des renouvellements et remboursements, la restauration et deux intégrations (StoreKit, Play Billing). Alternatives
+ * écartées : Adapty, Qonversion (même rôle), ou StoreKit et Play Billing en direct avec vérification côté serveur.
  */
 
 /** Le droit d'accès configuré dans RevenueCat, auquel les deux abonnements sont rattachés. */
@@ -106,8 +111,37 @@ export async function configurerAchats(userId: string): Promise<boolean> {
   }
 }
 
-/** Les formules de l'offre courante, ou null si elles ne sont pas lisibles (store injoignable, offre absente). */
+/**
+ * LE DÉLAI DES FORMULES (10/12/2026, demandé : « ajoute le délai de 10 secondes sur Premium »). Vu sur la vidéo destinée à Apple :
+ * tant que les abonnements ne sont pas servis par l'App Store (contrat Paid Apps en attente), getOfferings ne rendait rien et l'écran
+ * restait sur « Chargement des formules… » sans fin. Passé ce délai, les formules se lisent « indisponibles » : l'écran affiche son
+ * message prévu, jamais un chargement infini.
+ */
+export const DELAI_FORMULES_MS = 10_000;
+
+/** La valeur de la promesse, ou `secours` si elle n'est pas arrivée dans le délai (ou a échoué). Pure, testée. */
+export function avecDelai<T>(promesse: Promise<T>, ms: number, secours: T): Promise<T> {
+  return new Promise<T>((resoudre) => {
+    const minuteur = setTimeout(() => resoudre(secours), ms);
+    promesse.then(
+      (v) => {
+        clearTimeout(minuteur);
+        resoudre(v);
+      },
+      () => {
+        clearTimeout(minuteur);
+        resoudre(secours);
+      }
+    );
+  });
+}
+
+/** Les formules de l'offre courante, ou null si elles ne sont pas lisibles (store injoignable, offre absente, délai dépassé). */
 export async function chargerFormules(userId: string): Promise<FormuleStore[] | null> {
+  return avecDelai(lireFormules(userId), DELAI_FORMULES_MS, null);
+}
+
+async function lireFormules(userId: string): Promise<FormuleStore[] | null> {
   if (!(await configurerAchats(userId))) return null;
   try {
     const P = await charger();

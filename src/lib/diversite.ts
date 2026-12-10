@@ -159,7 +159,14 @@ export interface ChoixDiversifie {
  * Égalité : le premier généré. Sans historique, ou si aucune pénalité ne
  * s'applique : le premier candidat, c'est-à-dire le tirage d'origine, inchangé.
  */
-export function choisirParDiversite(candidats: CandidatNote[], recents: LookRecent[], pool: Item[], meteo: { temp: number; label: string }): ChoixDiversifie {
+export function choisirParDiversite(
+  candidats: CandidatNote[],
+  recents: LookRecent[],
+  pool: Item[],
+  meteo: { temp: number; label: string },
+  /** Paramètre de mesure (AGENTS.md) : omis, la marge de production. */
+  marge: number = MARGE_PERTINENCE
+): ChoixDiversifie {
   if (!candidats.length) return { index: -1, penalite: 0, scoreFinal: 0, eligibles: 0 };
   const penalites = candidats.map((c) => penaliteDiversite(c.ids, recents, pool, meteo).total);
   if (!recents.length || penalites.every((p) => p === 0)) return { index: 0, penalite: 0, scoreFinal: candidats[0].score, eligibles: candidats.length };
@@ -168,7 +175,7 @@ export function choisirParDiversite(candidats: CandidatNote[], recents: LookRece
   let scoreFinal = -Infinity;
   let eligibles = 0;
   candidats.forEach((c, i) => {
-    if (c.score < meilleur - MARGE_PERTINENCE) return;
+    if (c.score < meilleur - marge) return;
     eligibles++;
     const final = c.score - penalites[i];
     if (final > scoreFinal) {
@@ -244,6 +251,8 @@ export interface ParametresDiversifies {
   /** Les coupes préférées du profil (16/11/2026, R-S31, coupesPieces.ts) : sans effet tant que la règle n'est pas allumée. */
   coupesPreferees?: readonly CoupePreferee[] | null;
   recents: LookRecent[];
+  /** Paramètres de mesure (AGENTS.md) : omis, les valeurs de production (CANDIDATS_DIVERSITE, MARGE_PERTINENCE). */
+  reglages?: { candidats?: number; marge?: number };
 }
 
 export interface TenueDiversifiee extends GeneratedOutfitWithFallback {
@@ -266,7 +275,7 @@ export function genererTenueDiversifiee(p: ParametresDiversifies): TenueDiversif
   if (premier.noCompleteOutfit) return { ...premier, diversite: sansEffet };
 
   const resultats: GeneratedOutfitWithFallback[] = [premier];
-  for (let i = 1; i < CANDIDATS_DIVERSITE; i++) {
+  for (let i = 1; i < (p.reglages?.candidats ?? CANDIDATS_DIVERSITE); i++) {
     const r = tirer();
     if (!r.noCompleteOutfit && !resultats.some((x) => memes(x.ids, r.ids))) resultats.push(r);
   }
@@ -275,7 +284,7 @@ export function genererTenueDiversifiee(p: ParametresDiversifies): TenueDiversif
     const { score } = computeLookScore(pieces, p.occasion, p.preferredHexes, p.morphology, new Set(), p.weather, p.workMode, p.dateContext, p.pool, p.colorimetrie, undefined, undefined, p.coupesPreferees);
     return { ids: r.ids, score };
   });
-  const choix = choisirParDiversite(notes, p.recents, p.pool, p.weather);
+  const choix = choisirParDiversite(notes, p.recents, p.pool, p.weather, p.reglages?.marge);
   const retenu = resultats[Math.max(0, choix.index)];
   return { ...retenu, diversite: { applique: true, candidats: resultats.length, eligibles: choix.eligibles, penalite: choix.penalite } };
 }
