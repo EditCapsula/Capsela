@@ -115,6 +115,33 @@ export function TuileIcone({
   );
 }
 
+/**
+ * UN MOMENT DE LA JOURNÉE (10/12/2026, brief « Optimisation UX/UI – Mon agenda ») : tuile basse et horizontale — icône, libellé, plage
+ * horaire — pour comparer les quatre d'un coup d'œil. Choisie : contour terracotta et fond teinté (bg-selected-bg), comme les tuiles du
+ * hub, au lieu d'un aplat plein. 56 px de haut : zone touchable confortable.
+ */
+export function TuileMoment({ icone, label, sousTitre, actif, onClick }: { icone: IconePlanifier; label: string; sousTitre: string; actif: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={actif}
+      className={
+        "flex items-center gap-[10px] rounded-bloc px-[12px] text-left cursor-pointer border transition-colors " +
+        (actif ? "bg-selected-bg border-terracotta" : "bg-card border-border")
+      }
+      style={{ minHeight: 56, borderWidth: 1.5 }}
+    >
+      <span className={"flex-shrink-0 " + (actif ? "text-terracotta" : "text-muted-3")}>
+        <IconeTuile nom={icone} taille={20} />
+      </span>
+      <span className="min-w-0">
+        <span className={"block text-[13px] leading-[1.25] text-ink " + (actif ? "font-semibold" : "font-medium")}>{label}</span>
+        <span className="block text-[11px] leading-[1.3] text-muted mt-[1px]">{sousTitre}</span>
+      </span>
+    </button>
+  );
+}
+
 /** Une ligne de préférence : icône, libellé, coche à droite quand elle est choisie. */
 export function LigneIcone({
   icone, label, actif, onClick,
@@ -201,19 +228,26 @@ export function CalendrierMois({
       aria-disabled={!actif}
       className="w-[44px] h-[44px] flex items-center justify-center text-ink cursor-pointer"
       style={{ opacity: actif ? 1 : 0.3 }}
+      disabled={!actif}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d={sens < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
       </svg>
     </button>
   );
+  /*
+   * PLUS COMPACT (10/12/2026, brief « Optimisation UX/UI – Mon agenda, Où et quand ? » : « réduire la hauteur du calendrier ») : rangées de
+   * 40 px au lieu de 44 (la zone touchable garde toute la largeur de la colonne, environ 48 px), pastilles de 36 px, en-tête du mois resserré.
+   * Aujourd'hui et le jour choisi ne se confondent plus : le jour choisi est plein (prune), aujourd'hui garde son chiffre en terracotta avec
+   * un point dessous — et le point reste, en crème, quand aujourd'hui est choisi. Règles de date inchangées (`premier`, `onChoisir`).
+   */
   return (
-    <div className="mt-4">
-      <div className="flex items-center justify-between">
+    <div className="mt-3">
+      <div className="flex items-center justify-between -my-[4px]">
         <h2 className="t-titre-carte text-ink" aria-live="polite">{MOIS_LONGS[m].charAt(0).toUpperCase() + MOIS_LONGS[m].slice(1)} {annee}</h2>
-        <div className="flex">{fleche(-1, peutReculer)}{fleche(1, true)}</div>
+        <div className="flex -mr-[10px]">{fleche(-1, peutReculer)}{fleche(1, true)}</div>
       </div>
-      <div className="grid grid-cols-7 mt-1" aria-hidden="true">
+      <div className="grid grid-cols-7 mt-[2px] mb-[2px]" aria-hidden="true">
         {JOURS_COURTS.map((j, i) => <span key={i} className="text-center t-pastille text-muted">{j}</span>)}
       </div>
       <div className="grid grid-cols-7">
@@ -230,18 +264,24 @@ export function CalendrierMois({
               aria-disabled={!permis}
               aria-label={`${d.getDate()} ${MOIS_LONGS[m]}${auj ? ", aujourd'hui" : ""}${permis ? "" : ", non proposé"}`}
               className="flex items-center justify-center cursor-pointer"
-              style={{ minHeight: 44 }}
+              style={{ minHeight: 40 }}
             >
               <span
-                className="w-[38px] h-[38px] rounded-full flex items-center justify-center text-[14px] tabular-nums"
+                className="relative w-[36px] h-[36px] rounded-full flex items-center justify-center text-[14px] tabular-nums transition-colors"
                 style={{
                   background: sel ? "var(--color-terracotta-deep)" : "transparent",
-                  color: sel ? "var(--color-cream)" : permis ? "var(--color-ink)" : "var(--color-sand-border)",
-                  border: auj && !sel ? "1.5px solid var(--color-terracotta)" : "1.5px solid transparent",
+                  color: sel ? "var(--color-cream)" : auj ? "var(--color-terracotta)" : permis ? "var(--color-ink)" : "var(--color-sand-border)",
                   fontWeight: sel || auj ? 600 : 400,
                 }}
               >
                 {d.getDate()}
+                {auj && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-[4px] left-1/2 -translate-x-1/2 w-[4px] h-[4px] rounded-full"
+                    style={{ background: sel ? "var(--color-cream)" : "var(--color-terracotta)" }}
+                  />
+                )}
               </span>
             </button>
           );

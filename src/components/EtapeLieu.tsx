@@ -76,7 +76,16 @@ export function ChoixVille({
   paysPrefere,
   titre = "Destination sélectionnée",
   surtitre,
+  titreDansLaCarte = false,
+  dansLaCarte,
 }: {
+  /**
+   * La carte de la destination en une seule pièce (10/12/2026, « Mon agenda », étape Où et quand) : le surtitre de la destination passe
+   * DANS la carte, au-dessus du nom, au lieu de prendre sa propre ligne. Faux par défaut : la valise garde sa présentation.
+   */
+  titreDansLaCarte?: boolean;
+  /** Ce qui suit la destination dans la même carte, sous un filet (la météo de la date choisie, dans « Mon agenda »). */
+  dansLaCarte?: React.ReactNode;
   /**
    * Le surtitre de la question (« Où ? · Facultatif »), posé par ChoixVille pour porter « Utiliser ma position actuelle » sur sa
    * ligne, à droite (14/11/2026, demandé : « mets-la sur la même ligne que Où »).
@@ -198,7 +207,31 @@ export function ChoixVille({
           {positionEnTete && boutonPosition}
         </div>
       )}
-      {carte ? (
+      {carte && titreDansLaCarte ? (
+        <div className="mt-[10px] rounded-bloc border border-border bg-card overflow-hidden">
+          <div className="flex items-center gap-[12px] pl-[14px] pr-[4px] py-[8px]" style={{ minHeight: 60 }}>
+            <span className="flex-shrink-0 w-[32px] h-[32px] rounded-full bg-warm-bg text-terracotta flex items-center justify-center">
+              <Epingle />
+            </span>
+            <span className="flex-1 min-w-0">
+              {titre && <span className="block t-pastille text-muted">{titre}</span>}
+              <span className="block t-titre-carte text-ink truncate mt-[1px]">{lieu}</span>
+            </span>
+            <button
+              onClick={() => {
+                setEdition(true);
+                setTimeout(() => champ.current?.focus(), 0);
+              }}
+              className="t-lien text-terracotta cursor-pointer flex-shrink-0 px-[10px]"
+              style={{ minHeight: 44, minWidth: 44 }}
+              aria-label={`Modifier la destination : ${lieu}`}
+            >
+              Modifier
+            </button>
+          </div>
+          {dansLaCarte && <div className="border-t border-divider px-[14px] py-[10px]">{dansLaCarte}</div>}
+        </div>
+      ) : carte ? (
         <div className={titre ? "mt-5" : "mt-[10px]"}>
           {titre && <Surtitre>{titre}</Surtitre>}
           <div className={(titre ? "mt-[10px] " : "") + "flex items-center gap-[10px] rounded-bloc border border-border bg-card px-[14px]"} style={{ minHeight: 56 }}>
@@ -364,15 +397,17 @@ export default function EtapeLieu({
 }) {
   return (
     <>
-      <ChoixVille lieu={lieu} onChoisir={onChoisir} surtitre={surtitre} />
-
-      <MeteoDuLieu meteo={meteo} />
+      {/* LA DESTINATION ET SA MÉTÉO DANS UNE MÊME CARTE (10/12/2026, brief « Optimisation UX/UI – Mon agenda ») : l'épingle, le lieu,
+          « Modifier » et la prévision de la date choisie se lisent d'un bloc, sans seconde carte. La météo est la même (MeteoDuLieu,
+          récupération inchangée) ; sans lieu choisi, elle ne s'affiche pas, comme avant. */}
+      <ChoixVille lieu={lieu} onChoisir={onChoisir} surtitre={surtitre} titreDansLaCarte dansLaCarte={<MeteoDuLieu meteo={meteo} compacte />} />
 
       {types.length > 0 && (
-        <div className="mt-6 pt-5 border-t border-divider">
+        <div className="mt-6">
           <Surtitre>Le type de lieu · Facultatif</Surtitre>
-          {effetType && <div className="text-[12px] text-muted leading-[1.45] mt-[4px]">{effetType}</div>}
-          <div className="grid grid-cols-3 gap-[10px] mt-3" role="group" aria-label="Type de lieu">
+          {/* UNE PASTILLE À BASCULER (10/12/2026, même brief) au lieu d'une grande tuile : le choix est optionnel et se lit comme tel —
+              touchée, elle se coche ; touchée encore, elle se décoche. Les types proposés restent ceux de l'occasion (`types`). */}
+          <div className="flex flex-wrap items-center gap-x-[12px] gap-y-[8px] mt-[8px]" role="group" aria-label="Type de lieu">
             {types.map((t) => {
               const actif = typeLieu === t;
               return (
@@ -380,21 +415,21 @@ export default function EtapeLieu({
                   key={t}
                   onClick={() => onType(actif ? null : t)}
                   aria-pressed={actif}
-                  // Le contour fait toujours 2 px, transparent au repos : la carte ne change jamais de taille à la sélection.
-                  className="relative flex flex-col items-center justify-center gap-[6px] rounded-tuile px-2 py-3 text-center cursor-pointer bg-card transition-colors"
-                  style={{ minHeight: 76, border: `2px solid ${actif ? "var(--color-terracotta-deep)" : "var(--color-border)"}` }}
+                  className={
+                    "inline-flex items-center gap-[8px] rounded-full pl-[12px] pr-[14px] text-[13px] cursor-pointer border transition-colors " +
+                    (actif ? "bg-selected-bg border-terracotta text-ink font-semibold" : "bg-card border-border text-ink")
+                  }
+                  style={{ minHeight: 44, borderWidth: 1.5 }}
                 >
-                  <span className={actif ? "text-terracotta" : "text-muted-3"}><IconeTuile nom={ICONE_LIEU[t] ?? "maison"} /></span>
-                  <span className={`text-[12px] leading-[1.2] ${actif ? "text-ink font-semibold" : "text-ink"}`}>{t}</span>
-                  {actif && (
-                    <span aria-hidden="true" className="absolute top-[6px] right-[6px] w-[16px] h-[16px] rounded-full bg-terracotta-deep text-cream flex items-center justify-center">
-                      <Coche taille={10} />
-                    </span>
-                  )}
+                  <span className={actif ? "text-terracotta" : "text-muted-3"}>
+                    {actif ? <Coche taille={14} /> : <IconeTuile nom={ICONE_LIEU[t] ?? "maison"} taille={18} />}
+                  </span>
+                  {t}
                 </button>
               );
             })}
           </div>
+          {effetType && <div className="text-[12px] text-muted leading-[1.45] mt-[8px]">{effetType}</div>}
         </div>
       )}
     </>
@@ -402,8 +437,34 @@ export default function EtapeLieu({
 }
 
 /** La météo du lieu à la date choisie : la prévision réelle, ou ce qui manque, dit simplement. Jamais une température estimée. */
-function MeteoDuLieu({ meteo }: { meteo: MeteoEtapeLieu }) {
+function MeteoDuLieu({ meteo, compacte = false }: { meteo: MeteoEtapeLieu; compacte?: boolean }) {
   if (meteo.kind === "sansLieu") return null;
+  // Dans la carte de la destination (10/12/2026) : une ligne — icône, températures, ce qu'elles sont. Mêmes données, mêmes textes.
+  if (compacte) {
+    const plage = (a: number, b: number) => (a === b ? degres(a) : `${degres(a)} — ${degres(b)}`);
+    return (
+      <div className="flex items-center gap-[10px] min-h-[28px]" aria-live="polite">
+        {(meteo.kind === "ok" || meteo.kind === "habituelle") && (
+          <span className="text-terracotta flex-shrink-0">
+            <IconeTuile nom={meteo.kind === "ok" && /soleil|dégagé|ensoleill/i.test(meteo.label) ? "apresmidi" : "nuage"} taille={20} />
+          </span>
+        )}
+        {meteo.kind === "ok" ? (
+          <span className="min-w-0 text-[12px] text-muted-3 leading-[1.35]">
+            <span className="text-[15px] font-semibold text-ink mr-[6px]" style={{ fontFamily: "var(--font-chiffres)" }}>{plage(meteo.tempMin, meteo.tempMax)}</span>
+            Prévisions pour le jour sélectionné · {meteo.label}
+          </span>
+        ) : meteo.kind === "habituelle" ? (
+          <span className="min-w-0 text-[12px] text-muted-3 leading-[1.35]">
+            <span className="text-[15px] font-semibold text-ink mr-[6px]" style={{ fontFamily: "var(--font-chiffres)" }}>{plage(meteo.tempMin, meteo.tempMax)}</span>
+            Températures habituelles à cette date · la prévision sera disponible plus près du jour.
+          </span>
+        ) : (
+          <span className="text-[12px] text-muted-3 leading-[1.35]">{TEXTE_METEO[meteo.kind]}</span>
+        )}
+      </div>
+    );
+  }
   if (meteo.kind === "ok") {
     return (
       <div className="mt-4" aria-live="polite">
@@ -433,20 +494,21 @@ function MeteoDuLieu({ meteo }: { meteo: MeteoEtapeLieu }) {
       </div>
     );
   }
-  const texte =
-    meteo.kind === "encours"
-      ? "Je regarde la météo…"
-      : meteo.kind === "loin"
-        ? "La météo sera disponible plus près de la date."
-        : meteo.kind === "indispo"
-          ? "Les prévisions ne sont pas disponibles pour le moment."
-          : "La météo s'ajoutera quand tu auras choisi la date.";
+  const texte = TEXTE_METEO[meteo.kind];
   return (
     <div className="mt-4 text-[13px] text-muted-3 leading-[1.45]" aria-live="polite">
       {texte}
     </div>
   );
 }
+
+/** Ce que la météo dit quand elle n'a pas de température à donner. */
+const TEXTE_METEO: Record<"encours" | "loin" | "indispo" | "sansDate", string> = {
+  encours: "Je regarde la météo…",
+  loin: "La météo sera disponible plus près de la date.",
+  indispo: "Les prévisions ne sont pas disponibles pour le moment.",
+  sansDate: "La météo s'ajoutera quand tu auras choisi la date.",
+};
 
 /** Ce que l'écran dit quand la position n'est pas prise en compte (13/11/2026) : la cause, et ce qui reste possible. */
 const MESSAGE_POSITION: Record<RaisonPosition | "introuvable", string> = {

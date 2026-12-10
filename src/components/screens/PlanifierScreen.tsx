@@ -16,7 +16,7 @@ import BadgePremium from "@/components/BadgePremium";
 import BottomSheet from "@/components/BottomSheet";
 import GateAvisStyliste from "@/components/GateAvisStyliste";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { CalendrierMois, IconeTuile, ProgressionLibelles, TuileIcone, TuileOccasion, type IconePlanifier } from "@/components/PlanifierUI";
+import { CalendrierMois, IconeTuile, ProgressionLibelles, TuileMoment, TuileOccasion, type IconePlanifier } from "@/components/PlanifierUI";
 import { OCCASIONS_EDITORIALES } from "@/lib/occasionEditoriale";
 import { GlypheSousChoix } from "@/components/GlyphesOccasion";
 import { HeroTenue, ICONES_INDICATEUR, IndicateursTenue, RailPiecesTenue } from "@/components/HeroTenue";
@@ -2071,7 +2071,7 @@ export default function PlanifierScreen() {
                 {/* LE LIEU, facultatif, et la météo qu'il donne pour la date choisie (EtapeLieu) : sur la même page que la date depuis le
                     04/11/2026. La carte météo qui suivait le calendrier n'a plus lieu d'être : EtapeLieu dit déjà la prévision, ou ce qui manque. */}
                 {/* Le surtitre est posé par EtapeLieu : « Utiliser ma position actuelle » sur sa ligne (14/11/2026, demandé). */}
-                <div className="mt-6">
+                <div className="mt-5">
                   <EtapeLieu
                     surtitre="Où ? · Facultatif"
                     lieu={lieu}
@@ -2089,12 +2089,13 @@ export default function PlanifierScreen() {
                     meteo={meteoEtapeLieu}
                   />
                 </div>
-                <div className="mt-5">
+                <div className="mt-6">
                   <Surtitre>À quel moment ?</Surtitre>
                 </div>
-                <div className="grid grid-cols-2 gap-[10px] mt-3">
+                {/* Tuiles basses et horizontales (TuileMoment, 10/12/2026) : les quatre moments se comparent d'un coup d'œil. */}
+                <div className="grid grid-cols-2 gap-[8px] mt-[10px]">
                   {MOMENTS.filter(([m]) => momentPossible(m, jour ?? 1)).map(([m, d]) => (
-                    <TuileIcone key={m} icone={ICONE_MOMENT[m] ?? "journee"} label={m} sousTitre={d} actif={moment === m} onClick={() => setMoment(m)} hauteur={84} />
+                    <TuileMoment key={m} icone={ICONE_MOMENT[m] ?? "journee"} label={m} sousTitre={d} actif={moment === m} onClick={() => setMoment(m)} />
                   ))}
                 </div>
               </>
@@ -2580,7 +2581,9 @@ export default function PlanifierScreen() {
       {/* Le hub n'a pas de barre d'action : ses deux cartes portent chacune
           leur CTA, et la barre de navigation reprend sa place en pied. */}
       {vue !== "intro" && vue !== "detail" && (
-      <div className="relative flex-shrink-0 px-6 pt-[10px] pb-[18px] flex flex-col gap-2 border-t border-border">
+      <div className="relative flex-shrink-0 px-6 pt-[10px] flex flex-col gap-2 border-t border-border bg-cream" style={{ paddingBottom: "calc(18px + env(safe-area-inset-bottom))" }}>
+        {/* La zone sûre du téléphone s'ajoute sous la barre (10/12/2026, brief « Mon agenda ») : le bouton n'est jamais sous l'indicateur
+            d'accueil. Hors de la zone qui défile : il ne masque aucun contenu. */}
         {/* Ancré à la barre d'action elle-même (bottom: 100%) et non à une
             hauteur devinée : la barre change de hauteur selon la vue — un
             bouton, ou un bouton plus deux secondaires — et un toast posé à
