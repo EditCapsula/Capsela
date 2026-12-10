@@ -78,7 +78,11 @@ function VisuelStyle() {
     <div
       role="img"
       aria-label={t("Six univers de style, femme et homme : Minimaliste, Casual chic, Créatif, Classique chic, Streetwear et Glamour")}
-      className="grid grid-cols-3 gap-[8px] [@media(max-width:340px)]:gap-[6px] pb-[12px]"
+      className="grid grid-cols-3 gap-[8px] [@media(max-width:340px)]:gap-[6px] pb-[12px] mx-auto"
+      // Bornée par la hauteur d'écran comme les autres visuels (10/12/2026, demandé : « essaie de tenir le texte sur un seul écran » ;
+      // vu sur un navigateur mobile, où les barres réduisent la hauteur) : deux rangées de tuiles 4:5 tiennent dans --h-visuel, la grille
+      // se resserre en largeur plutôt que de pousser le texte sous le pied.
+      style={{ width: "min(100%, calc((var(--h-visuel) - 20px) * 0.4 * 3 + 16px))" }}
     >
       {STYLES_ONBOARDING.map(({ id, univers }, i) => (
         <TuileStyle key={id} id={id} univers={univers} decale={i % 3 === 1} />
@@ -260,7 +264,9 @@ function VisuelValise() {
   const total = REPARTITION_VALISE.reduce((s, r) => s + r.n, 0);
   return (
     <Card rayon="carte" className="overflow-hidden" role="img" aria-label={t("Exemple de valise : Lisbonne, cinq jours, 17 degrés, 16 pièces sélectionnées et une tenue pour chaque jour")}>
-      <div className="relative bg-border" style={{ height: "max(74px, calc(var(--h-visuel) - 130px))" }}>
+      {/* La photo prend ce qui reste de la zone (10/12/2026, zone commune aux six écrans) : sur un écran très court, elle s'efface plutôt
+          que de pousser la carte sur le texte. */}
+      <div className="relative bg-border" style={{ height: "max(0px, calc(var(--h-visuel) - 130px))" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/onboarding/valise-ouverte.webp" alt="" width={1200} height={800} decoding="async" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: "center 45%" }} />
       </div>
@@ -325,10 +331,17 @@ function VisuelCompte() {
 // ── L'écran ─────────────────────────────────────────────────────────────
 
 /**
- * La hauteur que le texte, l'en-tête et le pied retirent à l'écran, par écran : le titre « Tout ce que tu peux porter. » tient
- * sur trois lignes sur un téléphone étroit, il laisse moins de place à son visuel. Mesuré en rendu à 320, 360, 375 et 390 px.
+ * LA ZONE DU VISUEL, COMMUNE AUX SIX ÉCRANS (10/12/2026, demandé : « tous les éléments alignés d'une slide à une autre » et « tenir le
+ * texte sur un seul écran »). `RESERVE_TEXTE` : ce que l'en-tête, le texte le plus long (l'écran du compte, titre sur trois lignes et
+ * lien) et le pied retirent à l'écran ; la zone prend le reste, entre `ZONE_MIN` et `ZONE_MAX`. Chaque visuel y tient : `HABILLAGE_VISUEL`
+ * est ce qu'il ajoute autour de --h-visuel (en-tête de carte, repères, lignes de la valise). Mesuré en rendu le 10/12/2026 : aucun
+ * défilement à 360 × 640, 375 × 667, 384 × 632 (navigateur mobile), 390 × 740, 390 × 844 et 430 × 932, surtitre au même pixel sur les
+ * six écrans. À 320 × 568, le visuel est au plancher et les écrans 2 et 6 défilent de quelques pixels.
  */
-const RESERVE_VISUEL = [498, 573, 588, 498, 528, 500];
+const RESERVE_TEXTE = 494;
+const ZONE_MIN = 150;
+const ZONE_MAX = 340;
+const HABILLAGE_VISUEL = [12, 87, 125, 20, 59, 10];
 
 export default function OnboardingScreen() {
   const { state, actions } = useCapsela();
@@ -366,14 +379,18 @@ export default function OnboardingScreen() {
     <div
       className="absolute inset-0 flex flex-col"
       // La hauteur que se partagent les visuels à hauteur réglable : l'écran moins l'en-tête, le texte et le pied, bornée.
-      style={{ ["--h-visuel" as string]: `clamp(118px, calc(100svh - ${RESERVE_VISUEL[indice]}px), 300px)` }}
+      style={{
+        ["--h-zone" as string]: `clamp(${ZONE_MIN}px, calc(100svh - ${RESERVE_TEXTE}px), ${ZONE_MAX}px)`,
+        ["--h-visuel" as string]: `calc(var(--h-zone) - ${HABILLAGE_VISUEL[indice]}px)`,
+      }}
     >
       {/* Zone de contenu défilante au-dessus d'un pied fixe (recette 26/08/2026) : le bouton n'est jamais poussé vers le bas ni
           recouvert, quelle que soit la hauteur du contenu. */}
       <div className="scrollarea flex-1 overflow-y-auto">
         <div className="min-h-full flex flex-col px-7 pt-2 pb-5">
           <AppHeader showAvatar={false} />
-          <div className="flex justify-between items-center flex-shrink-0">
+          {/* Hauteur fixe : avec ou sans « Passer » (absent du dernier écran), la zone du visuel commence au même endroit. */}
+          <div className="flex justify-between items-center flex-shrink-0 h-[36px]">
             <div className="w-[34px] h-[34px]" />
             {!dernier && (
               <button onClick={actions.onbPasser} className="text-[13px] text-muted cursor-pointer py-2 pl-4">
@@ -383,15 +400,21 @@ export default function OnboardingScreen() {
           </div>
 
           {/* Une clé par écran : sans elle, l'animation, de même nom, ne se rejouerait pas d'un écran à l'autre. */}
-          <div key={indice} className="flex-1 flex flex-col justify-center" onTouchStart={auDebutDuGeste} onTouchEnd={aLaFinDuGeste}>
+          {/* ALIGNÉ D'UN ÉCRAN À L'AUTRE (10/12/2026, demandé : « fais en sorte que tous les éléments soient alignés d'une slide à une
+              autre »). Avant, le bloc visuel + texte était centré : sa place changeait avec la hauteur de chaque visuel et de chaque texte.
+              Désormais, le visuel est centré dans une ZONE de même hauteur sur les six écrans (--h-zone), et le texte commence juste
+              dessous : le surtitre, le titre et le paragraphe tombent au même endroit sur chaque écran. */}
+          <div key={indice} className="flex flex-col" onTouchStart={auDebutDuGeste} onTouchEnd={aLaFinDuGeste}>
             {/* Toucher le visuel avance, comme « Continuer » ; sur le dernier écran, il ne fait rien (deux choix : créer ou se connecter). */}
-            <div
-              className={"motion-safe:animate-[capsule-apparition_320ms_ease-out_80ms_both]" + (dernier ? "" : " cursor-pointer")}
-              onClick={dernier ? undefined : actions.onbNext}
-            >
-              {visuels[indice]}
+            <div data-zone-visuel className="flex flex-col justify-center flex-shrink-0" style={{ height: "var(--h-zone)" }}>
+              <div
+                className={"motion-safe:animate-[capsule-apparition_320ms_ease-out_80ms_both]" + (dernier ? "" : " cursor-pointer")}
+                onClick={dernier ? undefined : actions.onbNext}
+              >
+                {visuels[indice]}
+              </div>
             </div>
-            <div className="mt-[clamp(14px,3.2svh,28px)] motion-safe:animate-[capsule-apparition_320ms_ease-out_both]">
+            <div data-texte className="mt-[clamp(14px,3.2svh,28px)] motion-safe:animate-[capsule-apparition_320ms_ease-out_both]">
               <div className="t-surtitre text-terracotta">{t(slide.kicker)}</div>
               <h1
                 className="t-display text-ink mt-[10px]"
