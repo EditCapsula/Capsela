@@ -95,7 +95,7 @@ const OCCASIONS_EN = [
 export const TEXTES = {
   fr: {
     langue: "fr",
-    titrePage: "Capsela — Ta tenue du jour, composée avec ton dressing",
+    titrePage: "Capsela | Ta tenue du jour, composée avec ton dressing",
     description:
       "Chaque matin, Capsela compose une tenue à partir de ton dressing, selon la météo et ce que tu as prévu. Gratuite sur Android, jusqu'à 30 pièces.",
     nav: { tenue: "Tenue du jour", dressing: "Le dressing", style: "Mon style", agenda: "Agenda", premium: "Premium", marques: "Pour les marques", telecharger: "Télécharger", menu: "Menu", connexion: "Se connecter", connexionAria: "Se connecter à Capsela depuis le navigateur, sans télécharger l'app" },
@@ -332,7 +332,7 @@ export const TEXTES = {
     },
     marques: {
       chemin: "/marques/",
-      titrePage: "Capsela pour les marques — vos pièces dans des tenues complètes",
+      titrePage: "Capsela pour les marques | Vos pièces dans des tenues complètes",
       description: "Capsela recommande des pièces de mode dans des tenues complètes, selon la météo, l'occasion et le style de chacun. Proposez votre marque pour un partenariat d'affiliation pilote.",
       sur: "Pour les marques",
       titre: "Vos pièces, dans une tenue\n*qui leur donne du sens.*",
@@ -383,7 +383,7 @@ export const TEXTES = {
   },
   en: {
     langue: "en",
-    titrePage: "Capsela — Today's outfit, built from your wardrobe",
+    titrePage: "Capsela | Today's outfit, built from your wardrobe",
     description:
       "Every morning, Capsela builds an outfit from your wardrobe, around the weather and your plans. Free on Android, up to 30 pieces.",
     nav: { tenue: "Today's outfit", dressing: "The wardrobe", style: "My style", agenda: "Plans", premium: "Premium", marques: "For brands", telecharger: "Download", menu: "Menu", connexion: "Log in", connexionAria: "Log in to Capsela in your browser, without downloading the app" },
@@ -619,7 +619,7 @@ export const TEXTES = {
     },
     marques: {
       chemin: "/en/brands/",
-      titrePage: "Capsela for brands — your pieces in complete outfits",
+      titrePage: "Capsela for brands | Your pieces in complete outfits",
       description: "Capsela recommends fashion pieces inside complete outfits, based on each person's weather, occasion and style. Propose your brand for a pilot affiliate partnership.",
       sur: "For brands",
       titre: "Your pieces, in an outfit\n*that gives them meaning.*",

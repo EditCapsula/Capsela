@@ -105,7 +105,9 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .hero { display: grid; align-items: stretch; }
 @media (min-width: 960px) { .hero { grid-template-columns: 1fr 1fr; height: calc(100vh - var(--hauteur-entete)); min-height: 620px; } }
 .hero-texte { padding: 24px var(--bord) 28px; align-self: center; }
-@media (min-width: 960px) { .hero-texte { padding: 56px clamp(32px, 5vw, 80px); max-width: 680px; justify-self: end; } }
+/* La marge gauche du texte suit celle de l'en-tête (--bord), au lieu de 112 px à 1440 (10/12/2026, signalé : « les marges dans le Hero
+   sont trop importantes »). */
+@media (min-width: 960px) { .hero-texte { padding: 56px clamp(32px, 4vw, 64px) 56px var(--bord); max-width: 680px; justify-self: start; } }
 .hero .sur, .hero .titre, .hero .texte, .hero-gratuit { color: var(--sur-terracotta); }
 .hero .titre em { color: var(--peche); }
 .hero .texte { font-size: 16.5px; }
@@ -172,8 +174,9 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .telephone img { width: 100%; border-radius: 29px; background: var(--carte); }
 .chapitre-visuel .telephone { position: absolute; right: 0; bottom: -36px; width: 42%; }
 .tirets { list-style: none; padding: 0; margin: 24px 0 0; display: flex; flex-direction: column; gap: 10px; }
-.tirets li { display: flex; gap: 14px; color: var(--encre-douce); }
-.tirets li::before { content: ""; flex: none; width: 18px; height: 2px; margin-top: .8em; background: var(--terracotta); }
+.tirets li { display: flex; gap: 12px; color: var(--encre-douce); }
+/* Une pastille prune et non plus un tiret (10/12/2026, demandé : « supprime tous les tirets qui font trop IA »). */
+.tirets li::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; margin-top: .62em; background: var(--terracotta); }
 .cta-intermediaire { display: flex; justify-content: center; padding: 0 var(--bord) clamp(48px, 7vw, 90px); }
 
 /* « Dois-je photographier toute mon armoire ? » : la veste camel en trois temps, la capsule, la pièce partenaire. */

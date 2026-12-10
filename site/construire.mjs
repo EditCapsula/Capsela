@@ -193,6 +193,9 @@ function document(t, corps, { titrePage, description, chemin, alternatives = nul
 <title>${echapper(titrePage)}</title>
 <meta name="description" content="${echapper(description)}">
 <link rel="canonical" href="${chemin}">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" type="image/png" href="/medias/icone-512.png" sizes="512x512">
+<link rel="apple-touch-icon" href="/medias/icone-apple.png">
 ${alternatives ? `<link rel="alternate" hreflang="fr" href="${alternatives.fr}"><link rel="alternate" hreflang="en" href="${alternatives.en}"><link rel="alternate" hreflang="x-default" href="${alternatives.fr}">` : ""}
 <meta property="og:type" content="website">
 <meta property="og:title" content="${echapper(titrePage)}">
@@ -610,7 +613,7 @@ function pageLegale(t, doc) {
 ${rendreBlocs(lireMarkdown(source))}
 </main>
 ${pied(t)}`;
-  return document(t, corps, { titrePage: `${doc.titre} — Capsela`, description: doc.sousTitre, chemin: `/legal/${doc.slug}.html` });
+  return document(t, corps, { titrePage: `${doc.titre} | Capsela`, description: doc.sousTitre, chemin: `/legal/${doc.slug}.html` });
 }
 
 rmSync(DIST, { recursive: true, force: true });
@@ -619,6 +622,9 @@ mkdirSync(join(DIST, "legal"), { recursive: true });
 cpSync(join(ICI, "medias"), join(DIST, "medias"), { recursive: true });
 cpSync(join(ICI, "styles.css"), join(DIST, "styles.css"));
 cpSync(join(ICI, "site.js"), join(DIST, "site.js"));
+// LE FAVICON (10/12/2026, signalé : « il manque le favicon ») : l'icône de l'app (src/app/favicon.ico, icon.png, apple-icon.png), copiée
+// dans site/medias ; le .ico aussi à la racine, où les navigateurs le cherchent d'eux-mêmes.
+cpSync(join(ICI, "medias", "favicon.ico"), join(DIST, "favicon.ico"));
 writeFileSync(join(DIST, "index.html"), accueil(TEXTES.fr));
 writeFileSync(join(DIST, "en", "index.html"), accueil(TEXTES.en));
 for (const [t, autre] of [[TEXTES.fr, TEXTES.en.marques.chemin], [TEXTES.en, TEXTES.fr.marques.chemin]]) {
