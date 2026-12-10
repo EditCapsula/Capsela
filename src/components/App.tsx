@@ -69,6 +69,7 @@ import LookDetailScreen from "./screens/LookDetailScreen";
 import ItemOutfitsScreen from "./screens/ItemOutfitsScreen";
 import IdeeLookScreen from "./screens/IdeeLookScreen";
 import NotificationsScreen from "./screens/NotificationsScreen";
+import FetesScreen from "./screens/FetesScreen";
 import AdminCatalogueScreen from "./screens/AdminCatalogueScreen";
 import TabBar from "./TabBar";
 import MenuActions from "./MenuActions";
@@ -367,6 +368,7 @@ function Screens() {
         {state.screen === "itemOutfits" && <ItemOutfitsScreen />}
         {state.screen === "ideeLook" && <IdeeLookScreen />}
         {state.screen === "notifications" && <NotificationsScreen />}
+        {state.screen === "fetes" && <FetesScreen />}
         {state.screen === "adminCatalogue" && <AdminCatalogueScreen />}
       </main>
       {showTabbar && <TabBar />}
