@@ -7,8 +7,9 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
  */
 const FondSysteme = registerPlugin<{ poser(o: { couleur: string; sombre: boolean }): Promise<void> }>("FondSysteme");
 
-export const FOND_CREME = { couleur: "#F3EEE5", sombre: false };
-export const FOND_ENCRE = { couleur: "#1D1A16", sombre: true };
+// Ivoire et encre chaude de la palette prune (10/12/2026, globals.css).
+export const FOND_CREME = { couleur: "#FBF6EE", sombre: false };
+export const FOND_ENCRE = { couleur: "#302520", sombre: true };
 
 export function poserFondSysteme(fond: { couleur: string; sombre: boolean }): void {
   if (Capacitor.getPlatform() !== "android") return;

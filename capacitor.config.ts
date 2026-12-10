@@ -15,7 +15,7 @@ const config: CapacitorConfig = {
   appName: "Capsela",
   webDir: "out",
   // Le fond crème de l'app (--color-cream) derrière la vue web : pas d'éclair blanc au démarrage ni au rebond du défilement.
-  backgroundColor: "#F3EEE5",
+  backgroundColor: "#FBF6EE",
   // iOS sans AdMob (05/11/2026) : la publicité n'existe que sur Android (src/lib/publicite.ts), et ses bibliothèques, déjà signées par
   // Google, faisaient refuser l'envoi à App Store Connect (« Invalid Signature … GoogleMobileAds.framework »). Sur iOS, seuls les
   // plugins qui servent y sont embarqués.

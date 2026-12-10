@@ -3,7 +3,7 @@
  * reste ; les chiffres restent en Manrope, comme dans l'app.
  * PALETTE PRUNE ET IVOIRE (09/12/2026, maquette validée par la propriétaire) : fond ivoire #FBF6EE, prune #502634 pour les blocs et les
  * boutons pleins, encre chaude #302520 pour les titres, italiques prune #4E2A32 (pêche rosé #F2C7B5 sur le prune), boutons
- * rectangulaires en casse normale. L'app garde le terracotta tant que la propriétaire n'a pas tranché pour elle.
+ * rectangulaires en casse normale. L'app a pris la même palette le 10/12/2026 (src/app/globals.css).
  * Un seul dégradé : le voile du bas de la photo du premier écran, pour que sa légende reste lisible.
  */
 @font-face { font-family: "Bodoni Moda"; src: url(/medias/BodoniModa.woff2) format("woff2"); font-style: normal; font-weight: 400 900; font-display: swap; }

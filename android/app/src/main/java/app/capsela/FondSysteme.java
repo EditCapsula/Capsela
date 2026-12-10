@@ -21,7 +21,7 @@ public class FondSysteme extends Plugin {
 
     @PluginMethod
     public void poser(PluginCall call) {
-        String couleur = call.getString("couleur", "#F3EEE5");
+        String couleur = call.getString("couleur", "#FBF6EE");
         boolean sombre = Boolean.TRUE.equals(call.getBoolean("sombre", false));
         getActivity().runOnUiThread(() -> {
             try {

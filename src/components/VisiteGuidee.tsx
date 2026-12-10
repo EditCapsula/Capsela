@@ -122,7 +122,7 @@ export default function VisiteGuidee() {
         steps,
         animate: !reduit,
         smoothScroll: !reduit,
-        overlayColor: "#1d1a16",
+        overlayColor: "#302520",
         overlayOpacity: 0.34,
         stagePadding: 6,
         stageRadius: 14,

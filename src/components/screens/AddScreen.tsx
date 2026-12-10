@@ -54,7 +54,7 @@ export const luminance = (hex: string) => {
 export function chip(on: boolean): string {
   return (
     "h-[40px] px-[14px] rounded-full border text-[12.5px] font-medium cursor-pointer font-sans inline-flex items-center justify-center " +
-    (on ? "bg-terracotta-deep border-terracotta-deep text-[#FBF3EA]" : "bg-card border-border text-ink")
+    (on ? "bg-terracotta-deep border-terracotta-deep text-on-terracotta" : "bg-card border-border text-ink")
   );
 }
 
@@ -65,10 +65,10 @@ export const EYEBROW = "text-[10.5px] tracking-[.16em] uppercase text-[#8B8375]"
 export function SpinnerCintre({ sombre }: { sombre?: boolean }) {
   return (
     <span className="relative block w-[24px] h-[24px] flex-shrink-0" aria-hidden="true">
-      <svg viewBox="0 0 24 24" className="absolute inset-0 w-[24px] h-[24px]" fill="none" stroke={sombre ? "#1D1A16" : "#FBF3EA"} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 24 24" className="absolute inset-0 w-[24px] h-[24px]" fill="none" stroke={sombre ? "#302520" : "#FDF5F1"} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M10.6 9a1.4 1.4 0 1 1 1.4 1.4V12M12 12l-4.6 3.4h9.2z" />
       </svg>
-      <svg viewBox="0 0 24 24" className="absolute inset-0 w-[24px] h-[24px] motion-safe:animate-spin" fill="none" stroke={sombre ? "#A66950" : "#E2C9A8"} strokeWidth="1.6" strokeLinecap="round">
+      <svg viewBox="0 0 24 24" className="absolute inset-0 w-[24px] h-[24px] motion-safe:animate-spin" fill="none" stroke={sombre ? "#4E2A32" : "#E3C6CF"} strokeWidth="1.6" strokeLinecap="round">
         <path d="M12 2.5a9.5 9.5 0 0 1 9.5 9.5" />
       </svg>
     </span>
@@ -368,7 +368,7 @@ export default function AddScreen() {
   const manchesMeta = analyseEnCours
     ? { texte: "Analyse en cours…", couleur: "#8B8375" }
     : manchesDetectees
-      ? { texte: "Détecté par Capsela", couleur: "#9E5B43" }
+      ? { texte: "Détecté par Capsela", couleur: "#502634" }
       : manchesModifiees
         ? { texte: "Modifié par toi", couleur: "#5C5648" }
         : state.addPhotoUrl && !state.addManches
@@ -383,7 +383,7 @@ export default function AddScreen() {
   const motifMeta = analyseEnCours
     ? { texte: "Analyse en cours…", couleur: "#8B8375" }
     : motifDetecte
-      ? { texte: "Détecté par Capsela", couleur: "#9E5B43" }
+      ? { texte: "Détecté par Capsela", couleur: "#502634" }
       : motifModifie
         ? { texte: "Modifié par toi", couleur: "#5C5648" }
         : { texte: "Facultatif", couleur: "#8B8375" };
@@ -393,7 +393,7 @@ export default function AddScreen() {
     analyseEnCours
       ? { texte: "Analyse en cours…", couleur: "#8B8375", modifiee: false }
       : ia != null && !touchee && valeur === ia
-        ? { texte: "Détecté par Capsela", couleur: "#9E5B43", modifiee: false }
+        ? { texte: "Détecté par Capsela", couleur: "#502634", modifiee: false }
         : ia != null && valeur !== ia
           ? { texte: "Modifié par toi", couleur: "#5C5648", modifiee: true }
           : { texte: "Facultatif", couleur: "#8B8375", modifiee: false };
@@ -527,7 +527,7 @@ export default function AddScreen() {
                 onClick={retirerLaPhoto}
                 className="absolute right-[10px] top-[10px] w-[44px] h-[44px] rounded-full bg-card flex items-center justify-center cursor-pointer"
               >
-                <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="none" stroke="#1D1A16" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="none" stroke="#302520" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10 11v5M14 11v5" />
                 </svg>
               </button>
@@ -560,7 +560,7 @@ export default function AddScreen() {
                 <button
                   type="button"
                   onClick={() => cameraInputRef.current?.click()}
-                  className="h-[48px] rounded-full bg-terracotta-deep text-[#FBF3EA] t-bouton cursor-pointer flex items-center justify-center gap-2"
+                  className="h-[48px] rounded-full bg-terracotta-deep text-on-terracotta t-bouton cursor-pointer flex items-center justify-center gap-2"
                 >
                   <CameraIcon />
                   Prendre une photo
@@ -777,13 +777,13 @@ export default function AddScreen() {
                 aria-label={nom}
                 onClick={() => actions.setAddColor({ name: nom, hex })}
                 className="w-[44px] h-[44px] rounded-full bg-transparent p-[3px] cursor-pointer"
-                style={{ border: `2px solid ${on ? "#1D1A16" : "transparent"}` }}
+                style={{ border: `2px solid ${on ? "#302520" : "transparent"}` }}
               >
                 <span
                   className="w-full h-full rounded-full flex items-center justify-center"
                   style={{ background: hex, border: `1px solid ${claire ? "#D9CDB8" : hex}` }}
                 >
-                  {on && <Coche couleur={claire ? "#1D1A16" : "#FBF8F3"} />}
+                  {on && <Coche couleur={claire ? "#302520" : "#FFFCF8"} />}
                 </span>
               </button>
             );
@@ -1054,9 +1054,9 @@ export default function AddScreen() {
                 className={
                   "h-[40px] px-[15px] rounded-full text-[12.5px] font-medium cursor-pointer font-sans border " +
                   (confirmee
-                    ? "bg-terracotta-deep border-terracotta-deep text-[#FBF3EA] border-solid"
+                    ? "bg-terracotta-deep border-terracotta-deep text-on-terracotta border-solid"
                     : suggeree
-                      ? "bg-card border-[#A66950] text-terracotta border-dashed"
+                      ? "bg-card border-terracotta text-terracotta border-dashed"
                       : "bg-card border-border text-ink")
                 }
               >
@@ -1089,11 +1089,11 @@ export default function AddScreen() {
           aria-busy={state.addSaving}
           className={
             "w-full h-[52px] rounded-full flex items-center justify-center gap-[10px] text-[13.5px] font-semibold uppercase tracking-[.08em] " +
-            (blocage && !state.addSaving && !state.addDone ? "bg-[#E2C9A8] text-[#5C5648] cursor-not-allowed" : "bg-terracotta-deep text-[#FBF3EA] cursor-pointer disabled:cursor-default")
+            (blocage && !state.addSaving && !state.addDone ? "bg-sand-border text-[#5C5648] cursor-not-allowed" : "bg-terracotta-deep text-on-terracotta cursor-pointer disabled:cursor-default")
           }
         >
           {state.addSaving && <SpinnerCintre />}
-          {state.addDone && <Coche couleur="#FBF3EA" taille={18} />}
+          {state.addDone && <Coche couleur="#FDF5F1" taille={18} />}
           {libelleCta}
         </button>
         <div className="text-center text-[12px] text-[#5C5648] mt-2 min-h-[16px]" role={state.addErreur ? "alert" : undefined}>

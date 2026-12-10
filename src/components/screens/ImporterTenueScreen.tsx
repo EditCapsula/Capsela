@@ -444,7 +444,7 @@ export default function ImporterTenueScreen() {
             disabled={pretes.length === 0 || enAjout}
             className={
               "h-[44px] px-5 flex-shrink-0 rounded-full text-[13px] font-semibold flex items-center gap-[8px] " +
-              (pretes.length === 0 || enAjout ? "bg-[#E2C9A8] text-muted-3 cursor-not-allowed" : "bg-terracotta-deep text-on-terracotta cursor-pointer")
+              (pretes.length === 0 || enAjout ? "bg-sand-border text-muted-3 cursor-not-allowed" : "bg-terracotta-deep text-on-terracotta cursor-pointer")
             }
           >
             <Coche couleur="currentColor" /> Tout ajouter
@@ -801,7 +801,7 @@ export default function ImporterTenueScreen() {
                                 style={{ border: `2px solid ${on ? "var(--color-ink)" : "transparent"}` }}
                               >
                                 <span className="w-full h-full rounded-full flex items-center justify-center" style={{ background: hex, border: `1px solid ${claire ? "#D9CDB8" : hex}` }}>
-                                  {on && <Coche couleur={claire ? "#1D1A16" : "#FBF8F3"} />}
+                                  {on && <Coche couleur={claire ? "#302520" : "#FFFCF8"} />}
                                 </span>
                               </button>
                             );
@@ -953,7 +953,7 @@ export default function ImporterTenueScreen() {
               aria-busy={enAjout}
               className={
                 "w-full h-[52px] rounded-full flex items-center justify-center gap-[10px] text-[13.5px] font-semibold uppercase tracking-[.08em] " +
-                (manques.length > 0 || !b.coche ? "bg-[#E2C9A8] text-[#5C5648]" : "bg-terracotta-deep text-[#FBF3EA]") +
+                (manques.length > 0 || !b.coche ? "bg-sand-border text-[#5C5648]" : "bg-terracotta-deep text-on-terracotta") +
                 " cursor-pointer disabled:cursor-default"
               }
             >
