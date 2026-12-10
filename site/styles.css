@@ -118,21 +118,36 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .hero-panneau { position: relative; background: var(--beige); overflow: hidden; min-height: 78vh; }
 @media (min-width: 960px) { .hero-panneau { min-height: 0; } }
 .hero-panneau .onglets-genre { position: absolute; top: 16px; right: 16px; z-index: 5; background: rgba(253, 248, 241, .94); }
-.hero-look { position: absolute; inset: 0; margin: 0; }
+/* LE CURSEUR AVANT / APRÈS (10/12/2026) : la photo à gauche de la poignée, la planche à droite, découpées selon --pos. --pos est
+   déclarée (@property) pour que le passage d'un bout à l'autre par les libellés glisse au lieu de sauter. */
+@property --pos { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+.hero-look { position: absolute; inset: 0; margin: 0; --pos: 50%; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.hero-look.glisse-doux { transition: --pos .7s cubic-bezier(.65, 0, .35, 1); }
+.hero-look.intro { transition: --pos 1.4s cubic-bezier(.65, 0, .35, 1); }
 /* La photo portée bord à bord : recadrée en haut et en bas seulement, la tenue reste entière. */
-.vue-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; transition: opacity .45s ease; }
-.vue-planche { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 70px 9% 130px; opacity: 0; pointer-events: none; transition: opacity .45s ease; }
-.vue-planche .planche { width: min(100%, 560px); }
-.hero-look:not(.montre-photo) .vue-photo { opacity: 0; }
-.hero-look:not(.montre-photo) .vue-planche { opacity: 1; pointer-events: auto; }
+.vue-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; clip-path: inset(0 calc(100% - var(--pos)) 0 0); pointer-events: none; -webkit-user-drag: none; }
+.vue-planche { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 70px 9% 130px; background: var(--beige); clip-path: inset(0 0 0 var(--pos)); pointer-events: none; }
+/* La planche tient dans la zone libre, en largeur ET en hauteur (requête de conteneur) : aucune pièce sous la légende. */
+.vue-planche { container-type: size; }
+.vue-planche .planche { width: min(100%, 560px, calc(100cqh * 100 / var(--h, 126))); }
+.comparateur-poignee { position: absolute; top: 0; bottom: 0; left: var(--pos); z-index: 3; width: 2px; margin-left: -1px; background: rgba(255, 250, 240, .92); box-shadow: 0 0 10px rgba(30, 18, 22, .18); pointer-events: none; }
+.comparateur-pastille { position: absolute; top: 46%; left: 50%; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #fffaf0; color: var(--prune); box-shadow: 0 6px 18px rgba(30, 18, 22, .22); transition: transform .2s ease; }
+.hero-look.glisse .comparateur-pastille { transform: scale(1.08); }
+/* Le curseur clavier : invisible, mais focalisable et lu ; son focus se voit sur la pastille. */
+.comparateur-curseur { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.hero-look:has(.comparateur-curseur:focus-visible) .comparateur-pastille { outline: 2px solid #fffaf0; outline-offset: 3px; }
+.comparateur-libelles { flex: none; display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(255, 250, 240, .16); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.comparateur-libelles button { min-height: 40px; padding: 8px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--sur-terracotta); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.comparateur-libelles button[aria-pressed="true"] { background: #fffaf0; color: var(--prune); }
+.comparateur-libelles button:focus-visible { outline: 2px solid #fffaf0; outline-offset: 2px; }
+/* Téléphone : la légende passe sur deux lignes ; la planche s'arrête au-dessus d'elle, pour qu'aucune pièce ne passe dessous. */
+@media (max-width: 520px) { .hero-look .hero-look-pied { flex-direction: column; align-items: flex-start; } .comparateur-libelles button { font-size: 13px; padding: 8px 12px; } .vue-planche { padding: 64px 4% 168px; } }
 .planche-ordi { display: none; }
 @media (min-width: 960px) { .planche-ordi { display: block; } .planche-mobile { display: none; } }
 .hero-look-pied { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; padding: 90px var(--bord) 22px; background: linear-gradient(to bottom, rgba(30, 18, 22, 0), rgba(30, 18, 22, .72)); color: var(--sur-terracotta); }
 @media (min-width: 960px) { .hero-look-pied { padding: 110px 32px 28px; } }
 .hero-look-sur { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
 .hero-look-titre { margin: 0; font-family: var(--serif); font-style: italic; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.15; font-variation-settings: "opsz" 11; }
-.bouton-look { flex: none; min-height: 46px; padding: 12px 18px; border-radius: 4px; border: 0; background: #fffaf0; color: #474238; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
-.bouton-look:focus-visible { outline: 2px solid #fffaf0; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .vue-photo, .vue-planche { transition: none; } }
 /* isolation : les profondeurs des pièces (z-index du moteur) restent DANS la planche ; jamais au-dessus de l'en-tête au défilement
    (signalé le 09/12/2026). */

@@ -132,13 +132,62 @@
     }
   });
 
-  // « Voir les pièces » / « Voir le look porté » (09/12/2026) : la même tenue, portée ou composée par l'app.
-  document.addEventListener("click", (e) => {
-    const b = e.target instanceof Element ? e.target.closest("[data-bascule-look]") : null;
-    if (!b) return;
-    const portee = b.closest(".hero-look").classList.toggle("montre-photo");
-    b.setAttribute("aria-pressed", String(portee));
-    b.textContent = portee ? b.dataset.libellePieces : b.dataset.libellePhoto;
+  // LE CURSEUR DU HERO (10/12/2026) : la photo portée à gauche de la poignée, les pièces à droite. On glisse à la souris ou au doigt
+  // n'importe où sur l'image (le défilement vertical reste au navigateur : touch-action pan-y), au clavier par le curseur ; les deux
+  // libellés mènent d'un bout à l'autre. À l'arrivée à l'écran, une seule fois : la photo entière, puis la poignée glisse au milieu.
+  const douxHero = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll("[data-comparateur]").forEach((fig) => {
+    const curseur = fig.querySelector("[data-comparateur-curseur]");
+    const libelles = fig.querySelectorAll("[data-comparateur-aller]");
+    const poser = (v, doux) => {
+      const pos = Math.max(0, Math.min(100, v));
+      fig.classList.toggle("glisse-doux", Boolean(doux) && douxHero);
+      fig.style.setProperty("--pos", `${pos}%`);
+      curseur.value = String(Math.round(pos));
+      curseur.setAttribute("aria-valuetext", `${Math.round(pos)} %`);
+      libelles.forEach((l) => l.setAttribute("aria-pressed", String(Number(l.dataset.comparateurAller) === Math.round(pos))));
+    };
+    const depuisPointeur = (e) => {
+      const r = fig.getBoundingClientRect();
+      return ((e.clientX - r.left) / r.width) * 100;
+    };
+    let actif = null;
+    fig.addEventListener("pointerdown", (e) => {
+      if (e.target instanceof Element && e.target.closest("button, a, .onglets-genre")) return;
+      actif = e.pointerId;
+      fig.setPointerCapture(e.pointerId);
+      fig.classList.remove("intro");
+      fig.classList.add("glisse");
+      poser(depuisPointeur(e), false);
+    });
+    fig.addEventListener("pointermove", (e) => {
+      if (actif === e.pointerId) poser(depuisPointeur(e), false);
+    });
+    const finir = (e) => {
+      if (actif !== e.pointerId) return;
+      actif = null;
+      fig.classList.remove("glisse");
+    };
+    fig.addEventListener("pointerup", finir);
+    fig.addEventListener("pointercancel", finir);
+    curseur.addEventListener("input", () => poser(Number(curseur.value), false));
+    libelles.forEach((l) => l.addEventListener("click", () => {
+      fig.classList.remove("intro");
+      poser(Number(l.dataset.comparateurAller), true);
+    }));
+    poser(50, false);
+    if (!douxHero || !("IntersectionObserver" in window)) return;
+    const obs = new IntersectionObserver(([en]) => {
+      if (!en.isIntersecting) return;
+      obs.disconnect();
+      poser(100, false);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        poser(50, false);
+        fig.classList.add("intro");
+        setTimeout(() => fig.classList.remove("intro"), 1500);
+      }));
+    }, { threshold: 0.4 });
+    obs.observe(fig);
   });
   // LA GALERIE DES STYLES (09/12/2026) : une carte à la fois. La piste défile horizontalement avec un aimant par carte (balayage du
   // navigateur, défilement vertical intact) ; flèches, nom du style et touches ← → y mènent. Aucun choix n'est enregistré.

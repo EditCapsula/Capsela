@@ -90,7 +90,7 @@ const planche = (cle, { etiquettes = {}, alt = null, classe = "" } = {}) => {
     })
     .join("");
   const role = alt ? ` role="img" aria-label="${echapper(alt)}"` : ` aria-hidden="true"`;
-  return `<div class="planche ${classe}"${role} style="aspect-ratio: 100 / ${pl.hauteur}">${pieces}${legendes}</div>`;
+  return `<div class="planche ${classe}"${role} style="aspect-ratio: 100 / ${pl.hauteur}; --h: ${pl.hauteur}">${pieces}${legendes}</div>`;
 };
 
 /**
@@ -227,8 +227,14 @@ const carrousel = (t, classe, aria, items) => `<div class="carrousel">
 /**
  * LE PREMIER ÉCRAN IMMERSIF (09/12/2026, maquette de la propriétaire, puis « il faut que ce soit plus immersif », « photo plein cadre »).
  * À gauche, le bloc prune : la question, le bouton Google Play, les limites gratuites. À droite, la tenue PORTÉE en plein cadre, et
- * « Voir les pièces » qui montre la même tenue composée par le moteur de l'app (planche-accueil.json), la pièce suggérée signalée.
+ * la même tenue composée par le moteur de l'app (planche-accueil.json), la pièce suggérée signalée.
  * La photo est recadrée en haut et en bas pour remplir le panneau : la seule exception à « les visuels en entier », voulue ici.
+ *
+ * LE CURSEUR AVANT / APRÈS (10/12/2026, brief « Slider interactif Tenue portée / Détails des pièces ») : la photo à gauche de la poignée,
+ * la planche à droite, superposées et découpées (clip-path) selon --pos. Mêmes visuels qu'avant, appariés le 09/12/2026 (chaque pièce
+ * de la planche est celle de la photo, cf. textes.mjs `scenes` et site/README.md) : rien d'inventé. On glisse à la souris ou au doigt
+ * n'importe où sur l'image, au clavier par le curseur (input range, lu par les lecteurs d'écran) ; les deux libellés mènent d'un bout à
+ * l'autre. Sans script : moitié-moitié, figé.
  */
 function hero(t) {
   const h = t.hero;
@@ -237,12 +243,18 @@ function hero(t) {
     const c = h.cartes[g];
     const sc = h.scenes[g];
     const etiquettes = { [suggeree[g]]: { texte: `✦ ${h.legende.suggeree}`, classe: "etiquette-suggeree" } };
-    return `<figure class="hero-look montre-photo" data-pour="${g}">
+    const cp = h.comparateur;
+    return `<figure class="hero-look" data-pour="${g}" data-comparateur>
         <img class="vue-photo" src="/medias/${sc.photo}" alt="${echapper(sc.alt)}" width="900" height="1350"${sc.cadrage ? ` style="object-position:${sc.cadrage}"` : ""}${g === "femme" ? ' fetchpriority="high"' : ' loading="lazy"'}>
         <div class="vue-planche">${planche(g, { etiquettes, alt: c.alt, classe: "planche-ordi" })}${planche(`${g}Mobile`, { etiquettes, alt: c.alt, classe: "planche-mobile" })}</div>
+        <div class="comparateur-poignee" aria-hidden="true"><span class="comparateur-pastille"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+        <input class="comparateur-curseur" type="range" min="0" max="100" step="1" value="50" aria-label="${echapper(cp.aria)}" aria-valuetext="50 %" data-comparateur-curseur>
         <figcaption class="hero-look-pied">
           <div><p class="hero-look-sur">${echapper(sc.sur)} · ${echapper(h.exemple)}</p><p class="hero-look-titre">${echapper(sc.titre)}</p></div>
-          <button type="button" class="bouton-look" data-bascule-look aria-pressed="true" data-libelle-photo="${echapper(h.voirPorte)}" data-libelle-pieces="${echapper(h.voirPieces)}">${echapper(h.voirPieces)}</button>
+          <div class="comparateur-libelles">
+            <button type="button" data-comparateur-aller="100" aria-pressed="false">${echapper(cp.porte)}</button>
+            <button type="button" data-comparateur-aller="0" aria-pressed="false">${echapper(cp.pieces)}</button>
+          </div>
         </figcaption>
       </figure>`;
   };

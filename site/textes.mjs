@@ -104,8 +104,9 @@ export const TEXTES = {
     defiler: "Fais défiler",
     hero: {
       sur: "Ton dressing digital",
-      voirPorte: "Voir le look porté",
-      voirPieces: "Voir les pièces",
+      // Le curseur du hero (10/12/2026, brief « Slider interactif Tenue portée / Détails des pièces »), à la place de la bascule
+      // « Voir les pièces » / « Voir le look porté ».
+      comparateur: { porte: "Tenue portée", pieces: "Détails des pièces", aria: "Glisser pour passer de la tenue portée au détail de ses pièces" },
       scenes: {
         // 09/12/2026 : deux vraies photos Pexels (site/README.md) ; « Voir les pièces » montre les pièces du catalogue qui leur correspondent.
         femme: { sur: "Mi-saison · 16 °C", titre: "Un samedi après-midi", photo: "elle-vichy.webp", cadrage: "center 100%", alt: "Une tenue portée : blazer croisé vichy vert, débardeur blanc, jean large bleu clair, sandales bleu clair à petit talon et petit sac beige" },
@@ -392,8 +393,7 @@ export const TEXTES = {
     defiler: "Swipe",
     hero: {
       sur: "Your digital wardrobe",
-      voirPorte: "See it worn",
-      voirPieces: "See the pieces",
+      comparateur: { porte: "Worn outfit", pieces: "Piece details", aria: "Slide to go from the worn outfit to the details of its pieces" },
       scenes: {
         femme: { sur: "Mid-season · 16 °C", titre: "A Saturday afternoon", photo: "elle-vichy.webp", cadrage: "center 100%", alt: "An outfit, worn: green gingham double-breasted blazer, white tank top, light-blue wide jeans, light-blue kitten-heel sandals and a small beige bag" },
         homme: { sur: "Mid-season · 14 °C", titre: "Lunch in town", photo: "lui-mur.webp", alt: "An outfit, worn: relaxed charcoal blazer, striped shirt, brown barrel trousers, black loafers and a large burgundy leather pouch" },
