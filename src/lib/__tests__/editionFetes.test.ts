@@ -33,12 +33,13 @@ describe("la période et les dates", () => {
     expect(editionFetesOuverte(new Date(2027, 0, 3))).toBe(false);
     expect(editionFetesOuverte(new Date(2026, 10, 30))).toBe(false);
   });
-  it("le jour de l'évènement : le 24 et le 31 décembre tant qu'ils ne sont pas passés, aucun pour la soirée et le brunch", () => {
+  it("le jour de l'évènement : le 24, le 25 et le 31 décembre tant qu'ils ne sont pas passés, aucun pour la soirée de fêtes", () => {
     expect(jourDeLOccasion(occ("repas_noel"), new Date(2026, 11, 10))).toBe("2026-12-24");
     expect(jourDeLOccasion(occ("nouvel_an"), new Date(2026, 11, 31))).toBe("2026-12-31");
     expect(jourDeLOccasion(occ("repas_noel"), new Date(2026, 11, 26))).toBeNull();
     expect(jourDeLOccasion(occ("nouvel_an"), new Date(2027, 0, 1))).toBeNull();
-    expect(jourDeLOccasion(occ("brunch"), new Date(2026, 11, 10))).toBeNull();
+    expect(jourDeLOccasion(occ("brunch"), new Date(2026, 11, 10))).toBe("2026-12-25");
+    expect(jourDeLOccasion(occ("soiree_fetes"), new Date(2026, 11, 10))).toBeNull();
   });
 });
 

@@ -90,6 +90,8 @@ export const OCCASIONS_FETES: readonly OccasionFete[] = [
     phrase: aTraduire("Chaleureux, soigné et confortable."),
     occasion: "quotidien",
     habillee: false,
+    // Le brunch de Noël, le 25 décembre (10/12/2026, précisé par la propriétaire).
+    jourFixe: "12-25",
   },
 ];
 

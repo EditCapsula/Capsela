@@ -431,6 +431,7 @@ export const EN: Record<string, string> = {
   "Dans ton dressing": "In your wardrobe",
   "Acheter": "Buy",
   "Planifier cette tenue": "Plan this outfit",
+  "spécial fêtes": "for the holidays",
   "Repas": "Christmas",
   "de Noël": "dinner",
   "Élégant, confortable et convivial, pour rester à table longtemps.": "Elegant, comfortable and convivial, for a long time at the table.",

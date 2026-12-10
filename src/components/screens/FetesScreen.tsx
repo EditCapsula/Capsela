@@ -146,7 +146,9 @@ export default function FetesScreen() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => choisir({ ambiance: on ? null : (a.cle as CleAmbiance) })}
-                className={"text-left rounded-[16px] border px-3 py-[10px] cursor-pointer " + (on ? "border-terracotta-deep bg-terracotta-deep text-on-terracotta" : "border-border bg-card text-ink")}
+                // Alignées (10/12/2026, demandé : « aligne tous les éléments ») : le titre de chaque carte en haut, à la même hauteur, quelle
+                // que soit la longueur du texte.
+                className={"flex flex-col justify-start text-left rounded-[16px] border px-3 py-[10px] cursor-pointer " + (on ? "border-terracotta-deep bg-terracotta-deep text-on-terracotta" : "border-border bg-card text-ink")}
               >
                 <span className="block t-titre-vignette">{t(a.titre)}</span>
                 <span className="block text-[11.5px] leading-[1.35] mt-1" style={{ color: on ? "rgba(253,245,241,.85)" : "var(--color-muted)" }}>
@@ -161,7 +163,8 @@ export default function FetesScreen() {
       {/* 4. LE PULL DE NOËL — facultatif : sans réponse, les looks s'affichent quand même. */}
       <section className="mt-6 px-6" aria-label={t("Envie d'un pull de Noël ?")}>
         <div className="t-titre-ligne text-ink">{t("Envie d'un pull de Noël ?")}</div>
-        <div role="radiogroup" aria-label={t("Envie d'un pull de Noël ?")} className="flex flex-wrap gap-2 mt-3">
+        {/* Les trois réponses sur une ligne, de même largeur (10/12/2026, « aligne tous les éléments ») : plus de réponse seule en dessous. */}
+        <div role="radiogroup" aria-label={t("Envie d'un pull de Noël ?")} className="grid grid-cols-3 gap-2 mt-3">
           {CHOIX_PULL_NOEL.map((c) => {
             const on = choix.pull === c.cle;
             return (
@@ -171,7 +174,7 @@ export default function FetesScreen() {
                 role="radio"
                 aria-checked={on}
                 onClick={() => choisir({ pull: on ? null : (c.cle as ChoixPullNoel) })}
-                className={"h-[40px] px-[15px] rounded-full border text-[12.5px] font-medium cursor-pointer " + (on ? "bg-terracotta-deep border-terracotta-deep text-on-terracotta" : "bg-card border-border text-ink")}
+                className={"min-h-[44px] px-2 py-[6px] rounded-[14px] border text-[12px] leading-[1.25] font-medium text-center cursor-pointer " + (on ? "bg-terracotta-deep border-terracotta-deep text-on-terracotta" : "bg-card border-border text-ink")}
               >
                 {t(c.libelle)}
               </button>

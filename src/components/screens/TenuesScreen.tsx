@@ -1822,7 +1822,8 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
         backLabel={t("Revenir à l'accueil")}
         titre={
           <>
-            {t("Ma")} <span className="italic">{t("tenue")} {complementTenue(decalage, dateConsultee)}</span>
+            {/* Une tenue de l'édition fêtes (10/12/2026, demandé) : « Ma tenue spécial fêtes ». */}
+            {t("Ma")} <span className="italic">{t("tenue")} {evenement ? t("spécial fêtes") : complementTenue(decalage, dateConsultee)}</span>
           </>
         }
       />
