@@ -59,7 +59,11 @@ function TuileStyle({ id, univers, decale }: { id: StyleId; univers: "femme" | "
   const visuel = univers === "femme" ? VISUELS_ETAPE_STYLE_FEMME[id] ?? cfg.asset : cfg.asset;
   const [echec, setEchec] = useState(false);
   return (
-    <div className={"relative rounded-bloc overflow-hidden bg-border aspect-[4/5] " + (decale ? "translate-y-[12px]" : "")}>
+    <div
+      className={"relative rounded-bloc overflow-hidden bg-border " + (decale ? "translate-y-[12px]" : "")}
+      // Hauteur dictée par la zone du visuel (10/12/2026) : deux rangées remplissent --h-visuel, comme les visuels des autres écrans.
+      style={{ height: "calc((var(--h-visuel) - 32px) / 2)" }}
+    >
       {visuel && !echec && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={visuel} alt="" onError={() => setEchec(true)} className="absolute inset-0 w-full h-full object-cover" />
@@ -78,11 +82,7 @@ function VisuelStyle() {
     <div
       role="img"
       aria-label={t("Six univers de style, femme et homme : Minimaliste, Casual chic, Créatif, Classique chic, Streetwear et Glamour")}
-      className="grid grid-cols-3 gap-[8px] [@media(max-width:340px)]:gap-[6px] pb-[12px] mx-auto"
-      // Bornée par la hauteur d'écran comme les autres visuels (10/12/2026, demandé : « essaie de tenir le texte sur un seul écran » ;
-      // vu sur un navigateur mobile, où les barres réduisent la hauteur) : deux rangées de tuiles 4:5 tiennent dans --h-visuel, la grille
-      // se resserre en largeur plutôt que de pousser le texte sous le pied.
-      style={{ width: "min(100%, calc((var(--h-visuel) - 20px) * 0.4 * 3 + 16px))" }}
+      className="grid grid-cols-3 gap-[8px] [@media(max-width:340px)]:gap-[6px] pb-[12px]"
     >
       {STYLES_ONBOARDING.map(({ id, univers }, i) => (
         <TuileStyle key={id} id={id} univers={univers} decale={i % 3 === 1} />
@@ -223,7 +223,9 @@ function VisuelPlanifier() {
       role="img"
       aria-label={t("Exemple de semaine planifiée : une tenue de bureau le lundi, une tenue du quotidien le mercredi, une tenue de soirée le samedi")}
       className="relative rounded-carte overflow-hidden bg-border w-full"
-      style={{ aspectRatio: "3 / 2", maxHeight: "calc(var(--h-visuel) + 20px)" }}
+      // Au format de la photo, centré dans la zone commune : à la hauteur des autres visuels, le recadrage coupait les tenues de gauche et
+      // de droite (vérifié le 10/12/2026) — « quand c'est possible », et ici il ne l'est pas sans perdre une tenue.
+      style={{ aspectRatio: "3 / 2", maxHeight: "var(--h-visuel)" }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/onboarding/planifier-semaine.webp" alt="" width={1200} height={800} decoding="async" className="absolute inset-0 w-full h-full object-cover" />
@@ -331,17 +333,16 @@ function VisuelCompte() {
 // ── L'écran ─────────────────────────────────────────────────────────────
 
 /**
- * LA ZONE DU VISUEL, COMMUNE AUX SIX ÉCRANS (10/12/2026, demandé : « tous les éléments alignés d'une slide à une autre » et « tenir le
- * texte sur un seul écran »). `RESERVE_TEXTE` : ce que l'en-tête, le texte le plus long (l'écran du compte, titre sur trois lignes et
- * lien) et le pied retirent à l'écran ; la zone prend le reste, entre `ZONE_MIN` et `ZONE_MAX`. Chaque visuel y tient : `HABILLAGE_VISUEL`
- * est ce qu'il ajoute autour de --h-visuel (en-tête de carte, repères, lignes de la valise). Mesuré en rendu le 10/12/2026 : aucun
- * défilement à 360 × 640, 375 × 667, 384 × 632 (navigateur mobile), 390 × 740, 390 × 844 et 430 × 932, surtitre au même pixel sur les
- * six écrans. À 320 × 568, le visuel est au plancher et les écrans 2 et 6 défilent de quelques pixels.
+ * LA ZONE DU VISUEL, COMMUNE AUX SIX ÉCRANS (10/12/2026, demandé : « tous les éléments alignés d'une slide à une autre », « que les visuels
+ * quand c'est possible aient la même hauteur »). `RESERVE_TEXTE` : ce que l'en-tête, le texte le plus long (l'écran du compte) et le pied
+ * retirent à l'écran ; la zone prend le reste, entre `ZONE_MIN` et `ZONE_MAX`, et chaque visuel la remplit (`HABILLAGE_VISUEL` : ce qu'il
+ * ajoute autour de --h-visuel). Le plancher reste haut (arbitré le même jour, « la hauteur des visuels est devenue ridicule » avec un
+ * plancher à 150 px) : sur un écran court, comme un navigateur mobile, le texte défile un peu plutôt que les visuels ne rapetissent.
  */
 const RESERVE_TEXTE = 494;
-const ZONE_MIN = 150;
+const ZONE_MIN = 260;
 const ZONE_MAX = 340;
-const HABILLAGE_VISUEL = [12, 87, 125, 20, 59, 10];
+const HABILLAGE_VISUEL = [0, 87, 125, 0, 74, 10];
 
 export default function OnboardingScreen() {
   const { state, actions } = useCapsela();
