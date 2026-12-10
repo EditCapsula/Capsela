@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estFonctionAbsente, identifiantAbrege, libelleConnexion, libelleSource, pourcentage } from "../adminPilotage";
+import { estFonctionAbsente, identifiantAbrege, libelleConnexion, libelleSource, lignesRepartition, pourcentage } from "../adminPilotage";
 
 describe("adminPilotage", () => {
   it("reconnaît une fonction absente (migration 0072 non exécutée)", () => {
@@ -27,5 +27,14 @@ describe("adminPilotage", () => {
     expect(libelleSource(null)).toBe("—");
     expect(libelleConnexion("apple")).toBe("Apple");
     expect(libelleConnexion(undefined)).toBe("E-mail et mot de passe");
+  });
+
+  it("range une répartition, la plus fréquente d'abord, avec sa part", () => {
+    expect(lignesRepartition({ f_poire: 2, f_sablier: 5, non_renseignee: 3 }, 10)).toEqual([
+      { cle: "f_sablier", n: 5, part: 50 },
+      { cle: "non_renseignee", n: 3, part: 30 },
+      { cle: "f_poire", n: 2, part: 20 },
+    ]);
+    expect(lignesRepartition({ a: 1 }, 0)[0].part).toBeNull();
   });
 });

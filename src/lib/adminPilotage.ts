@@ -65,6 +65,27 @@ export interface FicheCompte {
   planifications: number;
   valises: number;
   administrateur: boolean;
+  /** Le profil de style (arbitré le 10/12/2026 ; politique de confidentialité, section 4). */
+  genre: string | null;
+  morphologie: string | null;
+  styles: string[];
+  colorimetrie: string | null;
+}
+
+/** La répartition des profils complétés : des nombres de comptes par valeur, jamais une personne. */
+export interface Repartitions {
+  profils: number;
+  genres: Record<string, number>;
+  morphologies: Record<string, number>;
+  styles: Record<string, number>;
+  colorimetries: Record<string, number>;
+}
+
+/** Les lignes d'une répartition, la plus fréquente d'abord, avec leur part des profils. Pure, testée. */
+export function lignesRepartition(valeurs: Record<string, number>, total: number): { cle: string; n: number; part: number | null }[] {
+  return Object.entries(valeurs)
+    .map(([cle, n]) => ({ cle, n, part: pourcentage(n, total) }))
+    .sort((a, b) => b.n - a.n || a.cle.localeCompare(b.cle));
 }
 
 export interface Suivi {
@@ -150,6 +171,14 @@ export function lireComptes(page: number, recherche: string): Promise<Lecture<Co
 
 export function lireFicheCompte(id: string): Promise<Lecture<FicheCompte | null>> {
   return appeler("admin_utilisateur", { p_id: id }, (d) => (d ? (d as FicheCompte) : null));
+}
+
+export function lireRepartitions(): Promise<Lecture<Repartitions>> {
+  return appeler("admin_repartitions", undefined, (d) => {
+    const o = (d ?? {}) as Record<string, unknown>;
+    const table = (v: unknown) => Object.fromEntries(Object.entries((v ?? {}) as Record<string, unknown>).map(([k, n]) => [k, nombre(n)]));
+    return { profils: nombre(o.profils), genres: table(o.genres), morphologies: table(o.morphologies), styles: table(o.styles), colorimetries: table(o.colorimetries) };
+  });
 }
 
 export function lireSuivi(jours = 30): Promise<Lecture<Suivi>> {

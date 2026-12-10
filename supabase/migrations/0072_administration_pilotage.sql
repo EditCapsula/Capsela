@@ -2,8 +2,9 @@
 --
 -- LECTURE SEULE. Aucune table créée, aucune ligne écrite, aucune règle existante modifiée. Des fonctions `security definer` qui
 -- commencent toutes par vérifier `est_administrateur()` (migration 0070) et ne renvoient que des NOMBRES ou des lignes réduites :
--- jamais d'adresse e-mail, de nom, de ville, de morphologie ni de photo (arbitré le 10/12/2026 : la fiche d'un compte dit ses dates,
--- son abonnement et ses volumes). Le site est statique : ce contrôle dans la base EST la vérification côté serveur.
+-- jamais d'adresse e-mail, de nom, de ville ni de photo. Le site est statique : ce contrôle dans la base EST la vérification côté serveur.
+-- Le profil de style (genre, silhouette déclarée, styles, colorimétrie) : en RÉPARTITION dans la vue d'ensemble, et sur la fiche d'un
+-- compte (arbitré le 10/12/2026, « faisons les deux » ; la politique de confidentialité le dit, section 4).
 --
 -- Ce que disent les chiffres, exactement :
 --   · « actif » : un compte qui s'est connecté, a demandé une autre tenue ou a noté une tenue portée dans la période ;
@@ -161,7 +162,11 @@ begin
     'looks', (select count(*) from public.saved_looks l where l.user_id = u.id),
     'planifications', (select count(*) from public.planned_outfits o where o.user_id = u.id),
     'valises', (select count(*) from public.valises v where v.user_id = u.id),
-    'administrateur', exists (select 1 from public.administrateurs a where a.user_id = u.id)
+    'administrateur', exists (select 1 from public.administrateurs a where a.user_id = u.id),
+    'genre', p.gender,
+    'morphologie', p.morphology,
+    'styles', coalesce(to_jsonb(p.styles), '[]'::jsonb),
+    'colorimetrie', case when p.colorimetrie ->> 'statut' = 'faite' then p.colorimetrie ->> 'libelle' else null end
   ) into r
   from auth.users u
   left join public.profiles p on p.id = u.id
@@ -220,6 +225,49 @@ begin
 end;
 $$;
 
+-- La répartition des profils de style : combien de profils par genre, silhouette déclarée, style et saison de colorimétrie. Des
+-- comptes, jamais des personnes.
+create or replace function public.admin_repartitions()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  r jsonb;
+begin
+  if not public.est_administrateur() then
+    raise exception 'Accès réservé à l''administration.' using errcode = '42501';
+  end if;
+  select jsonb_build_object(
+    'profils', (select count(*) from public.profiles where completed),
+    'genres', (
+      select coalesce(jsonb_object_agg(k, n), '{}'::jsonb)
+      from (select coalesce(gender, 'non_renseigne') as k, count(*) as n from public.profiles where completed group by 1) g
+    ),
+    'morphologies', (
+      select coalesce(jsonb_object_agg(k, n), '{}'::jsonb)
+      from (select coalesce(morphology, 'non_renseignee') as k, count(*) as n from public.profiles where completed group by 1) m
+    ),
+    'styles', (
+      select coalesce(jsonb_object_agg(k, n), '{}'::jsonb)
+      from (select s as k, count(*) as n from public.profiles, unnest(styles) s where completed group by 1) st
+    ),
+    'colorimetries', (
+      select coalesce(jsonb_object_agg(k, n), '{}'::jsonb)
+      from (
+        select case when colorimetrie ->> 'statut' = 'faite' then coalesce(colorimetrie ->> 'libelle', 'Faite') else 'non_faite' end as k, count(*) as n
+        from public.profiles where completed group by 1
+      ) c
+    )
+  ) into r;
+  return r;
+end;
+$$;
+
+revoke all on function public.admin_repartitions() from public, anon;
+grant execute on function public.admin_repartitions() to authenticated;
 revoke all on function public.admin_statistiques() from public, anon;
 revoke all on function public.admin_inscriptions(integer) from public, anon;
 revoke all on function public.admin_utilisateurs(integer, text) from public, anon;
@@ -237,3 +285,4 @@ grant execute on function public.admin_suivi(integer) to authenticated;
 -- drop function if exists public.admin_utilisateurs(integer, text);
 -- drop function if exists public.admin_utilisateur(uuid);
 -- drop function if exists public.admin_suivi(integer);
+-- drop function if exists public.admin_repartitions();

@@ -4,19 +4,23 @@ import { useEffect, useState } from "react";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import Input from "@/components/Input";
+import { morphologyLabel, styleLabel } from "@/lib/profile";
 import {
   identifiantAbrege,
   libelleConnexion,
   libelleSource,
   lireComptes,
   lireFicheCompte,
+  lignesRepartition,
   lireInscriptions,
+  lireRepartitions,
   lireStatistiques,
   lireSuivi,
   pourcentage,
   type CompteResume,
   type FicheCompte,
   type Lecture,
+  type Repartitions,
   type SemaineInscriptions,
   type Statistiques,
   type Suivi,
@@ -135,6 +139,64 @@ function Inscriptions({ semaines }: { semaines: SemaineInscriptions[] }) {
   );
 }
 
+const GENRES: Record<string, string> = { femme: "Femme", homme: "Homme", neutre: "Neutre", non_precise: "Non précisé", non_renseigne: "Non renseigné" };
+const libelleMorphologie = (k: string | null) => (!k || k === "non_renseignee" ? "Non renseignée" : morphologyLabel(k) || k);
+const libelleStyleAdmin = (k: string, genre: string | null = null) => styleLabel(k, genre === "homme" ? "homme" : genre === "femme" ? "femme" : null) || k;
+
+/**
+ * UNE RÉPARTITION : une barre fine par valeur, la plus fréquente d'abord ; le nombre de comptes et la part écrits en clair à côté
+ * (aucune lecture par la couleur seule). Une seule série : la couleur des actions, sans légende.
+ */
+function Repartition({ titre, valeurs, total, libelle }: { titre: string; valeurs: Record<string, number>; total: number; libelle: (k: string) => string }) {
+  const lignes = lignesRepartition(valeurs, total);
+  if (!lignes.length) return null;
+  const max = Math.max(...lignes.map((l) => l.n));
+  return (
+    <Card className="px-[14px] py-[12px]">
+      <div className="text-[12.5px] text-ink">{titre}</div>
+      <ul className="mt-[8px] flex flex-col gap-[9px]">
+        {lignes.map((l) => (
+          <li key={l.cle}>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-[12px] text-ink leading-[1.3]">{libelle(l.cle)}</span>
+              <span className="text-[11.5px] text-muted-3 tabular-nums whitespace-nowrap">
+                {chiffre(l.n)}
+                {l.part != null ? ` · ${l.part} %` : ""}
+              </span>
+            </div>
+            <div className="h-[4px] rounded-full bg-divider mt-[4px]" aria-hidden="true">
+              <div className="h-full rounded-full" style={{ width: `${Math.max(2, (l.n / max) * 100)}%`, background: "var(--color-terracotta-deep)" }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function ProfilsDeStyle() {
+  const [lecture, setLecture] = useState<Lecture<Repartitions> | null>(null);
+  useEffect(() => {
+    let annule = false;
+    void lireRepartitions().then((r) => !annule && setLecture(r));
+    return () => {
+      annule = true;
+    };
+  }, []);
+  if (!lecture || lecture.etat !== "ok") return <EtatLecture lecture={lecture} />;
+  const r = lecture.donnees;
+  if (!r.profils) return <p className="text-[13px] text-muted-3">Aucun profil complété pour l&apos;instant.</p>;
+  return (
+    <div className="flex flex-col gap-[10px]">
+      <p className="text-[12px] text-muted-3 leading-[1.45]">Sur {chiffre(r.profils)} profils complétés. Un profil peut avoir deux styles : leur total dépasse 100 %.</p>
+      <Repartition titre="Genre" valeurs={r.genres} total={r.profils} libelle={(k) => GENRES[k] ?? k} />
+      <Repartition titre="Silhouette déclarée" valeurs={r.morphologies} total={r.profils} libelle={libelleMorphologie} />
+      <Repartition titre="Styles" valeurs={r.styles} total={r.profils} libelle={(k) => libelleStyleAdmin(k)} />
+      <Repartition titre="Colorimétrie" valeurs={r.colorimetries} total={r.profils} libelle={(k) => (k === "non_faite" ? "Questionnaire non fait" : k)} />
+    </div>
+  );
+}
+
 export function VueEnsemble() {
   const [stats, setStats] = useState<Lecture<Statistiques> | null>(null);
   const [semaines, setSemaines] = useState<Lecture<SemaineInscriptions[]> | null>(null);
@@ -182,6 +244,9 @@ export function VueEnsemble() {
           <Tuile valeur={chiffre(s.pieces_dressing)} libelle="Pièces dans les dressings" />
         </div>
       </Section>
+      <Section titre="Les profils de style">
+        <ProfilsDeStyle />
+      </Section>
       <Section titre="Le catalogue">
         <div className="grid grid-cols-2 gap-[10px]">
           <Tuile valeur={chiffre(s.pieces_catalogue)} libelle="Pièces proposées" />
@@ -223,7 +288,7 @@ function Fiche({ id, onFermer }: { id: string; onFermer: () => void }) {
         <>
           <div className="t-titre-carte text-ink mt-[4px] break-all">{fiche.donnees.id}</div>
           <p className="text-[12px] text-muted-3 mt-[4px] leading-[1.45]">
-            Dates, abonnement et volumes seulement : ni adresse, ni nom, ni contenu du dressing.
+            Dates, profil de style, abonnement et volumes : ni adresse, ni nom, ni photo, ni contenu du dressing.
           </p>
           <Section titre="Le compte">
             <Card className="overflow-hidden">
@@ -233,6 +298,17 @@ function Fiche({ id, onFermer }: { id: string; onFermer: () => void }) {
               <LigneFiche libelle="E-mail confirmé" valeur={fiche.donnees.email_confirme ? "Oui" : "Non"} />
               <LigneFiche libelle="Profil complété" valeur={fiche.donnees.profil_complete ? "Oui" : "Non"} />
               {fiche.donnees.administrateur && <LigneFiche libelle="Rôle" valeur="Administrateur" />}
+            </Card>
+          </Section>
+          <Section titre="Le profil de style">
+            <Card className="overflow-hidden">
+              <LigneFiche libelle="Genre" valeur={GENRES[fiche.donnees.genre ?? "non_renseigne"] ?? fiche.donnees.genre} />
+              <LigneFiche libelle="Silhouette déclarée" valeur={libelleMorphologie(fiche.donnees.morphologie)} />
+              <LigneFiche
+                libelle="Styles"
+                valeur={fiche.donnees.styles?.length ? fiche.donnees.styles.map((k) => libelleStyleAdmin(k, fiche.donnees!.genre)).join(", ") : "Non renseignés"}
+              />
+              <LigneFiche libelle="Colorimétrie" valeur={fiche.donnees.colorimetrie ?? "Questionnaire non fait"} />
             </Card>
           </Section>
           <Section titre="L'abonnement">
