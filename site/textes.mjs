@@ -266,7 +266,7 @@ export const TEXTES = {
           titre: "Une soirée *samedi*",
           texte: "Choisis le jour, le moment et l'occasion : ta tenue est prête à l'avance et suit la prévision météo du jour choisi.",
           points: ["Une notification si la météo change", "Tes tenues planifiées dans Mes planifications"],
-          genres: { femme: { photo: "elle-soiree-pexels.webp", alt: "Une femme en blazer framboise et top pailleté, un verre à la main, pendant un dîner" }, homme: { photo: "lui-soiree-pexels.webp", alt: "Un homme en blazer noir et col roulé bordeaux, un verre à la main, dans un salon décoré pour les fêtes" } },
+          genres: { femme: { photo: "elle-soiree-pexels.webp", alt: "Une femme en robe longue satinée ivoire, un blazer noir sur les épaules, dans une rue de Paris" }, homme: { photo: "lui-soiree-pexels.webp", alt: "Un homme en manteau sombre et chemise bleu ciel, en chemin pour la soirée devant une façade illuminée" } },
         },
         {
           id: "valise",
@@ -553,7 +553,7 @@ export const TEXTES = {
           titre: "A *Saturday* evening",
           texte: "Pick the day, the time and the occasion: your outfit is ready ahead of time and follows that day's forecast.",
           points: ["A notification if the weather changes", "Your planned outfits in My plans"],
-          genres: { femme: { photo: "elle-soiree-pexels.webp", alt: "A woman in a raspberry blazer and sequinned top, glass in hand, at a dinner" }, homme: { photo: "lui-soiree-pexels.webp", alt: "A man in a black blazer and burgundy roll-neck, glass in hand, in a living room decorated for the holidays" } },
+          genres: { femme: { photo: "elle-soiree-pexels.webp", alt: "A woman in an ivory satin maxi dress, a black blazer over her shoulders, on a Paris street" }, homme: { photo: "lui-soiree-pexels.webp", alt: "A man in a dark coat and light blue shirt, on his way to the evening in front of a lit-up façade" } },
         },
         {
           id: "valise",
