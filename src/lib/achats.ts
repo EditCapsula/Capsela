@@ -111,8 +111,37 @@ export async function configurerAchats(userId: string): Promise<boolean> {
   }
 }
 
-/** Les formules de l'offre courante, ou null si elles ne sont pas lisibles (store injoignable, offre absente). */
+/**
+ * LE DÉLAI DES FORMULES (10/12/2026, demandé : « ajoute le délai de 10 secondes sur Premium »). Vu sur la vidéo destinée à Apple :
+ * tant que les abonnements ne sont pas servis par l'App Store (contrat Paid Apps en attente), getOfferings ne rendait rien et l'écran
+ * restait sur « Chargement des formules… » sans fin. Passé ce délai, les formules se lisent « indisponibles » : l'écran affiche son
+ * message prévu, jamais un chargement infini.
+ */
+export const DELAI_FORMULES_MS = 10_000;
+
+/** La valeur de la promesse, ou `secours` si elle n'est pas arrivée dans le délai (ou a échoué). Pure, testée. */
+export function avecDelai<T>(promesse: Promise<T>, ms: number, secours: T): Promise<T> {
+  return new Promise<T>((resoudre) => {
+    const minuteur = setTimeout(() => resoudre(secours), ms);
+    promesse.then(
+      (v) => {
+        clearTimeout(minuteur);
+        resoudre(v);
+      },
+      () => {
+        clearTimeout(minuteur);
+        resoudre(secours);
+      }
+    );
+  });
+}
+
+/** Les formules de l'offre courante, ou null si elles ne sont pas lisibles (store injoignable, offre absente, délai dépassé). */
 export async function chargerFormules(userId: string): Promise<FormuleStore[] | null> {
+  return avecDelai(lireFormules(userId), DELAI_FORMULES_MS, null);
+}
+
+async function lireFormules(userId: string): Promise<FormuleStore[] | null> {
   if (!(await configurerAchats(userId))) return null;
   try {
     const P = await charger();

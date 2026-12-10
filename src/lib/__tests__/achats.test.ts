@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@capacitor/core", () => ({ Capacitor: { getPlatform: () => "web" } }));
 
-import { achatsIntegresIci, droitActif, dureeDuPaquet, formulesDeLOffre } from "../achats";
+import { achatsIntegresIci, avecDelai, droitActif, dureeDuPaquet, formulesDeLOffre } from "../achats";
 
 describe("achats intégrés", () => {
   it("hors de l'app iOS, aucun achat proposé", () => {
@@ -31,5 +31,19 @@ describe("achats intégrés", () => {
     expect(droitActif({ entitlements: { active: { premium: {} } } })).toBe(true);
     expect(droitActif({ entitlements: { active: {} } })).toBe(false);
     expect(droitActif(null)).toBe(false);
+  });
+  it("le délai des formules : la valeur si elle arrive à temps, sinon le secours (jamais un chargement sans fin)", async () => {
+    vi.useFakeTimers();
+    try {
+      const jamais = avecDelai(new Promise<string>(() => {}), 10_000, "secours");
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await jamais).toBe("secours");
+      const aTemps = avecDelai(Promise.resolve("formules"), 10_000, "secours");
+      expect(await aTemps).toBe("formules");
+      const echec = avecDelai(Promise.reject(new Error("store")), 10_000, "secours");
+      expect(await echec).toBe("secours");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
