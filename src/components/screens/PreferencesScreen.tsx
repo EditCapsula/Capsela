@@ -785,7 +785,7 @@ export default function PreferencesScreen() {
           et tes looks ne changent pas.
         </div>
         <Button
-          variante="sombre"
+          variante="principal"
           className="mt-[22px]"
           onClick={() => {
             setConfirmerReinit(false);

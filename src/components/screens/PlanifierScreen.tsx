@@ -2504,7 +2504,7 @@ export default function PlanifierScreen() {
                       </button>
                     </div>
                   ) : (
-                    <Button variante="sombre" onClick={() => confirmerPlan(t, true)}>
+                    <Button variante="principal" onClick={() => confirmerPlan(t, true)}>
                       Je porterai cette tenue
                     </Button>
                   )}

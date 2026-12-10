@@ -686,7 +686,7 @@ export default function HistoryScreen() {
                     >
                       Garder dans mon dressing
                     </Button>
-                    <Button variante="sombre"
+                    <Button variante="principal"
                       disabled={occupe}
                       onClick={() => void choisir(item, "de_cote")}
                     >

@@ -370,7 +370,7 @@ function PremiumSansAchat() {
             croire. « S'abonner » sur un écran sans caisse est la promesse la
             plus coûteuse qu'on puisse faire ici. */}
         <Button
-          variante="sombre"
+          variante="principal"
           className={avecPrix ? "mt-2" : undefined}
           onClick={() => {
             setNote(true);
@@ -596,7 +596,7 @@ function PremiumStore() {
         )}
         {!dejaPremium && (
           <Button
-            variante="sombre"
+            variante="principal"
             disabled={!choisie || occupe !== null || !userId}
             onClick={async () => {
               if (!choisie || !userId) return;
