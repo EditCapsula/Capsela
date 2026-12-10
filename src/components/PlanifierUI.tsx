@@ -117,8 +117,7 @@ export function TuileIcone({
 
 /**
  * UN MOMENT DE LA JOURNÉE (10/12/2026, brief « Optimisation UX/UI – Mon agenda ») : tuile basse et horizontale — icône, libellé, plage
- * horaire — pour comparer les quatre d'un coup d'œil. Choisie : contour terracotta et fond teinté (bg-selected-bg), comme les tuiles du
- * hub, au lieu d'un aplat plein. 56 px de haut : zone touchable confortable.
+ * horaire — pour comparer les quatre d'un coup d'œil. Choisie : un contour prune, sans aplat. 56 px de haut : zone touchable confortable.
  */
 export function TuileMoment({ icone, label, sousTitre, actif, onClick }: { icone: IconePlanifier; label: string; sousTitre: string; actif: boolean; onClick: () => void }) {
   return (
@@ -127,7 +126,9 @@ export function TuileMoment({ icone, label, sousTitre, actif, onClick }: { icone
       aria-pressed={actif}
       className={
         "flex items-center gap-[10px] rounded-bloc px-[12px] text-left cursor-pointer border transition-colors " +
-        (actif ? "bg-selected-bg border-terracotta" : "bg-card border-border")
+        // Sobre (10/12/2026, retour : « pas fan du sélectionner comme ça, c'est too much ») : un contour prune, rien d'autre — ni fond
+        // teinté, ni graisse. La bordure fait toujours 1,5 px : la tuile ne bouge pas à la sélection.
+        "bg-card " + (actif ? "border-terracotta" : "border-border")
       }
       style={{ minHeight: 56, borderWidth: 1.5 }}
     >
@@ -135,7 +136,7 @@ export function TuileMoment({ icone, label, sousTitre, actif, onClick }: { icone
         <IconeTuile nom={icone} taille={20} />
       </span>
       <span className="min-w-0">
-        <span className={"block text-[13px] leading-[1.25] text-ink " + (actif ? "font-semibold" : "font-medium")}>{label}</span>
+        <span className="block text-[13px] leading-[1.25] text-ink font-medium">{label}</span>
         <span className="block text-[11px] leading-[1.3] text-muted mt-[1px]">{sousTitre}</span>
       </span>
     </button>

@@ -417,7 +417,7 @@ export default function EtapeLieu({
                   aria-pressed={actif}
                   className={
                     "inline-flex items-center gap-[8px] rounded-full pl-[12px] pr-[14px] text-[13px] cursor-pointer border transition-colors " +
-                    (actif ? "bg-selected-bg border-terracotta text-ink font-semibold" : "bg-card border-border text-ink")
+                    (actif ? "bg-card border-terracotta text-ink" : "bg-card border-border text-ink")
                   }
                   style={{ minHeight: 44, borderWidth: 1.5 }}
                 >
