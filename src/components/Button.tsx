@@ -9,7 +9,8 @@ import type { ButtonHTMLAttributes } from "react";
  *                sur l'ancien #A66950 donnait 3,82:1 (sous les 4,5:1 du texte courant), sur #9E5B43 de 4,51:1.
  *   sombre       crème sur encre — plus utilisée depuis le 10/12/2026 (demandé : « pourquoi tous les CTA ne sont pas en
  *                prune ») : toute action pleine est en prune, `principal`.
- *   destructif   crème sur rouille — supprimer, retirer
+ *   destructif   supprimer, retirer — en prune comme `principal` depuis le 10/12/2026 (demandé : « le bouton supprimer mon
+ *                compte est toujours en terracotta ») ; c'est le libellé et la confirmation qui disent la suppression.
  *   secondaire   texte terracotta, filet — l'alternative à l'action principale
  *   contour      texte et filet terracotta — la seconde action d'une paire
  *   claire       encre sur crème — l'action pleine posée SUR un fond terracotta (hero de l'accueil et de la tenue)
@@ -21,7 +22,7 @@ import type { ButtonHTMLAttributes } from "react";
 const VARIANTES = {
   principal: "bg-terracotta-deep active:bg-terracotta-hover text-cream",
   sombre: "bg-ink text-cream",
-  destructif: "bg-rust text-cream",
+  destructif: "bg-terracotta-deep active:bg-terracotta-hover text-cream",
   secondaire: "border border-border text-terracotta",
   contour: "border border-terracotta text-terracotta",
   claire: "bg-cream text-ink",
