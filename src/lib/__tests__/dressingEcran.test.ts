@@ -1,3 +1,6 @@
+import { contexteCapsule, estDeSaison } from "../capsule";
+import { saisonEnCoursDAbord } from "../dressingEcran";
+import type { CapsuleSeason } from "../types";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -210,5 +213,30 @@ describe("categoriesHorsPuces — « Voir les pièces » depuis le Journal (15/1
   it("sans catégorie (filtre par teinte, ou aucun filtre) : rien", () => {
     expect(categoriesHorsPuces({}, groupes)).toBeNull();
     expect(categoriesHorsPuces(null, groupes)).toBeNull();
+  });
+});
+
+// La saison en cours d'abord (10/12/2026) : le tri choisi s'applique dans chaque groupe, aucune pièce n'est retirée.
+describe("saisonEnCoursDAbord", () => {
+  const piece = (id: number, name: string, saisons: CapsuleSeason[] | undefined, season: Item["season"] = "Automne / Hiver") =>
+    ({ id, name, cat: "haut", color: "Noir", hex: "#2A2724", season, saisons, worn: null }) as Item;
+  const hiver = contexteCapsule("Hiver");
+  const pieces = [
+    piece(1, "Short en jean", ["Été"], "Printemps / Été"),
+    piece(2, "Manteau noir", ["Automne", "Hiver"]),
+    piece(3, "Top sans manches", ["Printemps", "Été"], "Printemps / Été"),
+    piece(4, "Bijou doré", undefined, "Toutes saisons"),
+    piece(5, "Pull col roulé", ["Hiver"]),
+  ];
+  const parNom = (a: Item, b: Item) => a.name.localeCompare(b.name, "fr");
+  it("les pièces de saison d'abord, chaque groupe trié, aucune perdue", () => {
+    const r = saisonEnCoursDAbord(pieces, parNom, (it) => estDeSaison(it, hiver));
+    expect(r.deSaison.map((p) => p.name)).toEqual(["Bijou doré", "Manteau noir", "Pull col roulé"]);
+    expect(r.horsSaison.map((p) => p.name)).toEqual(["Short en jean", "Top sans manches"]);
+    expect(r.deSaison.length + r.horsSaison.length).toBe(pieces.length);
+  });
+  it("en été, l'ordre s'inverse", () => {
+    const r = saisonEnCoursDAbord(pieces, parNom, (it) => estDeSaison(it, contexteCapsule("Été")));
+    expect(r.deSaison.map((p) => p.name)).toEqual(["Bijou doré", "Short en jean", "Top sans manches"]);
   });
 });

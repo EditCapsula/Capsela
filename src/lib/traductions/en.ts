@@ -418,6 +418,7 @@ export const EN: Record<string, string> = {
   "Jusqu'au 1er janvier": "Until 1 January",
   "Des tenues pour le réveillon de Noël et le Nouvel An, composées pour ton style.": "Outfits for Christmas Eve and New Year's Eve, put together for your style.",
   "Voir les tenues": "See the outfits",
+  "Hors saison": "Out of season",
   "Des tenues pour le Nouvel An, composées pour ton style.": "Outfits for New Year's Eve, put together for your style.",
   "Des tenues pour les fêtes de fin d'année, composées pour ton style avec ton dressing et ta capsule.": "Outfits for the holidays, put together for your style from your wardrobe and your capsule.",
   "Pas encore de tenue de fête à te proposer : ajoute à ton dressing des pièces habillées, une robe, une chemise ou des chaussures de soirée.": "No party outfit to suggest yet: add a few dressy pieces to your wardrobe, a dress, a shirt or evening shoes.",

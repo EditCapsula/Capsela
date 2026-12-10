@@ -1,7 +1,9 @@
 "use client";
 
 import { masquerMenuActions } from "@/lib/menuActions";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { contexteCapsule, currentSeasonKey, estDeSaison } from "@/lib/capsule";
+import { t } from "@/lib/langue";
 import AppHeader from "@/components/AppHeader";
 import { useContexteRepris, useDefilementRepris, useGarderContexte } from "@/lib/memoireEcrans";
 import { MosaiquePieces } from "@/components/CarteLook";
@@ -15,6 +17,7 @@ import {
   categoriesHorsPuces,
   groupesDuVestiaire,
   syntheseDressing,
+  saisonEnCoursDAbord,
 } from "@/lib/dressingEcran";
 import {
   articlePossessif,
@@ -127,7 +130,8 @@ function Associations({
   onOuvrir: (t: { occasion: OccasionKey; pieces: Item[] }) => void;
 }) {
   return (
-    <div className="grid grid-cols-3 gap-[10px] mt-4">
+    // Alignées en haut, le libellé sur deux lignes réservées (10/12/2026) : cf. la grille des pièces, plus bas.
+    <div className="grid grid-cols-3 gap-[10px] mt-4 items-start">
       {tenues.map((t) => (
         <button
           key={t.occasion}
@@ -136,7 +140,7 @@ function Associations({
           className="text-left cursor-pointer active:opacity-80 min-w-0"
         >
           <MosaiquePieces pieces={t.pieces} />
-          <div className="text-[11px] text-muted leading-[1.35] mt-[7px] px-[2px] line-clamp-2">
+          <div className="text-[11px] text-muted leading-[1.35] mt-[7px] px-[2px] line-clamp-2" style={{ minHeight: "2.7em" }}>
             {OCC_LABELS[t.occasion]}
           </div>
         </button>
@@ -392,15 +396,20 @@ function PanneauDressing() {
   const parRecherche = baseItems.filter((it) => correspond(it) && passeAvances(it));
   const groupeActif = groupes.find((g) => g.id === groupeId) ?? null;
   const nbDuGroupe = (g: (typeof groupes)[number]) => parRecherche.filter((it) => g.categories.includes(it.cat)).length;
-  const affichees = (groupeActif ? parRecherche.filter((it) => groupeActif.categories.includes(it.cat)) : parRecherche)
-    .slice()
-    .sort(
-      tri === "az"
-        ? (x, y) => x.name.localeCompare(y.name, "fr")
-        : tri === "ancien"
-          ? (x, y) => (x.createdAt ?? 0) - (y.createdAt ?? 0) || x.id - y.id
-          : (x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0) || y.id - x.id
-    );
+  // La saison en cours d'abord (10/12/2026, saisonEnCoursDAbord) : le tri choisi s'applique dans chaque groupe.
+  const contexteDuMoment = contexteCapsule(currentSeasonKey());
+  const { deSaison: piecesDeSaison, horsSaison: piecesHorsSaison } = saisonEnCoursDAbord(
+    groupeActif ? parRecherche.filter((it) => groupeActif.categories.includes(it.cat)) : parRecherche,
+    tri === "az"
+      ? (x, y) => x.name.localeCompare(y.name, "fr")
+      : tri === "ancien"
+        ? (x, y) => (x.createdAt ?? 0) - (y.createdAt ?? 0) || x.id - y.id
+        : (x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0) || y.id - x.id,
+    (it) => estDeSaison(it, contexteDuMoment)
+  );
+  const affichees = [...piecesDeSaison, ...piecesHorsSaison];
+  // L'intertitre « Hors saison » ne sert que s'il sépare deux groupes non vides.
+  const premiereHorsSaison = piecesDeSaison.length && piecesHorsSaison.length ? piecesHorsSaison[0].id : null;
   const pl = (n: number) => `${n} ${n <= 1 ? "pièce" : "pièces"}`;
   const libelleResultats = terme
     ? `${pl(affichees.length)} pour « ${recherche.trim()} »`
@@ -498,7 +507,10 @@ function PanneauDressing() {
         {!selectionMode && affichees.length > 0 && <div className="text-[11px] text-muted -mt-[4px] mb-[6px]">Appui long sur une pièce pour la sélectionner</div>}
 
         {affichees.length > 0 ? (
-          <div className="grid grid-cols-3 gap-x-2 gap-y-[14px]">
+          <div className="grid grid-cols-3 gap-x-2 gap-y-[14px] items-start">
+            {/* ALIGNÉES EN HAUT (10/12/2026, signalé sur capture : la photo d'une pièce au nom court descendait) : un bouton étiré à la
+                hauteur de sa rangée centre son contenu. Les vignettes partent du haut, et le nom réserve ses deux lignes, pour que photos,
+                noms et « Jamais porté » tombent à la même hauteur dans une rangée, quelle que soit la longueur du nom. */}
             {affichees.map((p) => {
               const nb = parPiece.get(p.id) || 0;
               // it.worn (jamais null si déjà porté) reste la source de « jamais porté » ; le nombre vient de l'historique réel.
@@ -507,8 +519,13 @@ function PanneauDressing() {
               const aujourdhui = jours === 0;
               const cochee = selection.has(p.id);
               return (
+                <Fragment key={p.id}>
+                {p.id === premiereHorsSaison && (
+                  <div className="col-span-3 t-surtitre text-muted pt-[6px]">
+                    {t("Hors saison")} · {piecesHorsSaison.length}
+                  </div>
+                )}
                 <button
-                  key={p.id}
                   type="button"
                   onClick={() => {
                     if (appuiLongFait.current) {
@@ -544,12 +561,13 @@ function PanneauDressing() {
                       </span>
                     )}
                   </div>
-                  <div className="text-[11.5px] font-medium leading-[1.3] mt-[6px]" style={{ textWrap: "pretty", opacity: selectionMode && !cochee ? 0.45 : 1 }}>{p.name}</div>
+                  <div className="text-[11.5px] font-medium leading-[1.3] mt-[6px] line-clamp-2" style={{ textWrap: "pretty", minHeight: "2.6em", opacity: selectionMode && !cochee ? 0.45 : 1 }}>{p.name}</div>
                   <div className="text-[10px] text-muted mt-[1px] leading-[1.3]">
                     {/* Accordé à la pièce (participePorte) : « Jamais portées » pour des bottines. */}
                     {jamais ? "Jamais " + participePorte(p) : nb > 0 ? `${participePorteMaj(p)} ${nb} fois` : wornAgo(jours).replace(/^Porté/, participePorteMaj(p))}
                   </div>
                 </button>
+                </Fragment>
               );
             })}
           </div>

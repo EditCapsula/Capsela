@@ -99,7 +99,7 @@ export default function FetesScreen() {
               {t(moment.titre)} <span className="italic text-terracotta">{t(moment.titreItalique)}</span>
             </h2>
             <div className="t-chapeau text-muted-3 mt-1">{t(moment.phrase)}</div>
-            <div className="scrollarea flex gap-[12px] overflow-x-auto -mx-6 px-6 mt-4 pb-1" style={{ overscrollBehaviorX: "contain" }} aria-busy={tenues === null}>
+            <div className="scrollarea flex items-start gap-[12px] overflow-x-auto -mx-6 px-6 mt-4 pb-1" style={{ overscrollBehaviorX: "contain" }} aria-busy={tenues === null}>
               {/* Pendant le calcul : la place des tenues, sans rien inventer. */}
               {tenues === null &&
                 [0, 1].map((i) => (
