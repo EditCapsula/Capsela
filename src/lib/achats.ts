@@ -15,6 +15,11 @@ import { Capacitor } from "@capacitor/core";
  * ne changent pas (Google Play viendra par le même module, avec sa propre clé).
  *
  * Tout échoue en douceur : une offre illisible rend null, un achat raté rend un statut — jamais d'exception jusqu'à l'écran.
+ *
+ * RevenueCat CONFIRMÉ le 10/12/2026 par la propriétaire (« on garde RevenueCat »). Ce n'est pas le prestataire de paiement : Apple et
+ * Google encaissent, c'est imposé (3.1.1 et règles de Google Play). RevenueCat évite d'écrire et de maintenir la vérification des
+ * reçus, le suivi des renouvellements et remboursements, la restauration et deux intégrations (StoreKit, Play Billing). Alternatives
+ * écartées : Adapty, Qonversion (même rôle), ou StoreKit et Play Billing en direct avec vérification côté serveur.
  */
 
 /** Le droit d'accès configuré dans RevenueCat, auquel les deux abonnements sont rattachés. */
