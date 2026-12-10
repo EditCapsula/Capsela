@@ -59,7 +59,11 @@ function TuileStyle({ id, univers, decale }: { id: StyleId; univers: "femme" | "
   const visuel = univers === "femme" ? VISUELS_ETAPE_STYLE_FEMME[id] ?? cfg.asset : cfg.asset;
   const [echec, setEchec] = useState(false);
   return (
-    <div className={"relative rounded-bloc overflow-hidden bg-border aspect-[4/5] " + (decale ? "translate-y-[12px]" : "")}>
+    <div
+      className={"relative rounded-bloc overflow-hidden bg-border " + (decale ? "translate-y-[12px]" : "")}
+      // Hauteur dictée par la zone du visuel (10/12/2026) : deux rangées remplissent --h-visuel, comme les visuels des autres écrans.
+      style={{ height: "calc((var(--h-visuel) - 32px) / 2)" }}
+    >
       {visuel && !echec && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={visuel} alt="" onError={() => setEchec(true)} className="absolute inset-0 w-full h-full object-cover" />
@@ -219,7 +223,9 @@ function VisuelPlanifier() {
       role="img"
       aria-label={t("Exemple de semaine planifiée : une tenue de bureau le lundi, une tenue du quotidien le mercredi, une tenue de soirée le samedi")}
       className="relative rounded-carte overflow-hidden bg-border w-full"
-      style={{ aspectRatio: "3 / 2", maxHeight: "calc(var(--h-visuel) + 20px)" }}
+      // Au format de la photo, centré dans la zone commune : à la hauteur des autres visuels, le recadrage coupait les tenues de gauche et
+      // de droite (vérifié le 10/12/2026) — « quand c'est possible », et ici il ne l'est pas sans perdre une tenue.
+      style={{ aspectRatio: "3 / 2", maxHeight: "var(--h-visuel)" }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/onboarding/planifier-semaine.webp" alt="" width={1200} height={800} decoding="async" className="absolute inset-0 w-full h-full object-cover" />
@@ -260,7 +266,9 @@ function VisuelValise() {
   const total = REPARTITION_VALISE.reduce((s, r) => s + r.n, 0);
   return (
     <Card rayon="carte" className="overflow-hidden" role="img" aria-label={t("Exemple de valise : Lisbonne, cinq jours, 17 degrés, 16 pièces sélectionnées et une tenue pour chaque jour")}>
-      <div className="relative bg-border" style={{ height: "max(74px, calc(var(--h-visuel) - 130px))" }}>
+      {/* La photo prend ce qui reste de la zone (10/12/2026, zone commune aux six écrans) : sur un écran très court, elle s'efface plutôt
+          que de pousser la carte sur le texte. */}
+      <div className="relative bg-border" style={{ height: "max(0px, calc(var(--h-visuel) - 130px))" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/onboarding/valise-ouverte.webp" alt="" width={1200} height={800} decoding="async" className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: "center 45%" }} />
       </div>
@@ -325,10 +333,16 @@ function VisuelCompte() {
 // ── L'écran ─────────────────────────────────────────────────────────────
 
 /**
- * La hauteur que le texte, l'en-tête et le pied retirent à l'écran, par écran : le titre « Tout ce que tu peux porter. » tient
- * sur trois lignes sur un téléphone étroit, il laisse moins de place à son visuel. Mesuré en rendu à 320, 360, 375 et 390 px.
+ * LA ZONE DU VISUEL, COMMUNE AUX SIX ÉCRANS (10/12/2026, demandé : « tous les éléments alignés d'une slide à une autre », « que les visuels
+ * quand c'est possible aient la même hauteur »). `RESERVE_TEXTE` : ce que l'en-tête, le texte le plus long (l'écran du compte) et le pied
+ * retirent à l'écran ; la zone prend le reste, entre `ZONE_MIN` et `ZONE_MAX`, et chaque visuel la remplit (`HABILLAGE_VISUEL` : ce qu'il
+ * ajoute autour de --h-visuel). Le plancher reste haut (arbitré le même jour, « la hauteur des visuels est devenue ridicule » avec un
+ * plancher à 150 px) : sur un écran court, comme un navigateur mobile, le texte défile un peu plutôt que les visuels ne rapetissent.
  */
-const RESERVE_VISUEL = [498, 573, 588, 498, 528, 500];
+const RESERVE_TEXTE = 494;
+const ZONE_MIN = 260;
+const ZONE_MAX = 340;
+const HABILLAGE_VISUEL = [0, 87, 125, 0, 74, 10];
 
 export default function OnboardingScreen() {
   const { state, actions } = useCapsela();
@@ -366,14 +380,18 @@ export default function OnboardingScreen() {
     <div
       className="absolute inset-0 flex flex-col"
       // La hauteur que se partagent les visuels à hauteur réglable : l'écran moins l'en-tête, le texte et le pied, bornée.
-      style={{ ["--h-visuel" as string]: `clamp(118px, calc(100svh - ${RESERVE_VISUEL[indice]}px), 300px)` }}
+      style={{
+        ["--h-zone" as string]: `clamp(${ZONE_MIN}px, calc(100svh - ${RESERVE_TEXTE}px), ${ZONE_MAX}px)`,
+        ["--h-visuel" as string]: `calc(var(--h-zone) - ${HABILLAGE_VISUEL[indice]}px)`,
+      }}
     >
       {/* Zone de contenu défilante au-dessus d'un pied fixe (recette 26/08/2026) : le bouton n'est jamais poussé vers le bas ni
           recouvert, quelle que soit la hauteur du contenu. */}
       <div className="scrollarea flex-1 overflow-y-auto">
         <div className="min-h-full flex flex-col px-7 pt-2 pb-5">
           <AppHeader showAvatar={false} />
-          <div className="flex justify-between items-center flex-shrink-0">
+          {/* Hauteur fixe : avec ou sans « Passer » (absent du dernier écran), la zone du visuel commence au même endroit. */}
+          <div className="flex justify-between items-center flex-shrink-0 h-[36px]">
             <div className="w-[34px] h-[34px]" />
             {!dernier && (
               <button onClick={actions.onbPasser} className="text-[13px] text-muted cursor-pointer py-2 pl-4">
@@ -383,15 +401,21 @@ export default function OnboardingScreen() {
           </div>
 
           {/* Une clé par écran : sans elle, l'animation, de même nom, ne se rejouerait pas d'un écran à l'autre. */}
-          <div key={indice} className="flex-1 flex flex-col justify-center" onTouchStart={auDebutDuGeste} onTouchEnd={aLaFinDuGeste}>
+          {/* ALIGNÉ D'UN ÉCRAN À L'AUTRE (10/12/2026, demandé : « fais en sorte que tous les éléments soient alignés d'une slide à une
+              autre »). Avant, le bloc visuel + texte était centré : sa place changeait avec la hauteur de chaque visuel et de chaque texte.
+              Désormais, le visuel est centré dans une ZONE de même hauteur sur les six écrans (--h-zone), et le texte commence juste
+              dessous : le surtitre, le titre et le paragraphe tombent au même endroit sur chaque écran. */}
+          <div key={indice} className="flex flex-col" onTouchStart={auDebutDuGeste} onTouchEnd={aLaFinDuGeste}>
             {/* Toucher le visuel avance, comme « Continuer » ; sur le dernier écran, il ne fait rien (deux choix : créer ou se connecter). */}
-            <div
-              className={"motion-safe:animate-[capsule-apparition_320ms_ease-out_80ms_both]" + (dernier ? "" : " cursor-pointer")}
-              onClick={dernier ? undefined : actions.onbNext}
-            >
-              {visuels[indice]}
+            <div data-zone-visuel className="flex flex-col justify-center flex-shrink-0" style={{ height: "var(--h-zone)" }}>
+              <div
+                className={"motion-safe:animate-[capsule-apparition_320ms_ease-out_80ms_both]" + (dernier ? "" : " cursor-pointer")}
+                onClick={dernier ? undefined : actions.onbNext}
+              >
+                {visuels[indice]}
+              </div>
             </div>
-            <div className="mt-[clamp(14px,3.2svh,28px)] motion-safe:animate-[capsule-apparition_320ms_ease-out_both]">
+            <div data-texte className="mt-[clamp(14px,3.2svh,28px)] motion-safe:animate-[capsule-apparition_320ms_ease-out_both]">
               <div className="t-surtitre text-terracotta">{t(slide.kicker)}</div>
               <h1
                 className="t-display text-ink mt-[10px]"

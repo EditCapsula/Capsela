@@ -189,6 +189,8 @@ Sur le site, l'abonnement n'est pas encore en vente.
 | Mesurer, de façon agrégée, l'âge des personnes qui utilisent Capsela (tranche d'âge) | Intérêt légitime : connaître notre public pour améliorer l'application ; jamais pour composer tes tenues |
 | Mesurer l'audience | Ton consentement, que tu peux retirer à tout moment |
 | Détecter et résoudre les erreurs, sécuriser le service | Intérêt légitime : faire fonctionner l'application de façon fiable |
+| Mesurer, de façon agrégée, la répartition des profils de style (genre, silhouette déclarée, styles, colorimétrie) | Intérêt légitime : adapter le catalogue et les suggestions à celles et ceux qui utilisent Capsela ; jamais pour te classer |
+| Consulter le profil de style d'un compte, pour répondre à une demande d'assistance ou corriger un problème | Intérêt légitime : assurer le support et le bon fonctionnement du service |
 | Répondre à tes demandes | Exécution du contrat, ou obligation légale pour les demandes RGPD |
 
 Capsela ne prend aucune décision produisant des effets juridiques à ton
@@ -200,6 +202,15 @@ proposés sont des suggestions.
 Tes données ne sont accessibles qu'à l'équipe de Capsela, pour les
 besoins du service, et aux prestataires ci-dessous, qui agissent pour notre
 compte et selon nos instructions (sous-traitants au sens du RGPD).
+
+Dans l'espace d'administration de Capsela, réservé à l'équipe, nous voyons
+des chiffres d'ensemble (nombre de comptes, usage, répartition des profils de
+style) et, compte par compte, les dates d'inscription et d'activité,
+l'abonnement, les volumes (nombre de pièces, de tenues, de looks) et le profil
+de style (genre, silhouette déclarée, styles, colorimétrie). Nous n'y voyons
+ni ton adresse e-mail, ni ton nom, ni ta ville, ni tes photos, ni le contenu
+de ton dressing. Ce profil n'est consulté que pour répondre à une demande
+d'assistance ou corriger un problème.
 
 | Prestataire | Rôle | Données concernées | Localisation |
 | --- | --- | --- | --- |

@@ -139,8 +139,8 @@ function SuppressionCompte() {
         }}
         className="mt-7 w-full flex items-center justify-between px-4 py-[13px] rounded-tuile border border-border text-left cursor-pointer"
       >
-        <span className="text-[13px] text-rust">Supprimer mon compte</span>
-        <span aria-hidden="true" className="text-rust text-[15px]">
+        <span className="text-[13px] text-terracotta">Supprimer mon compte</span>
+        <span aria-hidden="true" className="text-terracotta text-[15px]">
           ›
         </span>
       </button>
