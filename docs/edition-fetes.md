@@ -59,3 +59,31 @@ Proposé, à valider : pour « Oui, à fond ! », un style sans pull de Noël pr
 | Fichier | Source |
 | --- | --- |
 | `public/images/fetes/hero-fetes.webp` | Pexels 257855, « Close-up of Christmas Decorations », https://www.pexels.com/photo/close-up-of-christmas-decorations-257855/ — licence Pexels. Copie redimensionnée en 1600 × 1067, WebP qualité 0,8 (81 Ko) ; l'original n'est pas retouché. |
+
+## Mesure par style (10/12/2026, `scripts/edition-fetes.audit.ts`)
+
+Conditions gelées : catalogue réel non gelé (dont les 61 pièces de l'édition), dressing vide (capsule d'hiver seule), météo d'hiver type,
+16 tirages par composition, graine fixée. Un vrai dressing change ces chiffres : rien ne s'extrapole hors de ce scénario.
+
+| Composition | Looks | Avec une pièce de l'édition | Avec ce qui est demandé | Plus d'une pièce forte |
+|---|---|---|---|---|
+| Repas de Noël | 45/48 | 40 | 40 | 4 |
+| Réveillon | 45/48 | 42 | 42 | 10 |
+| Soirée de fêtes | 45/48 | 36 | 36 | 6 |
+| Brunch | 48/48 | 23 | 27 | 0 |
+| Repas + élégance | 45/48 | 40 | 37 | 6 |
+| Réveillon + festive | 45/48 | 43 | 19 | 9 |
+| Brunch + Noël | 48/48 | 35 | 35 | 0 |
+| Brunch + pull discret | 48/48 | 35 | 33 | 0 |
+| Brunch + pull à fond | 48/48 | 37 | 34 | 3 |
+| Repas + pull à fond | 45/48 | 40 | 32 | 6 |
+
+DÉMONTRÉ dans ce scénario :
+- homme minimaliste : aucun look pour le repas, le réveillon et la soirée (les trois looks manquants du total) ;
+- femme casual chic : aucune pièce de l'édition à l'ouverture des trois occasions du soir ;
+- créatif (femme et homme) et streetwear (homme surtout) : jusqu'à trois looks sur trois avec plus d'une pièce forte ;
+- ambiance festive : le catalogue n'a aucune pièce festive pour le style de cinq styles homme sur sept et pour femme preppy ;
+- femme romantique et glamour : ambiance Noël et pull discret au brunch sans pièce correspondante ;
+- homme créatif : aucune pièce de l'édition dans les quatre compositions du brunch.
+
+NON DÉMONTRÉ : l'effet d'un levier (bonus, pénalité, pièces ajoutées) — aucun n'a été mesuré.
