@@ -87,3 +87,24 @@ DÉMONTRÉ dans ce scénario :
 - homme créatif : aucune pièce de l'édition dans les quatre compositions du brunch.
 
 NON DÉMONTRÉ : l'effet d'un levier (bonus, pénalité, pièces ajoutées) — aucun n'a été mesuré.
+
+### Complément de 12 pièces (1444–1455) : avant / après, même exécution (10/12/2026)
+
+Mêmes conditions que ci-dessus ; seul levier : le complément, lu encore gelé.
+
+| Composition | Demandé avant | Demandé après |
+|---|---|---|
+| Réveillon + festive | 19 | 21 |
+| Brunch + Noël | 35 | 40 |
+| Brunch + pull discret | 33 | 39 |
+| Brunch + pull à fond | 34 | 32 |
+| Soirée de fêtes | 36 | 37 |
+
+DÉMONTRÉ dans ce scénario :
+- femme romantique et glamour : brunch + Noël et brunch + pull discret passent de 0 à 2 ou 3 looks sur 3 avec la pièce demandée ;
+- homme casual chic et classique chic : 1 look festif sur 3 au réveillon (0 avant) ;
+- homme bohème, homme preppy et femme preppy : toujours 0 au réveillon + festive. Leurs pièces festives sont de formalité casual chic, en dessous
+  d'une soirée habillée ; elles servent le repas et la soirée de fêtes ;
+- homme minimaliste : toujours aucun look du soir. Les derbies n'entrent ni dans sa capsule ni dans les pièces de fête (aucune ambiance) ;
+  ajoutées de force au pool, elles donnent 3 looks sur 3 au repas de Noël ;
+- effet de bord : femme romantique, brunch + pull à fond, 2 → 0 looks avec le pull demandé.

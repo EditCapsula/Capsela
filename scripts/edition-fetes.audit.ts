@@ -69,11 +69,20 @@ describe("édition fêtes par style", () => {
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
     const { data: rows, error } = await supabase.from("vestiaire_universel").select("*").order("id", { ascending: true }).returns<VestiaireRow[]>();
     if (error) throw new Error(error.message);
-    const catalogue = rows.filter((r) => (r as VestiaireRow & { frozen?: boolean }).frozen !== true).map(rowToCatalogItem).filter((it): it is CatalogItem => Boolean(it));
+    // AVANT / APRÈS dans la même exécution (règle d'audit, point 3) : le seul levier est le complément de 12 pièces (1444–1455,
+    // docs/edition-fetes-catalogue-2.sql), lu même gelé pour le mesurer avant de le dégeler.
+    const lire = (avecComplement: boolean) =>
+      rows
+        .filter((r) => (r as VestiaireRow & { frozen?: boolean }).frozen !== true || (avecComplement && r.id >= 1444 && r.id <= 1455))
+        .map(rowToCatalogItem)
+        .filter((it): it is CatalogItem => Boolean(it));
+    const variantes = [["AVANT", lire(false)], ["APRÈS (complément 1444–1455)", lire(true)]] as const;
+    for (const [nomVariante, catalogue] of variantes) {
+    console.log(`\n################ ${nomVariante} · ${catalogue.length} pièces`);
     assertCatalogueStyles(catalogue, STYLES_FEMME);
     const meteo = representativeWeatherFor("Hiver");
     const aleaOrigine = Math.random;
-    const edition = (it: Item) => it.id >= 100000 + 1383 && it.id <= 100000 + 1443;
+    const edition = (it: Item) => it.id >= 100000 + 1383 && it.id <= 100000 + 1455;
     const totaux = new Map<string, { n: number; looks: number; avecEdition: number; demande: number; fortes: number }>();
 
     for (const [genre, styles] of [["femme", STYLES_FEMME], ["homme", STYLES_HOMME]] as const) {
@@ -112,5 +121,6 @@ describe("édition fêtes par style", () => {
     }
     console.log("\n══════ TOTAL (looks / avec une pièce de l'édition / avec ce qui est demandé / à plus d'une pièce forte), sur le maximum possible");
     for (const [nom, t] of totaux) console.log(`${nom.padEnd(20)} ${t.looks}/${t.n} · édition ${t.avecEdition} · demandé ${t.demande} · fortes>1 ${t.fortes}`);
+    }
   }, 3600000);
 });
