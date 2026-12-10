@@ -266,7 +266,7 @@ export function categoriesHorsPuces(filtre: { categories?: CategoryKey[] } | nul
  * LA SAISON EN COURS D'ABORD (10/12/2026, demandé par la propriétaire : « dans le dressing affiche en premier les pièces de la saison
  * en cours »). Quel que soit le tri choisi (récentes, anciennes, A → Z), les pièces de saison (estDeSaison, la même règle que le
  * moteur : leurs saisons déclarées, sinon « Toutes saisons » ou le bucket de la saison) passent devant ; le tri s'applique à
- * l'intérieur de chaque groupe. Aucune pièce n'est retirée : les autres suivent, sous l'intertitre « Hors saison » de l'écran.
+ * l'intérieur de chaque groupe. Aucune pièce n'est retirée : les autres suivent, sans intertitre (arbitré le 10/12/2026).
  */
 export function saisonEnCoursDAbord<T extends Pick<Item, "season" | "saisons">>(
   pieces: readonly T[],

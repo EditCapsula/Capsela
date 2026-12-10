@@ -1,9 +1,8 @@
 "use client";
 
 import { masquerMenuActions } from "@/lib/menuActions";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { contexteCapsule, currentSeasonKey, estDeSaison } from "@/lib/capsule";
-import { t } from "@/lib/langue";
 import AppHeader from "@/components/AppHeader";
 import { useContexteRepris, useDefilementRepris, useGarderContexte } from "@/lib/memoireEcrans";
 import { MosaiquePieces } from "@/components/CarteLook";
@@ -407,9 +406,8 @@ function PanneauDressing() {
         : (x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0) || y.id - x.id,
     (it) => estDeSaison(it, contexteDuMoment)
   );
+  // Sans intertitre (10/12/2026, arbitré par la propriétaire : pas de mention « Hors saison ») : les autres pièces suivent simplement.
   const affichees = [...piecesDeSaison, ...piecesHorsSaison];
-  // L'intertitre « Hors saison » ne sert que s'il sépare deux groupes non vides.
-  const premiereHorsSaison = piecesDeSaison.length && piecesHorsSaison.length ? piecesHorsSaison[0].id : null;
   const pl = (n: number) => `${n} ${n <= 1 ? "pièce" : "pièces"}`;
   const libelleResultats = terme
     ? `${pl(affichees.length)} pour « ${recherche.trim()} »`
@@ -519,13 +517,8 @@ function PanneauDressing() {
               const aujourdhui = jours === 0;
               const cochee = selection.has(p.id);
               return (
-                <Fragment key={p.id}>
-                {p.id === premiereHorsSaison && (
-                  <div className="col-span-3 t-surtitre text-muted pt-[6px]">
-                    {t("Hors saison")} · {piecesHorsSaison.length}
-                  </div>
-                )}
                 <button
+                  key={p.id}
                   type="button"
                   onClick={() => {
                     if (appuiLongFait.current) {
@@ -567,7 +560,6 @@ function PanneauDressing() {
                     {jamais ? "Jamais " + participePorte(p) : nb > 0 ? `${participePorteMaj(p)} ${nb} fois` : wornAgo(jours).replace(/^Porté/, participePorteMaj(p))}
                   </div>
                 </button>
-                </Fragment>
               );
             })}
           </div>
