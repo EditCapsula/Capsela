@@ -581,7 +581,14 @@ export interface AppState {
    * choisie. Planifier la reprend telle quelle, sans passer par le moteur ;
    * consommée à l'ouverture, comme planARouvrir.
    */
-  planComposition: { pieceIds: number[]; demain: boolean } | null;
+  planComposition: {
+    pieceIds: number[];
+    demain: boolean;
+    /** Le jour à préremplir, en décalage (10/12/2026, « Planifier cette tenue » d'un évènement de l'édition fêtes) ; prime sur `demain`. */
+    jour?: number | null;
+    /** L'occasion à préremplir (même origine). */
+    occasion?: OccasionKey | null;
+  } | null;
   /**
    * TENUES PLANIFIÉES (planned_outfits), montées dans le store le 27/09/2026 :
    * elles ont désormais deux lecteurs — Planifier, et l'Accueil / Tenue qui
@@ -629,6 +636,12 @@ export interface AppState {
       | "dismissedSuggestions"
       | "planAppliqueId"
     >;
+    /**
+     * L'ÉVÈNEMENT DE LA TENUE CONSULTÉE (10/12/2026, édition fêtes : « la date affichée doit être celle de l'évènement ») : la page Tenue
+     * l'affiche à la place du jour, propose « Planifier cette tenue » et ne propose pas de manteau. `jour` : AAAA-MM-JJ, absent quand
+     * l'évènement n'a pas de date fixe (soirée de fêtes, brunch).
+     */
+    evenement?: { libelle: string; jour: string | null } | null;
   } | null;
   /**
    * LES VALISES (27/09/2026, docs/valise.md) : plusieurs, gardées sur
@@ -724,7 +737,7 @@ export type Screen =
   | "avisTous"
   // Le centre de notifications (12/11/2026), ouvert par la cloche de l'accueil.
   | "notifications"
-  // Le coin des fêtes (10/12/2026, coinDesFetes.ts) : ouvert par la carte de l'accueil, du 1er décembre au 1er janvier.
+  // L'édition fêtes (10/12/2026, editionFetes.ts) : ouverte par la carte de l'accueil, du 1er décembre au 2 janvier.
   | "fetes"
   // L'administration du catalogue (01/12/2026), ouverte depuis le Profil par un compte administrateur (migration 0070).
   | "adminCatalogue";

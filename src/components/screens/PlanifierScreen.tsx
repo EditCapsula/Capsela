@@ -626,6 +626,7 @@ export default function PlanifierScreen() {
   const [choisies, setChoisies] = useState<OccasionKey[]>(() => {
     if (instant) return instant.choisies;
     const p = state.planAAdapter?.plan;
+    if (!p && state.planComposition?.occasion) return [state.planComposition.occasion];
     return p ? [p.occasion, ...(p.occasionsSecondaires ?? [])] : [];
   });
   const occ = occasionPrincipale(choisies);
@@ -665,6 +666,7 @@ export default function PlanifierScreen() {
       const ecart = Math.round((new Date(`${p.jour}T12:00:00`).getTime() - midi.getTime()) / 86400000);
       return ecart >= 0 && ecart <= JOURS_PROPOSES ? ecart : null;
     }
+    if (state.planComposition?.jour != null) return state.planComposition.jour;
     return state.planComposition?.demain ? 1 : state.planJour;
   });
   const [moment, setMoment] = useState<MomentJournee | null>(() => (instant ? instant.moment : (state.planAAdapter?.plan.moment ?? null)));
@@ -1895,14 +1897,14 @@ export default function PlanifierScreen() {
             <div className="t-chapeau text-muted mt-[6px]" style={{ textWrap: "pretty" }}>
               {ETAPES[etape][3]}
             </div>
-            {/* Venue d'un avis de styliste : la tenue est déjà faite, il ne
-                reste qu'à dire pour quoi, quand et où. */}
+            {/* Venue d'un avis de styliste, d'un look ou de la page Tenue (« Planifier cette tenue », 10/12/2026) : la tenue est déjà
+                faite, il ne reste qu'à dire pour quoi, quand et où. « Ta tenue est gardée » : elle ne vient plus seulement d'une photo. */}
             {composition && pieces.length > 0 && (
               <div className="mt-[12px] inline-flex items-center gap-[8px] bg-warm-bg border border-warm-border rounded-full px-[12px] py-[6px] text-[12px] text-ink">
                 <span aria-hidden="true" className="text-terracotta">
                   ✓
                 </span>
-                {depuisPlan ? (adaptation ? "Ta tenue adaptée à la météo" : "Ta tenue planifiée est gardée") : "La tenue de ta photo est gardée"} · {pieces.length} pièce
+                {depuisPlan ? (adaptation ? "Ta tenue adaptée à la météo" : "Ta tenue planifiée est gardée") : "Ta tenue est gardée"} · {pieces.length} pièce
                 {pieces.length > 1 ? "s" : ""}
               </div>
             )}

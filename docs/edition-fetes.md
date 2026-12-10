@@ -12,6 +12,30 @@ Expérience éditoriale temporaire de fin d'année (brief de la propriétaire du
 | 10/12/2026 | Environ 60 pièces ajoutées au catalogue (ci-dessous), gelées jusqu'à la validation de leurs visuels. |
 | 10/12/2026 | Pas de nouvelle règle morphologique dans ce lot : l'édition reprend les règles existantes (coupes préférées, silhouette ronde, directions A et V, mise en valeur), sans rien interdire. Volumes, longueurs et place des détails feront l'objet d'une mesure et d'un arbitrage à part. |
 
+## Ce qui est construit (10/12/2026)
+
+- **Accueil** : une grande carte sous la tenue du jour (photo d'ambiance, « Les fêtes, à ton image », l'accroche, « Découvrir
+  l'édition fêtes »), du 1er décembre au 2 janvier, pour aujourd'hui seulement.
+- **La page** (`FetesScreen.tsx`), dans l'ordre du brief : le hero, l'occasion (4), l'ambiance (3, facultative, sans hiérarchie), « Envie
+  d'un pull de Noël ? » (3 réponses, facultative), puis trois looks composés par le moteur, chacun avec le détail de ses pièces : « Dans
+  ton dressing », lien « Acheter » (partenaire) quand il existe, sinon « Suggestion ». Les choix sont gardés sur l'appareil
+  (`choixFetes.ts`). États vides : sans style au profil, et sans look complet pour l'occasion.
+- **La tenue d'un évènement** : « Voir la tenue » ouvre la page Tenue sur l'occasion du moteur, avec la date de l'évènement (24 et 31
+  décembre, tant qu'ils ne sont pas passés) à la place du jour, sans manteau ni « Pour l'extérieur », et « Planifier cette tenue » :
+  Planifier s'ouvre avec la tenue, l'occasion et la date préremplies. « Planifier cette tenue » remplace aussi « Porter cette tenue » pour
+  tout jour à venir (demandé le 10/12/2026).
+- **Les règles** (`editionFetes.ts`) : un seul moteur (genererTenueHumeur → generateOutfitWithFallback) ; ce module compose le pool
+  (dressing + capsule + pièces de fête du style, sans manteau) et départage les tirages : note du moteur (morphologie déclarée, coupes
+  préférées, colorimétrie) + 12 points par pièce de l'ambiance choisie (deux au plus) + 30 pour un vrai pull de Noël quand on l'a voulu
+  « à fond », 15 pour un motif discret quand on l'a voulu discret − 25 par pièce forte au-delà de la première. « Sans » et « discret »
+  n'ajoutent aucun vrai pull de Noël du catalogue (ceux du dressing restent). « À fond » dans un style sans pull de Noël : ceux du genre.
+  Aucune pièce n'est interdite à une morphologie.
+- **Désactiver** : `EDITION_FETES_ACTIVE = false` (editionFetes.ts) retire la carte et la page ; les looks enregistrés restent.
+
+**NON DÉMONTRÉ** : la qualité des looks sur le catalogue réel. Les 61 pièces sont gelées tant que leurs visuels ne sont pas validés ;
+la mesure par style (comme `coin-des-fetes.audit.ts` pour le premier coin, retiré avec lui) est à faire une fois dégelées. **ARBITRAGE
+À CONFIRMER** : le repli « à fond » sur les pulls de Noël du genre, et les poids ci-dessus.
+
 ## Le catalogue de l'édition
 
 61 pièces (39 femme, 22 homme), dans `scripts/edition-fetes-catalogue.mjs` ; le SQL qu'il produit est `docs/edition-fetes-catalogue.sql`

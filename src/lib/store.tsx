@@ -610,7 +610,7 @@ export interface Actions {
   /** Tire la slide suivante du carrousel de l'accueil (calcul paresseux, 17/10/2026). */
   etendreCarrousel: () => void;
   /** « Voir le look » d'une slide : ouvre Tenue sur CETTE tenue, son occasion présélectionnée ; la tenue du jour est rendue en quittant Tenue (AppState.consultation). `planId` : la slide est le plan appliqué. */
-  consulterTenue: (ids: number[], occasion: OccasionKey, planId: string | null) => void;
+  consulterTenue: (ids: number[], occasion: OccasionKey, planId: string | null, evenement?: { libelle: string; jour: string | null } | null) => void;
   dismissOutfitSuggestion: (key: string) => void;
   /**
    * Valide la tenue du jour comme portée. `sauf` : des pièces de la tenue à NE PAS compter comme portées — le manteau montré à part
@@ -643,7 +643,7 @@ export interface Actions {
   adapterPlan: (plan: TenuePlanifiee, ids: number[], notes: string[], depuis: "home" | "tenues" | "calendrier") => void;
   oublierPlanAAdapter: () => void;
   /** Ouvre Planifier avec cette composition déjà faite (avis de styliste), pour demain ou une date à choisir. */
-  planifierComposition: (ids: number[], demain: boolean) => void;
+  planifierComposition: (ids: number[], demain: boolean, options?: { jour?: number | null; occasion?: OccasionKey | null }) => void;
   /** Planifier a repris la composition. */
   oublierPlanComposition: () => void;
   /** Remplace la liste des tenues planifiées (Planifier : chargement, ajout, retrait). */
@@ -2644,10 +2644,11 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
       setState((st) => ({ ...st, savedLooks: st.savedLooks.filter((l) => l.id !== existant.id) }));
       if (isSupabaseConfigured && userId) deleteSavedLook(existant.id).catch((err) => reportDressingError("deleteSavedLook", err));
     },
-    consulterTenue: (ids, occasion, planId) =>
+    consulterTenue: (ids, occasion, planId, evenement) =>
       setState((s) => ({
         ...s,
-        consultation: s.consultation ?? {
+        consultation: s.consultation ? { ...s.consultation, evenement: evenement ?? null } : {
+          evenement: evenement ?? null,
           avant: {
             outfit: s.outfit,
             outfitMissingCats: s.outfitMissingCats,
@@ -3344,7 +3345,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     fermerPieceAjoutee: () => setState((s) => ({ ...s, pieceAjoutee: null })),
 
     // Revenir à une occasion déjà vue aujourd'hui rend sa tenue (tenuesGardees.ts) ; une nouvelle occasion est composée.
-    setOccasion: (o) => setState((s) => restaurerOuRegen({ ...s, occasion: o, occasionManual: true })),
+    // Changer d'occasion sur une tenue d'évènement (édition fêtes, 10/12/2026) : la nouvelle tenue n'est plus celle de l'évènement.
+    setOccasion: (o) =>
+      setState((s) => restaurerOuRegen({ ...s, occasion: o, occasionManual: true, consultation: s.consultation?.evenement ? { ...s.consultation, evenement: null } : s.consultation })),
     setWorkMode: (m) => setState((s) => restaurerOuRegen({ ...s, workMode: m })),
     setTravelMode: (m) => setState((s) => regen({ ...s, travelMode: m, travelTipDismissed: false })),
     dismissTravelTip: () => setState((s) => ({ ...s, travelTipDismissed: true })),
@@ -3695,8 +3698,8 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     oublierPlanARouvrir: () => setState((s) => (s.planARouvrir ? { ...s, planARouvrir: null } : s)),
     adapterPlan: (plan, ids, notes, depuis) => setState((s) => ({ ...s, planAAdapter: { plan, ids, notes }, planRetour: depuis, planJour: null, screen: "planifier" })),
     oublierPlanAAdapter: () => setState((s) => (s.planAAdapter ? { ...s, planAAdapter: null } : s)),
-    planifierComposition: (ids, demain) =>
-      setState((s) => ({ ...s, planComposition: { pieceIds: ids, demain }, planRetour: null, planJour: null, screen: "planifier" })),
+    planifierComposition: (ids, demain, options) =>
+      setState((s) => ({ ...s, planComposition: { pieceIds: ids, demain, jour: options?.jour ?? null, occasion: options?.occasion ?? null }, planRetour: null, planJour: null, screen: "planifier" })),
     oublierPlanComposition: () => setState((s) => (s.planComposition ? { ...s, planComposition: null } : s)),
     setTenuesPlanifiees: (maj) => setState((s) => ({ ...s, tenuesPlanifiees: maj(s.tenuesPlanifiees) })),
     // Un look de valise (plan virtuel, valiseDuJour.ts) s'ouvre dans sa valise, pas dans Planifier.

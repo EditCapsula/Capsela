@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+import { representativeWeatherFor } from "../capsule";
+import {
+  OCCASIONS_FETES,
+  ambiancesDeLaPiece,
+  composerTenuesDeFete,
+  editionFetesOuverte,
+  estPieceForte,
+  estPullDeNoelAFond,
+  jourDeLOccasion,
+  noteDeFete,
+  piecesDeFete,
+  poolDeFete,
+  BONUS_AMBIANCE,
+  BONUS_PULL_A_FOND,
+  PENALITE_PIECE_FORTE,
+} from "../editionFetes";
+import { lireChoix } from "../choixFetes";
+import { isCompleteOutfit } from "../logic";
+import type { CategoryKey, Item, ShoeType } from "../types";
+
+// L'édition fêtes « Les fêtes, à ton image » (10/12/2026, editionFetes.ts) : quatre occasions, trois ambiances, le pull de Noël.
+
+const p = (id: number, cat: CategoryKey, name: string, over: Partial<Item> = {}): Item =>
+  ({ id, name, cat, color: "Noir", hex: "#2A2724", season: "Toutes saisons", worn: null, matiere: "Coton", ...over }) as Item;
+const hiver = representativeWeatherFor("Hiver");
+const occ = (cle: string) => OCCASIONS_FETES.find((o) => o.cle === cle)!;
+
+describe("la période et les dates", () => {
+  it("ouverte du 1er décembre au 2 janvier", () => {
+    expect(editionFetesOuverte(new Date(2026, 11, 1))).toBe(true);
+    expect(editionFetesOuverte(new Date(2027, 0, 2))).toBe(true);
+    expect(editionFetesOuverte(new Date(2027, 0, 3))).toBe(false);
+    expect(editionFetesOuverte(new Date(2026, 10, 30))).toBe(false);
+  });
+  it("le jour de l'évènement : le 24 et le 31 décembre tant qu'ils ne sont pas passés, aucun pour la soirée et le brunch", () => {
+    expect(jourDeLOccasion(occ("repas_noel"), new Date(2026, 11, 10))).toBe("2026-12-24");
+    expect(jourDeLOccasion(occ("nouvel_an"), new Date(2026, 11, 31))).toBe("2026-12-31");
+    expect(jourDeLOccasion(occ("repas_noel"), new Date(2026, 11, 26))).toBeNull();
+    expect(jourDeLOccasion(occ("nouvel_an"), new Date(2027, 0, 1))).toBeNull();
+    expect(jourDeLOccasion(occ("brunch"), new Date(2026, 11, 10))).toBeNull();
+  });
+});
+
+describe("lire une pièce", () => {
+  it("les ambiances au nom et à la matière, jamais le velours côtelé", () => {
+    expect(ambiancesDeLaPiece(p(1, "pantalon", "Pantalon droit en velours bordeaux"))).toEqual(["elegance"]);
+    expect(ambiancesDeLaPiece(p(1, "jupe", "Jupe midi plissée métallisée"))).toEqual(["festive"]);
+    expect(ambiancesDeLaPiece(p(1, "pull", "Pull jacquard à flocons marine"))).toEqual(["noel"]);
+    expect(ambiancesDeLaPiece(p(1, "pull", "Pull de Noël oversize à rennes"))).toEqual(["noel"]);
+    expect(ambiancesDeLaPiece({ ...p(1, "pantalon", "Pantalon droit"), matiereBrute: "Velours côtelé" } as Item)).toEqual([]);
+  });
+  it("une pièce forte : ce qui brille, le vrai pull de Noël, une pièce statement ; pas le velours ni le jacquard", () => {
+    expect(estPieceForte(p(1, "haut", "Top à sequins champagne"))).toBe(true);
+    expect(estPieceForte(p(1, "pull", "Pull de Noël brodé de sapins"))).toBe(true);
+    expect(estPieceForte(p(1, "veste", "Blazer", { statement: true }))).toBe(true);
+    expect(estPieceForte(p(1, "pantalon", "Pantalon en velours"))).toBe(false);
+    expect(estPieceForte(p(1, "pull", "Pull jacquard à flocons"))).toBe(false);
+    expect(estPullDeNoelAFond(p(1, "pull", "Pull jacquard à flocons"))).toBe(false);
+  });
+});
+
+describe("la note de fête", () => {
+  const velours = p(1, "pantalon", "Pantalon en velours");
+  const satin = p(2, "haut", "Top en satin");
+  const sequins = p(3, "haut", "Top à sequins");
+  const lame = p(4, "jupe", "Jupe en lamé");
+  const rennes = p(5, "pull", "Pull de Noël à rennes");
+  it("l'ambiance choisie : deux pièces au plus comptées", () => {
+    expect(noteDeFete([velours, satin, p(6, "veste", "Blazer en velours")], "elegance", null)).toBe(2 * BONUS_AMBIANCE);
+    expect(noteDeFete([velours], null, null)).toBe(0);
+  });
+  it("une seule pièce forte : chaque pièce forte en plus coûte", () => {
+    expect(noteDeFete([sequins, velours], null, null)).toBe(0);
+    expect(noteDeFete([sequins, lame], null, null)).toBe(-PENALITE_PIECE_FORTE);
+  });
+  it("« Oui, à fond ! » récompense le vrai pull de Noël", () => {
+    expect(noteDeFete([rennes, velours], null, "a_fond")).toBe(BONUS_PULL_A_FOND);
+    expect(noteDeFete([rennes, velours], null, "sans")).toBe(0);
+  });
+});
+
+describe("le pool", () => {
+  const catalogue = [
+    p(100001, "jupe", "Jupe à sequins", { genre: "femme", styleTags: ["Glamour"] } as Partial<Item>),
+    p(100002, "pull", "Pull de Noël à rennes", { genre: "femme", styleTags: ["Streetwear"] } as Partial<Item>),
+    p(100003, "pull", "Pull jacquard à flocons", { genre: "femme", styleTags: ["Glamour"] } as Partial<Item>),
+    p(100004, "haut", "T-shirt blanc", { genre: "femme", styleTags: ["Glamour"] } as Partial<Item>),
+  ];
+  it("les pièces de fête du style ; rien sans style", () => {
+    expect(piecesDeFete(catalogue, "femme", ["glamour"], null).map((x) => x.id)).toEqual([100001, 100003]);
+    expect(piecesDeFete(catalogue, "femme", [], "a_fond")).toEqual([]);
+  });
+  it("« à fond » sans pull de Noël du style : ceux du genre ; « sans » et « discret » : aucun", () => {
+    expect(piecesDeFete(catalogue, "femme", ["glamour"], "a_fond").map((x) => x.id)).toContain(100002);
+    expect(piecesDeFete(catalogue, "femme", ["streetwear"], "sans").map((x) => x.id)).not.toContain(100002);
+    expect(piecesDeFete(catalogue, "femme", ["streetwear"], "discret").map((x) => x.id)).not.toContain(100002);
+  });
+  it("sans doublon et sans manteau", () => {
+    const base = [p(1, "haut", "Chemise"), p(2, "manteau", "Manteau long")];
+    expect(poolDeFete(base, [base[0], p(3, "jupe", "Jupe à sequins")]).map((x) => x.id)).toEqual([1, 3]);
+  });
+});
+
+describe("les tenues", () => {
+  const pool = [
+    p(1, "haut", "Top en satin noir", { subtype: "Top", rolePiece: "base", niveauFormalite: 4 }),
+    p(2, "haut", "Blouse en soie ivoire", { subtype: "Blouse", rolePiece: "base", niveauFormalite: 4, color: "Ivoire", hex: "#EFE6D6" }),
+    p(3, "jupe", "Jupe à sequins dorée", { niveauFormalite: 4, color: "Champagne", hex: "#E8D9B5" }),
+    p(4, "pantalon", "Pantalon fluide noir", { niveauFormalite: 4 }),
+    p(5, "jupe", "Jupe midi en velours", { niveauFormalite: 4, color: "Bordeaux", hex: "#6B1F2A" }),
+    p(6, "chaussures", "Escarpins noirs", { shoeType: "Escarpins" as ShoeType, niveauFormalite: 4 }),
+    p(7, "chaussures", "Sandales à talons", { shoeType: "Sandales à talons" as ShoeType, niveauFormalite: 4 }),
+  ];
+  const tenues = (cle = "nouvel_an", ambiance: "elegance" | "festive" | "noel" | null = null) =>
+    composerTenuesDeFete({ pool, meteo: hiver, occasion: occ(cle), ambiance, pull: null, preferredHexes: [], gender: "femme", morphology: null });
+  it("au plus trois tenues, complètes, différentes, classées", () => {
+    const t = tenues();
+    expect(t.length).toBeGreaterThan(0);
+    expect(t.length).toBeLessThanOrEqual(3);
+    for (const x of t) expect(isCompleteOutfit(x.ids.map((id) => pool.find((q) => q.id === id)!))).toBe(true);
+    expect(new Set(t.map((x) => [...x.ids].sort().join(","))).size).toBe(t.length);
+    for (let i = 1; i < t.length; i++) expect(t[i - 1].note).toBeGreaterThanOrEqual(t[i].note);
+  });
+  it("sans pièce possible, aucune tenue", () => {
+    expect(composerTenuesDeFete({ pool: [p(1, "haut", "Top")], meteo: hiver, occasion: occ("repas_noel"), ambiance: null, pull: null, preferredHexes: [], gender: "femme", morphology: null })).toEqual([]);
+  });
+});
+
+describe("les choix gardés", () => {
+  it("relus avec leurs valeurs par défaut quand ils sont illisibles", () => {
+    expect(lireChoix(null)).toEqual({ occasion: "repas_noel", ambiance: null, pull: null });
+    expect(lireChoix({ occasion: "brunch", ambiance: "noel", pull: "a_fond" })).toEqual({ occasion: "brunch", ambiance: "noel", pull: "a_fond" });
+    expect(lireChoix({ occasion: "x", ambiance: 3, pull: "oui" })).toEqual({ occasion: "repas_noel", ambiance: null, pull: null });
+  });
+});
