@@ -810,6 +810,15 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
     const piece = p.suggestedId != null ? displayPool.find((i) => i.id === p.suggestedId) : manteauxCapsuleSoir[0];
     return piece ? { p, piece } : null;
   })();
+  // LE PULL SUR LA CHEMISE, DANS LE HERO (10/12/2026, demandé : « affiche le conseil directement dans la composition avec un + ») : comme
+  // la veste ci-dessus, le pull proposé par R-S40 (« pull_chemise ») est posé dans la composition, estompé, avec un « + » qui l'ajoute ;
+  // la carte « Pour compléter » correspondante ne s'affiche plus dessous.
+  const conseilPull = (() => {
+    const p = liveProactiveByKey.get("pull_chemise");
+    if (!p || dismissingEntries["pull_chemise"] || p.suggestedId == null) return null;
+    const piece = displayPool.find((i) => i.id === p.suggestedId);
+    return piece ? { p, piece } : null;
+  })();
   // SANS VESTE À PROPOSER (14/10/2026, demandé, capture d'une tenue Cérémonie) : aucune veste du dressing ni de la capsule n'atteint le
   // niveau de formalité, donc « veste_soir » n'a pas de pièce. Le conseil passe quand même dans le hero : une silhouette de veste avec
   // un « + » qui ouvre l'ajout d'une veste au dressing — plutôt qu'une carte « À prévoir » sans rien à ajouter.
@@ -818,7 +827,7 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
   // Tant qu'une paire manque, « Compléter la tenue » ne montre que ce qui la complète (14/10/2026) : les conseils de style (touche de
   // couleur, layering) reviennent dès que la tenue est complète, avec leur « Ignorer » inchangé.
   const proactiveKeys = Array.from(new Set([...lookScore.proactives.map((p) => p.key), ...Object.keys(dismissingEntries)])).filter(
-    (k) => !((conseilVeste || vesteAAjouter || coucheDejaDehors) && k === "veste_soir") && !chaussuresManquantes
+    (k) => !((conseilVeste || vesteAAjouter || coucheDejaDehors) && k === "veste_soir") && !(conseilPull && k === "pull_chemise") && !chaussuresManquantes
   );
   // Par le froid (sous SEUIL_MANTEAU, 19/10/2026), la pièce à ajouter est un manteau, pas une veste.
   const coucheAAjouter = tempCouche < SEUIL_MANTEAU ? ("manteau" as const) : ("veste" as const);
@@ -926,7 +935,10 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
             {/* En planche depuis le 30/09/2026, comme l'accueil et la tenue
                 planifiée : la même silhouette sur les trois heros. */}
             <div className="absolute inset-y-0 left-2 right-2">
-              <FlatLayCapsela items={piecesDuLook} context="look-detail" layoutSeed={clePieces(piecesDuLook.map((p) => p.id)).join(",")} fantomes={fantomesHero} onFantome={(cat) => (cat === "chaussures" ? completerChaussures() : actions.openAddForCategory(cat))} onPiece={(it) => remplacement.ouvrir(it, configTenue)} ajouts={conseilVeste ? [{ item: conseilVeste.piece, onAjouter: () => handleAddSuggestedPiece(conseilVeste.p, conseilVeste.piece) }] : []} />
+              <FlatLayCapsela items={piecesDuLook} context="look-detail" layoutSeed={clePieces(piecesDuLook.map((p) => p.id)).join(",")} fantomes={fantomesHero} onFantome={(cat) => (cat === "chaussures" ? completerChaussures() : actions.openAddForCategory(cat))} onPiece={(it) => remplacement.ouvrir(it, configTenue)} ajouts={[
+                ...(conseilVeste ? [{ item: conseilVeste.piece, onAjouter: () => handleAddSuggestedPiece(conseilVeste.p, conseilVeste.piece) }] : []),
+                ...(conseilPull ? [{ item: conseilPull.piece, onAjouter: () => handleAddSuggestedPiece(conseilPull.p, conseilPull.piece) }] : []),
+              ]} />
             </div>
     </>
   );
