@@ -18,7 +18,7 @@ Capsela est accessible depuis un navigateur. Une version gratuite est
 ouverte à toutes ; certaines fonctionnalités relèvent de l'offre Premium,
 régie en plus par les Conditions générales de vente.
 
-Il faut avoir au moins 15 ans pour créer un compte. [À VÉRIFIER — âge retenu.]
+Il faut avoir au moins 15 ans pour créer un compte.
 
 Nous faisons notre possible pour que Capsela reste disponible, sans pouvoir
 le garantir en permanence : maintenance, mises à jour ou incidents
@@ -27,7 +27,7 @@ techniques peuvent l'interrompre.
 ## 3. Ton compte
 
 - Tu t'inscris avec ton prénom, ton adresse e-mail et un mot de passe, ou avec
-  ton compte Google.
+  ton compte Apple ou Google.
 - Tu t'engages à donner une adresse e-mail valide et à garder ton mot de passe
   pour toi. Tout ce qui est fait depuis ton compte est réputé fait par toi.
 - Tu peux supprimer ton compte à tout moment : « Gérer mon compte → Supprimer mon
