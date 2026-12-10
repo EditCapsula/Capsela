@@ -13,10 +13,11 @@ export default function WelcomeScreen() {
     // d'état au-dessus du fond sombre). L'accueil prend l'ivoire de la palette prune, comme le reste de l'app : plus de bande, plus de
     // barre d'état à éclaircir. Avant : fond encre, logo clair, bouton secondaire en filet clair.
     <div className="absolute inset-0 flex flex-col bg-cream">
-      <div className="flex-1 flex flex-col justify-center items-center text-center px-[34px]">
+      <div className="flex-1 flex flex-col justify-center items-center text-center px-[34px] pt-[28px]">
         <LogoCapsela taille="lg" />
-        {/* Sur une ligne, en Manrope (10/12/2026, demandé). Avant : deux lignes en Bodoni italique. */}
-        <div className="text-[clamp(14px,4.4vw,17px)] font-semibold text-terracotta mt-5 leading-[1.35] whitespace-nowrap">
+        {/* Sur une ligne, en Manrope, près du logo (10/12/2026, demandés). Avant : deux lignes en Bodoni italique. Le bloc est centré
+            20 px plus bas (pt-[28px] : le centrage en absorbe la moitié, et l'écart resserré remonte le logo de 6 px). */}
+        <div className="text-[clamp(14px,4.4vw,17px)] font-semibold text-terracotta mt-2 leading-[1.35] whitespace-nowrap">
           {t("La bonne tenue,")} {t("au bon moment")}
         </div>
       </div>
