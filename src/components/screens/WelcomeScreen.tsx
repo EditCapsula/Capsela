@@ -19,9 +19,6 @@ export default function WelcomeScreen() {
         <div className="text-[clamp(14px,4.4vw,17px)] font-semibold text-terracotta mt-5 leading-[1.35] whitespace-nowrap">
           {t("La bonne tenue,")} {t("au bon moment")}
         </div>
-        <div className="text-[13px] text-muted mt-4 leading-[1.55] max-w-[280px]">
-          {t("Des idées de tenues adaptées à ton style, à la météo et à tes occasions — pensées à partir de ta capsule et de ton dressing.")}
-        </div>
       </div>
       <div className="px-7 pb-10 flex flex-col gap-3">
         <Button variante="principal" pleine={false}

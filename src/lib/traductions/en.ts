@@ -39,8 +39,6 @@ export const EN: Record<string, string> = {
   // --- Accueil (WelcomeScreen) ---
   "La bonne tenue,": "The right outfit,",
   "au bon moment": "at the right moment",
-  "Des idées de tenues adaptées à ton style, à la météo et à tes occasions — pensées à partir de ta capsule et de ton dressing.":
-    "Outfit ideas suited to your style, the weather and your plans, built from your capsule and your wardrobe.",
   Commencer: "Get started",
 
   // --- Présentation (OnboardingScreen, ONBOARDING_SLIDES) ---
