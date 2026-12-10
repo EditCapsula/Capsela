@@ -15,6 +15,11 @@ Demandée le 01/12/2026 : « pour ne plus être dépendante de toi sur le dével
 
 - L'entrée « Administration » du Profil n'apparaît que pour ces comptes (`est_administrateur()`). L'écran revérifie l'accès à l'ouverture, et la base refuse toute écriture d'un autre compte (règles de la migration 0070).
 
+## Organisation
+
+Depuis le 10/12/2026, l'écran est rangé en modules (cf. `docs/administration-refonte.md`) : Vue d'ensemble, Pièces, Comptes, Textes et aide,
+Versions, Suivi technique. Les modules de pilotage lisent la migration `0072_administration_pilotage.sql` (lecture seule).
+
 ## Ce que l'écran permet
 
 | Onglet | Action | Où c'est écrit |

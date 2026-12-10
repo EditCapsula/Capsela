@@ -89,3 +89,18 @@ migration, chaque module dit qu'il attend la migration, sans chiffre.
 5. **Traductions de l'interface** : elles vivent dans le code et partent avec chaque build. Les éditer depuis l'administration
    demanderait de les charger depuis la base au lancement. Consultation seule pour l'instant ?
 6. **Affiliation** : aucun clic sortant n'est enregistré aujourd'hui. Commencer à les compter (table + appel au clic) ?
+
+## 4. Construit le 10/12/2026 (lot 1)
+
+Arbitré le même jour (« go pour l'administration ») : l'ordre proposé, la fiche sans donnée personnelle, le moteur et les traductions
+en consultation plus tard.
+
+- Navigation par modules (`AdminCatalogueScreen.tsx`) : liste des modules avec leur domaine et leur fonction, recherche globale (pièce
+  par nom ou numéro, compte par début d'identifiant). Une seule colonne, aussi sur ordinateur : l'app garde sa largeur de téléphone.
+- **Vue d'ensemble**, **Comptes** (liste paginée par 25, fiche), **Suivi technique** (images, erreurs, appels IA, administrateurs) :
+  `components/admin/AdminPilotage.tsx`, `lib/adminPilotage.ts`, migration `0072_administration_pilotage.sql`.
+- Pièces, Textes et aide, Versions : les écrans existants, inchangés, rangés dans leurs modules.
+- Avant la migration 0072, chaque module de pilotage affiche « Migration à exécuter » et aucun chiffre.
+
+Prochain lot : filtres et pagination du catalogue, export CSV, consultation du moteur avec bac à sable, puis les modules qui demandent
+de nouvelles données (fonctionnalités, affiliation).

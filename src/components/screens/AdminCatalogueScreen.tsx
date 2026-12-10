@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import AdminTextes from "@/components/AdminTextes";
+import { SuiviTechnique, Utilisateurs, VueEnsemble } from "@/components/admin/AdminPilotage";
+import { identifiantAbrege, lireComptes, type CompteResume } from "@/lib/adminPilotage";
 import AppHeader from "@/components/AppHeader";
 import BottomSheet from "@/components/BottomSheet";
 import Button from "@/components/Button";
@@ -58,7 +60,22 @@ import {
  * son lancement.
  */
 
-type Onglet = "pieces" | "versions" | "textes";
+/*
+ * LES MODULES (10/12/2026, brief « Refonte et évolution de l'administration », docs/administration-refonte.md) : les trois onglets
+ * deviennent des modules rangés par domaine, chacun avec son titre et ce qu'il fait. Sur téléphone, la liste des modules puis le module
+ * ouvert, sur téléphone comme sur ordinateur (l'app garde sa largeur de téléphone : une seconde colonne n'y tient pas, vérifié en rendu).
+ * Seuls les modules réellement branchés sur des données sont listés : les autres
+ * (intelligence mode, affiliation, fonctionnalités) viendront avec leurs données, jamais en coquille vide.
+ */
+type Module = "ensemble" | "pieces" | "utilisateurs" | "textes" | "versions" | "suivi";
+const MODULES: { id: Module; groupe: string; titre: string; description: string }[] = [
+  { id: "ensemble", groupe: "Pilotage", titre: "Vue d'ensemble", description: "Comptes, activité, Premium, usage et catalogue, en chiffres réels." },
+  { id: "pieces", groupe: "Catalogue", titre: "Pièces", description: "Chercher une pièce, modifier ses attributs, son image et son lien partenaire." },
+  { id: "utilisateurs", groupe: "Utilisateurs", titre: "Comptes", description: "Les comptes, leur abonnement et leur usage — sans donnée personnelle." },
+  { id: "textes", groupe: "Contenus", titre: "Textes et aide", description: "Astuces de chargement et questions du centre d'aide, en français et en anglais." },
+  { id: "versions", groupe: "Application", titre: "Versions", description: "La version publiée sur chaque store : elle déclenche l'avis de mise à jour." },
+  { id: "suivi", groupe: "Monitoring", titre: "Suivi technique", description: "Générations d'images, erreurs, appels aux fonctions IA et accès." },
+];
 
 const CATEGORIES_A_LONGUEUR = /robe|jupe|manteau|veste/;
 const CATEGORIES_A_MANCHES = /haut|pull|maille|robe|veste|manteau|combinaison/;
@@ -373,10 +390,10 @@ function Editeur({ depart, onFermer }: { depart: ArticleAdmin; onFermer: () => v
   );
 }
 
-function Pieces() {
+function Pieces({ initiale = null }: { initiale?: ArticleAdmin | null }) {
   const [texte, setTexte] = useState("");
   const [resultats, setResultats] = useState<ArticleAdmin[] | null>(null);
-  const [ouvert, setOuvert] = useState<ArticleAdmin | null>(null);
+  const [ouvert, setOuvert] = useState<ArticleAdmin | null>(initiale);
   const [cherche, setCherche] = useState(false);
 
   if (ouvert) return <Editeur key={ouvert.id} depart={ouvert} onFermer={() => setOuvert(null)} />;
@@ -503,10 +520,92 @@ function Versions() {
   );
 }
 
+/** La recherche globale : une pièce (nom ou numéro) ou un compte (début d'identifiant). */
+function RechercheGlobale({ onPiece, onCompte }: { onPiece: (a: ArticleAdmin) => void; onCompte: (id: string) => void }) {
+  const [texte, setTexte] = useState("");
+  const [pieces, setPieces] = useState<ArticleAdmin[] | null>(null);
+  const [comptes, setComptes] = useState<CompteResume[]>([]);
+  const [cherche, setCherche] = useState(false);
+  const chercher = async () => {
+    const t = texte.trim();
+    if (!t) return;
+    setCherche(true);
+    const [p, c] = await Promise.all([
+      chercherArticles(t),
+      /^[0-9a-f]{4,}[0-9a-f-]*$/i.test(t) && !/^\d+$/.test(t) ? lireComptes(0, t) : Promise.resolve(null),
+    ]);
+    setPieces(p);
+    setComptes(c?.etat === "ok" ? c.donnees.slice(0, 5) : []);
+    setCherche(false);
+  };
+  return (
+    <div>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void chercher();
+        }}
+      >
+        <Input value={texte} onChange={(e) => setTexte(e.target.value)} placeholder="Pièce, n° ou identifiant" aria-label="Chercher dans l'administration" enterKeyHint="search" />
+        <Button variante="principal" pleine={false} className="flex-none px-5" type="submit" disabled={!texte.trim() || cherche}>
+          Chercher
+        </Button>
+      </form>
+      {pieces && !pieces.length && !comptes.length && <p className="text-[13px] text-muted-3 mt-[12px]">Rien trouvé.</p>}
+      {(comptes.length > 0 || (pieces && pieces.length > 0)) && (
+        <Card className="mt-[10px] overflow-hidden">
+          {comptes.map((c) => (
+            <button key={c.id} type="button" onClick={() => onCompte(c.id)} className="w-full flex items-center justify-between gap-3 px-4 py-[10px] border-b border-divider text-left cursor-pointer min-h-[52px]">
+              <span className="text-[13.5px] text-ink tabular-nums">{identifiantAbrege(c.id)}</span>
+              <span className="text-[11.5px] text-muted-3">Compte</span>
+            </button>
+          ))}
+          {(pieces ?? []).slice(0, 8).map((a) => (
+            <button key={a.id} type="button" onClick={() => onPiece(a)} className="w-full flex items-center justify-between gap-3 px-4 py-[10px] border-b border-divider last:border-b-0 text-left cursor-pointer min-h-[52px]">
+              <span className="text-[13.5px] text-ink truncate">{a.name}</span>
+              <span className="text-[11.5px] text-muted-3 flex-none">Pièce n° {a.id}</span>
+            </button>
+          ))}
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function ListeModules({ onChoisir }: { onChoisir: (m: Module) => void }) {
+  return (
+    <nav aria-label="Modules de l'administration" className="flex flex-col gap-[8px]">
+      {MODULES.map((m) => {
+        return (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => onChoisir(m.id)}
+            className="w-full text-left rounded-bloc border border-border bg-card px-4 py-[12px] cursor-pointer"
+            style={{ borderWidth: 1.5 }}
+          >
+            <span className="block t-pastille text-muted">{m.groupe}</span>
+            <span className="flex items-center justify-between gap-3 mt-[3px]">
+              <span className="t-titre-carte text-ink">{m.titre}</span>
+              <span aria-hidden="true" className="text-muted text-[15px]">›</span>
+            </span>
+            <span className="block text-[12px] text-muted-3 leading-[1.4] mt-[3px]">{m.description}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
 export default function AdminCatalogueScreen() {
   const { actions } = useCapsela();
   const [acces, setAcces] = useState<"verification" | "oui" | "non">("verification");
-  const [onglet, setOnglet] = useState<Onglet>("pieces");
+  // null : la liste des modules.
+  const [module, setModule] = useState<Module | null>(null);
+  const [pieceOuverte, setPieceOuverte] = useState<ArticleAdmin | null>(null);
+  const [compteOuvert, setCompteOuvert] = useState<string | null>(null);
+  const [cle, setCle] = useState(0);
 
   useEffect(() => {
     let annule = false;
@@ -518,9 +617,22 @@ export default function AdminCatalogueScreen() {
     };
   }, []);
 
+  const ouvrir = (m: Module, piece: ArticleAdmin | null = null, compte: string | null = null) => {
+    setPieceOuverte(piece);
+    setCompteOuvert(compte);
+    setModule(m);
+    setCle((k) => k + 1);
+  };
+  const affiche = module ?? "ensemble";
+  const def = MODULES.find((m) => m.id === affiche)!;
+
   return (
     <div className="scrollarea absolute inset-0 overflow-y-auto px-6 pt-[6px] pb-safe-nav">
-      <AppHeader onBack={actions.goProfile} backLabel="Revenir au profil" titre={<>L&apos;<span className="italic">administration</span></>} />
+      <AppHeader
+        onBack={module ? () => setModule(null) : actions.goProfile}
+        backLabel={module ? "Revenir aux modules" : "Revenir au profil"}
+        titre={<>L&apos;<span className="italic">administration</span></>}
+      />
       {acces === "verification" && <p className="text-[13px] text-muted-3 mt-[18px]">Vérification de l&apos;accès…</p>}
       {acces === "non" && (
         <p className="text-[13px] text-ink mt-[18px] leading-[1.5]">
@@ -528,32 +640,35 @@ export default function AdminCatalogueScreen() {
         </p>
       )}
       {acces === "oui" && (
-        <>
-          <div role="tablist" aria-label="Administration" className="grid grid-cols-3 gap-[6px] pt-[18px]">
-            {(
-              [
-                ["pieces", "Pièces"],
-                ["versions", "Versions"],
-                ["textes", "Textes"],
-              ] as [Onglet, string][]
-            ).map(([id, libelle]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={onglet === id}
-                onClick={() => setOnglet(id)}
-                className={
-                  "h-[40px] rounded-full border text-[12.5px] font-medium cursor-pointer " +
-                  (onglet === id ? "bg-terracotta-deep border-terracotta-deep text-on-terracotta" : "bg-card border-border text-ink")
-                }
-              >
-                {libelle}
-              </button>
-            ))}
-          </div>
-          {onglet === "pieces" ? <Pieces /> : onglet === "versions" ? <Versions /> : <AdminTextes />}
-        </>
+        <div className="pt-[14px]">
+          <aside className={module ? "hidden" : ""}>
+            <p className="text-[13px] text-muted-3 leading-[1.5] mb-[14px]">Le centre de pilotage de Capsela : chaque chiffre vient de la base, chaque modification est vérifiée par elle.</p>
+            <RechercheGlobale onPiece={(a) => ouvrir("pieces", a)} onCompte={(id) => ouvrir("utilisateurs", null, id)} />
+            <div className="mt-[18px]">
+              <ListeModules onChoisir={(m) => ouvrir(m)} />
+            </div>
+          </aside>
+          <main className={module ? "" : "hidden"}>
+            <div className="t-pastille text-muted">{def.groupe}</div>
+            <h2 className="t-titre-section text-ink mt-[4px]">{def.titre}</h2>
+            <p className="text-[12.5px] text-muted-3 leading-[1.45] mt-[4px]">{def.description}</p>
+            <div key={cle}>
+              {affiche === "ensemble" ? (
+                <VueEnsemble />
+              ) : affiche === "pieces" ? (
+                <Pieces initiale={pieceOuverte} />
+              ) : affiche === "utilisateurs" ? (
+                <Utilisateurs ouvrir={compteOuvert} />
+              ) : affiche === "textes" ? (
+                <AdminTextes />
+              ) : affiche === "versions" ? (
+                <Versions />
+              ) : (
+                <SuiviTechnique />
+              )}
+            </div>
+          </main>
+        </div>
       )}
     </div>
   );

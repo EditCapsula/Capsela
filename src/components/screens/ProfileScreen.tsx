@@ -229,7 +229,7 @@ export default function ProfileScreen() {
           <LigneProfil
             icone={I_REGLAGES}
             titre="Administration"
-            valeur={<span className="text-muted-3">Catalogue et versions publiées</span>}
+            valeur={<span className="text-muted-3">Pilotage, catalogue, comptes et contenus</span>}
             renseigne
             onClick={() => actions.goAdminCatalogue()}
           />
