@@ -32,7 +32,8 @@ export type TypeNotification =
   | "valise_a_completer"
   | "valise_prete"
   | "valise_preparatifs"
-  | "mise_a_jour";
+  | "mise_a_jour"
+  | "politique_confidentialite";
 
 export interface NotificationCapsela {
   /** Identifiant du compte (uuid) ou local (« local-… ») tant qu'elle n'y est pas. */
@@ -299,4 +300,29 @@ export const notifMiseAJour = (plateforme: "android" | "ios", version: string, u
   message: `La version ${version} de Capsela est disponible sur ${plateforme === "android" ? "Google Play" : "l'App Store"}.`,
   cible: `store:${url}`,
   meta: { plateforme, version },
+});
+
+/**
+ * LA POLITIQUE DE CONFIDENTIALITÉ A CHANGÉ (10/12/2026, demandé : « ajoute la notification de mise à jour de la politique ») : la
+ * politique s'engage à prévenir dans l'application avant un changement important (section 10). Une notification par version de la
+ * politique (`VERSION_POLITIQUE`), pour les comptes créés AVANT elle — un compte créé ensuite l'a acceptée telle quelle. Elle ouvre
+ * la politique (`legal:confidentialite`).
+ */
+export const VERSION_POLITIQUE = "2026-12-10";
+
+/** Le compte doit-il être prévenu de cette version de la politique ? Faux sans date d'inscription connue. Pure, testée. */
+export function prevenirDeLaPolitique(inscritLe: string | null | undefined, version: string = VERSION_POLITIQUE): boolean {
+  if (!inscritLe) return false;
+  const t = Date.parse(inscritLe);
+  return Number.isFinite(t) && t < Date.parse(`${version}T00:00:00Z`);
+}
+
+export const notifPolitiqueConfidentialite = (version: string = VERSION_POLITIQUE): NouvelleNotification => ({
+  cle: `politique_confidentialite:${version}`,
+  type: "politique_confidentialite",
+  categorie: "conseils",
+  titre: "Politique de confidentialité mise à jour",
+  message: "Nous y précisons ce que l'équipe de Capsela voit de ton compte dans son espace d'administration, et pourquoi.",
+  cible: "legal:confidentialite",
+  meta: { version },
 });

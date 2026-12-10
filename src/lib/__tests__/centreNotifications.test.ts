@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   aEnvoyer,
+  notifPolitiqueConfidentialite,
+  prevenirDeLaPolitique,
   anciennete,
   filtrerNotifications,
   fusionnerNotifications,
@@ -125,5 +127,21 @@ describe("notificationsDesValises", () => {
     const prete = notificationsDesValises([valise("2026-11-15")], AUJ)[0].cle;
     expect(aCompleter).not.toBe(prete);
     expect(notificationsDesValises([valise("2026-11-15")], "2026-11-13")[0].cle).toBe(prete);
+  });
+});
+
+describe("politique de confidentialité mise à jour", () => {
+  it("ne prévient que les comptes créés avant la version", () => {
+    expect(prevenirDeLaPolitique("2026-11-02T10:00:00Z", "2026-12-10")).toBe(true);
+    expect(prevenirDeLaPolitique("2026-12-11T08:00:00Z", "2026-12-10")).toBe(false);
+    expect(prevenirDeLaPolitique(null)).toBe(false);
+    expect(prevenirDeLaPolitique("pas une date")).toBe(false);
+  });
+
+  it("une notification par version, qui ouvre la politique", () => {
+    const n = notifPolitiqueConfidentialite("2026-12-10");
+    expect(n.cle).toBe("politique_confidentialite:2026-12-10");
+    expect(n.cible).toBe("legal:confidentialite");
+    expect(n.categorie).toBe("conseils");
   });
 });

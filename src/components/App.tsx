@@ -22,7 +22,7 @@ if (typeof document !== "undefined" && Capacitor.getPlatform() === "ios") {
 }
 import { arreterPublicite, demarrerPublicite } from "@/lib/publicite";
 import { ecouterToucherNotification, synchroniserNotifications } from "@/lib/notifications";
-import { notificationsDesValises, notifProfilACompleter } from "@/lib/centreNotifications";
+import { notificationsDesValises, notifPolitiqueConfidentialite, notifProfilACompleter, prevenirDeLaPolitique } from "@/lib/centreNotifications";
 import { actualiserNotificationsDuProfil, demarrerNotifications, noterNotifications } from "@/lib/notificationsStore";
 import { prochaineActionProfil } from "@/lib/profile";
 import { jourLocal } from "@/lib/outfitFeedback";
@@ -142,6 +142,12 @@ function Screens() {
     // nbPiecesCapsule hors dépendances : la capsule peut bouger ensuite (météo, saison), la notification déjà notée ne change pas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connecte, profilCompletPub, valisesNotif, cleActionProfil, messageActionProfil, capsuleConnue]);
+
+  // LA POLITIQUE DE CONFIDENTIALITÉ MISE À JOUR (10/12/2026) : notée une fois par version, pour un compte créé avant elle.
+  const inscritLe = auth.inscritLe;
+  useEffect(() => {
+    if (connecte && prevenirDeLaPolitique(inscritLe)) noterNotifications(notifPolitiqueConfidentialite());
+  }, [connecte, inscritLe]);
 
   // LA MISE À JOUR DE L'APP (17/11/2026, miseAJour.ts) : dans l'app seulement, une fois connecté ; une version plus récente dans le
   // store devient une notification (une par version) qui ouvre la fiche du store. Sans donnée (avant la migration 0065) : rien.
