@@ -452,7 +452,8 @@ export default function OnboardingScreen() {
           return (
             <div className="flex flex-col gap-[10px] pt-4">
               <div className="flex justify-center pb-[2px]">{points}</div>
-              <Button variante="sombre" onClick={actions.onbNext}>
+              {/* Prune et non plus encre (10/12/2026, demandé : « certains CTA de l'onboarding sont noirs, il faut les basculer sur le prune »). */}
+              <Button variante="principal" onClick={actions.onbNext}>
                 {dernier ? t("Créer mon compte") : t("Continuer")}
               </Button>
             </div>

@@ -58,7 +58,7 @@ import { aDesManches } from "./manches";
 import { aUnMotif } from "./motifs";
 import { aUneCouche, aUneLongueur } from "./forme";
 import { genererTenueDiversifiee, recentsDuJour } from "./diversite";
-import { ecrireRecommandation, lireRecommandations, type TableRecommandations } from "./recommandationsRecentes";
+import { ecrireCartes, ecrireRecommandation, lireCartes, lireRecommandations, recentsDeLaCarte, type TableCartes, type TableRecommandations } from "./recommandationsRecentes";
 import { ecrirePiecesEcartees, lirePiecesEcartees } from "./piecesEcartees";
 import { ajouterPasPourMoi, ecrirePasPourMoi, lirePasPourMoi, piecesPasPourMoi, retirerPasPourMoi, type TablePasPourMoi } from "./pasPourMoi";
 import { ecrireVotes, fusionnerVotes, lireVotes, piecesEcarteesParVotes, voter, type EtatSuggestion, type TableVotes } from "./votesSuggestions";
@@ -610,7 +610,7 @@ export interface Actions {
   /** Tire la slide suivante du carrousel de l'accueil (calcul paresseux, 17/10/2026). */
   etendreCarrousel: () => void;
   /** « Voir le look » d'une slide : ouvre Tenue sur CETTE tenue, son occasion présélectionnée ; la tenue du jour est rendue en quittant Tenue (AppState.consultation). `planId` : la slide est le plan appliqué. */
-  consulterTenue: (ids: number[], occasion: OccasionKey, planId: string | null) => void;
+  consulterTenue: (ids: number[], occasion: OccasionKey, planId: string | null, evenement?: { libelle: string; italique?: string; jour: string | null } | null) => void;
   dismissOutfitSuggestion: (key: string) => void;
   /**
    * Valide la tenue du jour comme portée. `sauf` : des pièces de la tenue à NE PAS compter comme portées — le manteau montré à part
@@ -643,7 +643,7 @@ export interface Actions {
   adapterPlan: (plan: TenuePlanifiee, ids: number[], notes: string[], depuis: "home" | "tenues" | "calendrier") => void;
   oublierPlanAAdapter: () => void;
   /** Ouvre Planifier avec cette composition déjà faite (avis de styliste), pour demain ou une date à choisir. */
-  planifierComposition: (ids: number[], demain: boolean) => void;
+  planifierComposition: (ids: number[], demain: boolean, options?: { jour?: number | null; occasion?: OccasionKey | null }) => void;
   /** Planifier a repris la composition. */
   oublierPlanComposition: () => void;
   /** Remplace la liste des tenues planifiées (Planifier : chargement, ajout, retrait). */
@@ -1533,8 +1533,11 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   // (recommandationsRecentes.ts) : lues une fois le compte connu, mises à jour
   // à chaque tenue affichée. La diversification les lit dans regen.
   const recommandeesRef = useRef<TableRecommandations>({});
+  // La mémoire des cartes de l'accueil (10/12/2026, recommandationsRecentes.ts) : chaque carte évite ce qu'elle a proposé les jours d'avant.
+  const cartesRef = useRef<TableCartes>({});
   useEffect(() => {
     recommandeesRef.current = lireRecommandations(userId, jourLocal());
+    cartesRef.current = lireCartes(userId, jourLocal());
   }, [userId]);
 
   // Les pièces de capsule écartées (« J'ai déjà », retrait), gardées sur
@@ -1629,7 +1632,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
      * déjà composé par l'appelant, à ne pas recomposer. Absent : comportement
      * d'origine.
      */
-    secours?: { poolDejaCompose: true }
+    secours?: { poolDejaCompose: true },
+    /** La carte de l'accueil tirée (10/12/2026) : ses tenues des cinq jours précédents entrent dans l'historique de diversité. */
+    carte?: SlideId
   ): AppState => {
     // Complétion par occasion (correctif 10/09/2026, signalé : « pourquoi je
     // n'ai pas de tenues de sport »). Une catégorie dont aucune pièce réelle
@@ -1655,13 +1660,16 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     // et la tenue actuellement affichée (« Autre tenue »). Le moteur d'origine
     // reste seul juge de l'éligibilité — météo, occasion, saison, règles ; la
     // couche ne départage que des tenues qu'il a déjà produites.
-    const recents = recentsDuJour({
-      jour: jourLocal(dateDuJour(s.jourDecalage)),
-      portees: s.history,
-      planifiees: s.tenuesPlanifiees,
-      recommandees: recommandeesRef.current,
-      actuelle: s.outfit.length ? { ids: s.outfit, temp: w.temp, label: w.label } : null,
-    });
+    const recents = [
+      ...recentsDuJour({
+        jour: jourLocal(dateDuJour(s.jourDecalage)),
+        portees: s.history,
+        planifiees: s.tenuesPlanifiees,
+        recommandees: recommandeesRef.current,
+        actuelle: s.outfit.length ? { ids: s.outfit, temp: w.temp, label: w.label } : null,
+      }),
+      ...(carte ? recentsDeLaCarte(cartesRef.current, jourLocal(dateDuJour(s.jourDecalage)), carte) : []),
+    ];
     const result = genererTenueDiversifiee({
       pool: poolGeneration,
       weather: w,
@@ -1748,7 +1756,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
    * occasion, saison, règles, diversité —, appliqué à l'occasion de la slide sur une copie de l'état (aucune écriture). Rend [] quand
    * le moteur ne trouve rien de complet ou rien qui n'ait déjà été montré : la slide n'est alors pas affichée.
    */
-  const proposerPourOccasion = (s: AppState, occasion: OccasionKey, courante: number[], montrees: Set<string>, vues: Set<string>): number[] => {
+  const proposerPourOccasion = (s: AppState, occasion: OccasionKey, courante: number[], montrees: Set<string>, vues: Set<string>, carte?: SlideId): number[] => {
     const resolution = [...s.items, ...vestiaireRef.current];
     const base: AppState = { ...s, occasion, outfit: [], planAppliqueId: null, jourDecalage: 0 };
     // Une proposition est une tenue COMPLÈTE (haut + bas ou robe, ET chaussures — isCompleteOutfit) : une slide sans chaussures
@@ -1759,7 +1767,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     // le dressing n'offre plus de tenue inédite (cause d'une slide manquante signalée le 14/10/2026).
     let meilleure: { ids: number[]; inedite: boolean } | null = null;
     for (let i = 0; i < 16; i++) {
-      const st = regen(base);
+      const st = regen(base, undefined, undefined, undefined, undefined, carte);
       if (st.outfitNoCompleteOutfit || st.outfitMissingCats.length > 0 || st.outfit.length === 0) continue;
       const pieces = st.outfit.map((id) => findPiece(poolRef.current, id, vestiaireRef.current)).filter((it): it is Item => Boolean(it));
       if (pieces.length !== st.outfit.length || !isCompleteOutfit(pieces) || !tenueAUnSocle(pieces)) continue;
@@ -1904,7 +1912,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
       tentees.add(id);
       if (id === slideDuJour) continue;
       const def = SLIDES.find((d) => d.id === id)!;
-      const ids = proposerPourOccasion(s, def.occasion, s.outfit, montrees, vues);
+      const ids = proposerPourOccasion(s, def.occasion, s.outfit, montrees, vues, def.id);
       if (ids.length === 0) continue;
       propositions[id] = ids;
       montrees.add(clePrincipale(ids, resolution));
@@ -1940,6 +1948,14 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     const c = state.carrousel;
     if (!c || state.jourDecalage !== 0 || !c.cle.startsWith(`${jourLocal()}|`)) return;
     garderCarrousel(userId, jourLocal(), { cle: c.cle, propositions: c.propositions as Record<string, number[]>, tentees: (c.tentees ?? []) as string[] });
+    // La mémoire des cartes (10/12/2026) : les cartes affichées aujourd'hui, avec la météo du jour, pour les cinq jours suivants.
+    const cartes = Object.fromEntries(
+      Object.entries(c.propositions)
+        .filter((e): e is [string, number[]] => Array.isArray(e[1]) && e[1].length > 0)
+        .map(([carte, ids]) => [carte, { ids, temp: weather.temp, label: weather.label }])
+    );
+    if (Object.keys(cartes).length) cartesRef.current = ecrireCartes(userId, jourLocal(), cartes, jourLocal());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.carrousel, state.jourDecalage, userId]);
 
   // GARDE LA TENUE DU JOUR (16/11/2026, tenuesGardees.ts) : aujourd'hui, hors exploration et hors tenue planifiée (qui a ses propres
@@ -2628,10 +2644,11 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
       setState((st) => ({ ...st, savedLooks: st.savedLooks.filter((l) => l.id !== existant.id) }));
       if (isSupabaseConfigured && userId) deleteSavedLook(existant.id).catch((err) => reportDressingError("deleteSavedLook", err));
     },
-    consulterTenue: (ids, occasion, planId) =>
+    consulterTenue: (ids, occasion, planId, evenement) =>
       setState((s) => ({
         ...s,
-        consultation: s.consultation ?? {
+        consultation: s.consultation ? { ...s.consultation, evenement: evenement ?? null } : {
+          evenement: evenement ?? null,
           avant: {
             outfit: s.outfit,
             outfitMissingCats: s.outfitMissingCats,
@@ -2687,7 +2704,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
             .filter((ids): ids is number[] => Array.isArray(ids) && ids.length > 0)
             .map((ids) => clePrincipale(ids, resolution))
         );
-        const ids = proposerPourOccasion(s, def.occasion, courante, montrees, new Set(s.tenuesVues));
+        const ids = proposerPourOccasion(s, def.occasion, courante, montrees, new Set(s.tenuesVues), def.id);
         // Rien de nouveau à proposer : la slide garde sa tenue plutôt que de disparaître.
         if (ids.length === 0) return s;
         propositions[slide] = ids;
@@ -3328,7 +3345,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     fermerPieceAjoutee: () => setState((s) => ({ ...s, pieceAjoutee: null })),
 
     // Revenir à une occasion déjà vue aujourd'hui rend sa tenue (tenuesGardees.ts) ; une nouvelle occasion est composée.
-    setOccasion: (o) => setState((s) => restaurerOuRegen({ ...s, occasion: o, occasionManual: true })),
+    // Changer d'occasion sur une tenue d'évènement (édition fêtes, 10/12/2026) : la nouvelle tenue n'est plus celle de l'évènement.
+    setOccasion: (o) =>
+      setState((s) => restaurerOuRegen({ ...s, occasion: o, occasionManual: true, consultation: s.consultation?.evenement ? { ...s.consultation, evenement: null } : s.consultation })),
     setWorkMode: (m) => setState((s) => restaurerOuRegen({ ...s, workMode: m })),
     setTravelMode: (m) => setState((s) => regen({ ...s, travelMode: m, travelTipDismissed: false })),
     dismissTravelTip: () => setState((s) => ({ ...s, travelTipDismissed: true })),
@@ -3679,8 +3698,8 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     oublierPlanARouvrir: () => setState((s) => (s.planARouvrir ? { ...s, planARouvrir: null } : s)),
     adapterPlan: (plan, ids, notes, depuis) => setState((s) => ({ ...s, planAAdapter: { plan, ids, notes }, planRetour: depuis, planJour: null, screen: "planifier" })),
     oublierPlanAAdapter: () => setState((s) => (s.planAAdapter ? { ...s, planAAdapter: null } : s)),
-    planifierComposition: (ids, demain) =>
-      setState((s) => ({ ...s, planComposition: { pieceIds: ids, demain }, planRetour: null, planJour: null, screen: "planifier" })),
+    planifierComposition: (ids, demain, options) =>
+      setState((s) => ({ ...s, planComposition: { pieceIds: ids, demain, jour: options?.jour ?? null, occasion: options?.occasion ?? null }, planRetour: null, planJour: null, screen: "planifier" })),
     oublierPlanComposition: () => setState((s) => (s.planComposition ? { ...s, planComposition: null } : s)),
     setTenuesPlanifiees: (maj) => setState((s) => ({ ...s, tenuesPlanifiees: maj(s.tenuesPlanifiees) })),
     // Un look de valise (plan virtuel, valiseDuJour.ts) s'ouvre dans sa valise, pas dans Planifier.

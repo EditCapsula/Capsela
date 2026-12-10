@@ -4,7 +4,7 @@ import { useContexteRepris, useDefilementRepris, useGarderContexte } from "@/lib
 import { SejourEnCours } from "@/components/SejourEnCours";
 import { sejourEnCours } from "@/lib/valiseDuJour";
 import { t } from "@/lib/langue";
-import { coinDesFetesOuvert, momentsAVenir } from "@/lib/coinDesFetes";
+import { editionFetesOuverte } from "@/lib/editionFetes";
 import { styleDuLook, texteEditorialLook } from "@/lib/editorialLook";
 import { useContexteLook, useRemplacementPiece } from "@/components/RemplacementPiece";
 import { useMemo, useRef, useState } from "react";
@@ -754,30 +754,30 @@ export default function HomeScreen() {
         </div>
       )}
 
-      {/* LE COIN DES FÊTES (10/12/2026, coinDesFetes.ts) : du 1er décembre au 1er janvier, une carte qui ouvre l'écran des tenues du
-          réveillon de Noël et du Nouvel An. Pour aujourd'hui seulement, comme le voyage. */}
-      {retroActif === 0 && state.jourDecalage === 0 && coinDesFetesOuvert(new Date()) && (
+      {/* « LES FÊTES, À TON IMAGE » (10/12/2026, brief de la propriétaire ; editionFetes.ts) : une grande carte éditoriale sous la tenue du
+          jour, qui garde sa priorité — la photo d'ambiance, la signature, l'accroche, « Découvrir l'édition fêtes ». Du 1er décembre au
+          2 janvier, pour aujourd'hui seulement. */}
+      {retroActif === 0 && state.jourDecalage === 0 && editionFetesOuverte(new Date()) && (
         <div className="px-6 mt-3">
           <button
             onClick={() => actions.go("fetes")}
-            className="w-full text-left rounded-hero px-5 py-[18px] cursor-pointer active:opacity-90"
-            style={{ background: "var(--color-hero-background)" }}
+            className="relative block w-full text-left rounded-hero overflow-hidden cursor-pointer active:opacity-90"
+            style={{ aspectRatio: "16 / 11" }}
           >
-            <div className="t-surtitre text-muted">
-              <span className="font-serif italic text-terracotta" aria-hidden="true">✦</span> {t("Jusqu'au 1er janvier")}
-            </div>
-            <div className="t-titre-section text-ink mt-2">
-              {t("Le coin des")} <span className="italic text-terracotta">{t("fêtes")}</span>
-            </div>
-            <div className="text-[13px] text-muted-3 leading-[1.45] mt-1">
-              {/* Après Noël, le réveillon n'est plus proposé (momentsAVenir) : la carte ne le promet plus. */}
-              {momentsAVenir(new Date()).some((m) => m.cle === "reveillon")
-                ? t("Des tenues pour le réveillon de Noël et le Nouvel An, composées pour ton style.")
-                : t("Des tenues pour le Nouvel An, composées pour ton style.")}
-            </div>
-            <div className="t-cta text-terracotta mt-3 flex items-center gap-1">
-              {t("Voir les tenues")} <span aria-hidden="true">›</span>
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element -- export statique (CLAUDE.md : images en <img>) */}
+            <img src="/images/fetes/hero-fetes.webp" alt="" className="absolute inset-0 w-full h-full object-cover" />
+            <span className="absolute inset-0" style={{ background: "linear-gradient(to bottom, rgba(48,37,32,.05) 25%, rgba(48,37,32,.8))" }} aria-hidden="true" />
+            <span className="absolute left-0 right-0 bottom-0 p-5 flex flex-col">
+              <span className="font-serif text-[24px] leading-[1.12] text-cream">
+                {t("Les fêtes,")} <span className="italic">{t("à ton image.")}</span>
+              </span>
+              <span className="text-[13px] leading-[1.45] mt-[6px]" style={{ color: "rgba(251,246,238,.9)" }}>
+                {t("Du chic tout en douceur à l'esprit de Noël assumé, découvre les tenues qui te ressemblent.")}
+              </span>
+              <span className="t-cta text-cream mt-3 flex items-center gap-1">
+                {t("Découvrir l'édition fêtes")} <span aria-hidden="true">›</span>
+              </span>
+            </span>
           </button>
         </div>
       )}

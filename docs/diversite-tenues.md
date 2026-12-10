@@ -69,3 +69,26 @@ la météo n'est pas contrariée.
   qui tire toujours au hasard pondéré.
 - Les 5 jours se lisent dans ce que l'appareil a vu : un jour jamais consulté,
   ni porté ni planifié, n'a pas d'historique.
+
+## Les cartes de l'accueil (10/12/2026)
+
+Les cartes du carrousel (Quotidien, Soirée…) passaient par le même moteur et la
+même couche, mais l'app ne gardait d'un jour à l'autre que la tenue du jour :
+une carte ne savait pas ce qu'elle avait proposé la veille.
+
+Désormais chaque carte affichée est gardée sur l'appareil, jour par jour
+(`ecrireCartes`, `recommandationsRecentes.ts`), et ses tenues des cinq jours
+précédents entrent dans l'historique quand la même carte est tirée
+(`recentsDeLaCarte`, paramètre `carte` de `regen`). Effacée avec le compte.
+
+Mesure (`scripts/diversite-jours.audit.ts`, 16 styles, 3 graines, sept jours
+travaillés de même météo, capsule d'hiver, dressing vide), même exécution :
+
+| | reprise de la veille (travail / quotidien / soirée) | pièces principales distinctes | cartes vides |
+|---|---|---|---|
+| avant | 51 % / 69 % / 67 % | 5,7 / 8,4 / 4,4 | 50 |
+| mémoire des cartes | 51 % / 6 % / 70 % | 5,7 / 11,1 / 4,9 | 4 |
+
+**DÉMONTRÉ** dans ce scénario seulement. La carte Soirée n'y gagne rien : la
+capsule d'hiver n'offre que 4 à 5 pièces principales de soirée par style. Non
+mesuré sur un vrai dressing.

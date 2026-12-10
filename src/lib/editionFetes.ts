@@ -1,0 +1,293 @@
+import type { Weather } from "./data";
+import type { CoupePreferee } from "./preferencesSilhouette";
+import type { ColorimetrieMoteur } from "./colorimetrieMoteur";
+import type { DateContext, Item, OccasionKey, WorkMode } from "./types";
+import { computeLookScore, isCompleteOutfit } from "./logic";
+import { genererTenueHumeur } from "./humeur";
+import { estDansLUnivers } from "./univers";
+import { styleFit } from "./capsule";
+import { STYLE_ID_TO_CATALOG_LABEL, type StyleId } from "./profile";
+import { aTraduire } from "./langue";
+
+/*
+ * L'ÉDITION FÊTES — « LES FÊTES, À TON IMAGE » (10/12/2026, brief de la propriétaire ; docs/edition-fetes.md). Elle remplace le premier
+ * « coin des fêtes » (réveillon et Nouvel An, livré le même jour) : quatre occasions, trois ambiances, la question du pull de Noël.
+ *
+ * UN SEUL MOTEUR (CLAUDE.md). Chaque tenue est un tirage de genererTenueHumeur → generateOutfitWithFallback, avec l'occasion du moteur
+ * que l'arbitrage du 10/12/2026 a fixée pour chaque occasion de l'édition. Ce module ne fait que :
+ *   1. composer le pool : le pool de planification (dressing + capsule) plus les pièces de fête du catalogue du style ;
+ *   2. départager des tenues que le moteur a déjà produites : sa note (computeLookScore, qui porte la morphologie déclarée, les coupes
+ *      préférées et la colorimétrie) plus des bonus d'ambiance et de pull de Noël, moins une pénalité au-delà d'UNE pièce forte.
+ * Aucune contrainte du moteur n'est remplacée, aucune pièce n'est interdite à une morphologie (le brief, point 7).
+ *
+ * L'AMBIANCE ET L'INTENSITÉ d'une pièce se lisent sur son nom, son sous-type et sa matière (comme les autres familles de pièces) :
+ * aucune colonne nouvelle.
+ */
+
+// ── La période ───────────────────────────────────────────────────────────────
+
+/**
+ * L'INTERRUPTEUR DE L'ÉDITION : la mettre à false la retire partout (carte de l'accueil, écran), sans toucher aux looks enregistrés,
+ * qui restent des looks ordinaires.
+ */
+export const EDITION_FETES_ACTIVE = true;
+
+/** Ouverte du 1er décembre au 2 janvier inclus, à la date LOCALE de l'appareil (le brief : « temporaire »). */
+export function editionFetesOuverte(date: Date): boolean {
+  if (!EDITION_FETES_ACTIVE) return false;
+  const mois = date.getMonth();
+  return mois === 11 || (mois === 0 && date.getDate() <= 2);
+}
+
+// ── Les occasions ────────────────────────────────────────────────────────────
+
+export type CleOccasionFete = "repas_noel" | "nouvel_an" | "soiree_fetes" | "brunch";
+
+export interface OccasionFete {
+  cle: CleOccasionFete;
+  titre: string;
+  titreItalique: string;
+  phrase: string;
+  /** L'occasion du moteur (arbitrage du 10/12/2026). */
+  occasion: OccasionKey;
+  /** Le palier habillé de la soirée (formalité 4). Pour la soirée de fêtes, seulement avec l'ambiance « Touche festive ». */
+  habillee: boolean | "si_festive";
+  /** Le jour fixe de l'évènement (« MM-JJ »), affiché sur la page Tenue et prérempli dans Planifier ; absent : pas de date fixe. */
+  jourFixe?: string;
+}
+
+export const OCCASIONS_FETES: readonly OccasionFete[] = [
+  {
+    cle: "repas_noel",
+    titre: aTraduire("Repas"),
+    titreItalique: aTraduire("de Noël"),
+    phrase: aTraduire("Élégant, confortable et convivial, pour rester à table longtemps."),
+    occasion: "soiree",
+    habillee: false,
+    jourFixe: "12-24",
+  },
+  {
+    cle: "nouvel_an",
+    titre: aTraduire("Réveillon"),
+    titreItalique: aTraduire("du Nouvel An"),
+    phrase: aTraduire("Plus sophistiqué, sans imposer le glamour."),
+    occasion: "soiree",
+    habillee: true,
+    jourFixe: "12-31",
+  },
+  {
+    cle: "soiree_fetes",
+    titre: aTraduire("Une soirée"),
+    titreItalique: aTraduire("de fêtes"),
+    phrase: aTraduire("Chic, décontractée ou festive, selon ton envie."),
+    occasion: "soiree",
+    habillee: "si_festive",
+  },
+  {
+    cle: "brunch",
+    titre: aTraduire("Brunch"),
+    titreItalique: aTraduire("et retrouvailles"),
+    phrase: aTraduire("Chaleureux, soigné et confortable."),
+    occasion: "quotidien",
+    habillee: false,
+    // Le brunch de Noël, le 25 décembre (10/12/2026, précisé par la propriétaire).
+    jourFixe: "12-25",
+  },
+];
+
+/**
+ * Le jour de l'évènement (AAAA-MM-JJ) vu depuis `aujourdhui` : celui de décembre de la saison en cours (en janvier, celui de l'année
+ * d'avant), null s'il est déjà passé ou si l'occasion n'a pas de date fixe. Pure.
+ */
+export function jourDeLOccasion(o: OccasionFete, aujourdhui: Date): string | null {
+  if (!o.jourFixe) return null;
+  const annee = aujourdhui.getMonth() === 0 ? aujourdhui.getFullYear() - 1 : aujourdhui.getFullYear();
+  const jour = `${annee}-${o.jourFixe}`;
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return jour >= iso(aujourdhui) ? jour : null;
+}
+
+// ── Les ambiances ────────────────────────────────────────────────────────────
+
+export type CleAmbiance = "elegance" | "festive" | "noel";
+
+export interface AmbianceFete {
+  cle: CleAmbiance;
+  titre: string;
+  phrase: string;
+}
+
+/** Les trois ambiances, sans hiérarchie (le brief, point 4) : toutes accessibles, aucune par défaut imposée. */
+export const AMBIANCES_FETES: readonly AmbianceFete[] = [
+  { cle: "elegance", titre: aTraduire("Élégance des fêtes"), phrase: aTraduire("Velours, satin, maille raffinée") },
+  { cle: "festive", titre: aTraduire("Touche festive"), phrase: aTraduire("Une pièce qui brille, le reste sobre") },
+  { cle: "noel", titre: aTraduire("Esprit de Noël"), phrase: aTraduire("Jacquard, flocons, couleurs de Noël") },
+];
+
+export type ChoixPullNoel = "sans" | "discret" | "a_fond";
+
+export const CHOIX_PULL_NOEL: readonly { cle: ChoixPullNoel; libelle: string }[] = [
+  { cle: "sans", libelle: aTraduire("Sans pull de Noël") },
+  { cle: "discret", libelle: aTraduire("Oui, mais discret") },
+  { cle: "a_fond", libelle: aTraduire("Oui, à fond !") },
+];
+
+// ── Lire une pièce ───────────────────────────────────────────────────────────
+
+type PieceLue = Pick<Item, "name" | "subtype" | "matiere" | "color"> & { matiereBrute?: string; statement?: boolean };
+
+// La matière BRUTE du catalogue d'abord (matiereBrute, vestiaire.ts) : la matière normalisée réduit « Velours côtelé » à « Velours ».
+const texte = (it: PieceLue): string =>
+  `${it.subtype ?? ""} ${it.name || ""} ${it.matiereBrute ?? ""} ${it.matiere ?? ""}`.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+/** Pas des pièces de fête malgré leur matière (mesuré le 10/12/2026) : le velours côtelé, matière de jour, et les chaussons. */
+const PAS_DE_FETE = /cotele|chausson/;
+
+/** Les mots de chaque ambiance (docs/edition-fetes.md, tableau du catalogue). */
+const ELEGANCE = /velours|satin|cachemire|tweed|soie|lavalliere/;
+const FESTIVE = /sequin|paillet|\blame\b|metallis|strass|lurex|dentelle|scintill/;
+/** Esprit de Noël discret : les motifs d'hiver sans personnage. */
+const NOEL_DISCRET = /jacquard|flocon|tartan|fair isle/;
+/** Esprit de Noël « à fond » : le vrai pull de Noël, à motifs amusants. */
+const NOEL_A_FOND = /pull de noel|renne|bonhomme de neige|sapin/;
+
+export function ambiancesDeLaPiece(it: PieceLue): CleAmbiance[] {
+  const t = texte(it);
+  if (PAS_DE_FETE.test(t)) return [];
+  const out: CleAmbiance[] = [];
+  if (ELEGANCE.test(t)) out.push("elegance");
+  if (FESTIVE.test(t)) out.push("festive");
+  if (NOEL_DISCRET.test(t) || NOEL_A_FOND.test(t)) out.push("noel");
+  return out;
+}
+
+export const estPieceDeFete = (it: PieceLue): boolean => ambiancesDeLaPiece(it).length > 0;
+export const estPullDeNoelAFond = (it: PieceLue): boolean => NOEL_A_FOND.test(texte(it));
+export const estMotifDiscret = (it: PieceLue): boolean => NOEL_DISCRET.test(texte(it)) && !estPullDeNoelAFond(it);
+
+/** Une pièce forte (le brief, point 8) : ce qui brille, le pull de Noël à fond, ou une pièce déclarée « statement » au catalogue. */
+export function estPieceForte(it: PieceLue): boolean {
+  const t = texte(it);
+  if (PAS_DE_FETE.test(t)) return false;
+  return FESTIVE.test(t) || NOEL_A_FOND.test(t) || it.statement === true;
+}
+
+// ── Le pool ──────────────────────────────────────────────────────────────────
+
+const libellesDe = (styles: readonly string[]): string[] => styles.map((s) => STYLE_ID_TO_CATALOG_LABEL[s as StyleId]).filter(Boolean);
+
+/**
+ * Les pièces de fête du catalogue proposées : de l'univers déclaré (estDansLUnivers) et d'un des styles du profil. Pour « Oui, à
+ * fond ! », un style sans pull de Noël reçoit ceux de son genre (proposé le 10/12/2026, docs/edition-fetes.md : six styles n'en ont
+ * pas au catalogue) — l'option ne reste ainsi jamais sans effet. Sans style au profil : aucune.
+ */
+export function piecesDeFete(catalogue: readonly Item[], genre: "femme" | "homme" | null, styles: readonly string[], pull: ChoixPullNoel | null): Item[] {
+  const libelles = libellesDe(styles);
+  if (!libelles.length) return [];
+  const univers = catalogue.filter((it) => estPieceDeFete(it) && estDansLUnivers(it, genre));
+  const duStyle = univers.filter((it) => libelles.some((l) => styleFit(it, l)));
+  let pieces = duStyle;
+  if (pull === "a_fond" && !duStyle.some(estPullDeNoelAFond)) pieces = [...duStyle, ...univers.filter(estPullDeNoelAFond)];
+  // Sans pull de Noël, ou discret : aucun vrai pull de Noël n'entre par l'édition (ceux du dressing restent, c'est le sien).
+  if (pull === "sans" || pull === "discret") pieces = pieces.filter((it) => !estPullDeNoelAFond(it));
+  return pieces;
+}
+
+/**
+ * Le pool d'une occasion : le pool de planification, plus les pièces de fête qui n'y sont pas déjà, SANS MANTEAU (10/12/2026,
+ * demandé : « je n'ai pas besoin de manteau dans ces tenues de fêtes ») — la page Tenue d'un évènement ne propose pas non plus de
+ * pièce pour l'extérieur.
+ */
+export function poolDeFete(poolDeBase: readonly Item[], fete: readonly Item[]): Item[] {
+  const ids = new Set(poolDeBase.map((p) => p.id));
+  return [...poolDeBase, ...fete.filter((p) => !ids.has(p.id))].filter((p) => p.cat !== "manteau");
+}
+
+// ── La note ──────────────────────────────────────────────────────────────────
+
+/** Par pièce de l'ambiance choisie, deux au plus : du même ordre qu'une règle de style du moteur (R-S11, 10 points). */
+export const BONUS_AMBIANCE = 12;
+/** Une tenue avec un vrai pull de Noël, quand on l'a demandé « à fond ». */
+export const BONUS_PULL_A_FOND = 30;
+/** Une tenue avec un motif d'hiver discret, quand on l'a demandé discret. */
+export const BONUS_PULL_DISCRET = 15;
+/** Par pièce forte au-delà de la première : « une seule pièce forte par tenue dans la majorité des cas ». */
+export const PENALITE_PIECE_FORTE = 25;
+
+export function noteDeFete(pieces: readonly PieceLue[], ambiance: CleAmbiance | null, pull: ChoixPullNoel | null): number {
+  let n = 0;
+  if (ambiance) n += Math.min(2, pieces.filter((p) => ambiancesDeLaPiece(p).includes(ambiance)).length) * BONUS_AMBIANCE;
+  if (pull === "a_fond" && pieces.some(estPullDeNoelAFond)) n += BONUS_PULL_A_FOND;
+  if (pull === "discret" && pieces.some(estMotifDiscret)) n += BONUS_PULL_DISCRET;
+  const fortes = pieces.filter(estPieceForte).length;
+  if (fortes > 1) n -= (fortes - 1) * PENALITE_PIECE_FORTE;
+  return n;
+}
+
+// ── Les tenues ───────────────────────────────────────────────────────────────
+
+export interface TenueDeFete {
+  ids: number[];
+  note: number;
+}
+
+export interface ParametresFete {
+  pool: Item[];
+  meteo: Weather;
+  occasion: OccasionFete;
+  ambiance: CleAmbiance | null;
+  pull: ChoixPullNoel | null;
+  preferredHexes: string[];
+  gender: "femme" | "homme" | null;
+  /** La morphologie DÉCLARÉE, pour une femme (arbitrage du 10/12/2026) ; null sinon. */
+  morphology: string | null;
+  colorimetrie?: ColorimetrieMoteur | null;
+  coupesPreferees?: readonly CoupePreferee[] | null;
+  nombre?: number;
+  tirages?: number;
+}
+
+/** Tirages du moteur par composition : assez pour trois tenues distinctes à départager. */
+export const TIRAGES_FETE = 16;
+
+const CONTEXTE: { workMode: WorkMode; dateContext: DateContext } = { workMode: "Présentiel", dateContext: "Verre" };
+const cle = (ids: readonly number[]) => [...ids].sort((a, b) => a - b).join(",");
+
+export function estHabillee(o: OccasionFete, ambiance: CleAmbiance | null): boolean {
+  return o.habillee === true || (o.habillee === "si_festive" && ambiance === "festive");
+}
+
+/**
+ * LES TENUES : `tirages` tirages du moteur, dédoublonnés, complets seulement (isCompleteOutfit), notés (note du moteur + noteDeFete),
+ * les `nombre` meilleures. Moins de `nombre`, voire aucune, quand le moteur n'en trouve pas : l'écran le dit.
+ */
+export function composerTenuesDeFete(p: ParametresFete): TenueDeFete[] {
+  const nombre = p.nombre ?? 3;
+  const habillee = estHabillee(p.occasion, p.ambiance);
+  const vues = new Set<string>();
+  const notees: TenueDeFete[] = [];
+  for (let i = 0; i < (p.tirages ?? TIRAGES_FETE); i++) {
+    const r = genererTenueHumeur({
+      pool: p.pool,
+      weather: p.meteo,
+      occasion: p.occasion.occasion,
+      ...CONTEXTE,
+      preferredHexes: p.preferredHexes,
+      gender: p.gender,
+      morphology: p.morphology,
+      colorimetrie: p.colorimetrie,
+      coupesPreferees: p.coupesPreferees,
+      humeurs: [],
+      soireeHabillee: habillee,
+    });
+    if (r.noCompleteOutfit || !r.ids.length) continue;
+    const k = cle(r.ids);
+    if (vues.has(k)) continue;
+    vues.add(k);
+    const pieces = r.ids.map((id) => p.pool.find((x) => x.id === id)).filter((x): x is Item => Boolean(x));
+    if (!isCompleteOutfit(pieces)) continue;
+    const { score } = computeLookScore(pieces, p.occasion.occasion, p.preferredHexes, p.morphology, new Set(), p.meteo, CONTEXTE.workMode, CONTEXTE.dateContext, p.pool, p.colorimetrie, undefined, undefined, p.coupesPreferees);
+    notees.push({ ids: r.ids, note: score + noteDeFete(pieces, p.ambiance, p.pull) });
+  }
+  return notees.sort((a, b) => b.note - a.note).slice(0, nombre);
+}

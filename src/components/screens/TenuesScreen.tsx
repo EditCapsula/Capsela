@@ -46,7 +46,7 @@ import { piecesDAutresStyles, styleAffiche } from "@/lib/suggestionsAutresStyles
 import { clePieces } from "@/lib/outfitFeedback";
 import { titreDuPlan } from "@/lib/heroPlan";
 import { estPlanValise } from "@/lib/valiseDuJour";
-import { complementTenue, momentMessage, quandPhrase } from "@/lib/jourConsulte";
+import { complementTenue, libelleJour, momentMessage, quandPhrase } from "@/lib/jourConsulte";
 import { BADGE_RECOMMANDE, BADGE_REGISTRE, outfitBadges } from "@/lib/outfitBadges";
 import { emptyStateCopy } from "@/lib/emptyStateCopy";
 import { occasionVoisine, sensDuGlissement } from "@/lib/glissementOccasion";
@@ -212,6 +212,14 @@ function ExploreStyleCard({
   );
 }
 
+/** Les jours entre aujourd'hui et une date AAAA-MM-JJ (midi à midi, pour ne pas dépendre de l'heure d'été) ; null si elle est passée. */
+function ecartEnJours(jour: string): number | null {
+  const midi = new Date();
+  midi.setHours(12, 0, 0, 0);
+  const n = Math.round((new Date(`${jour}T12:00:00`).getTime() - midi.getTime()) / 86400000);
+  return n >= 0 ? n : null;
+}
+
 /** Les architectures d'essai de la page (19/11/2026, VariantesTenue.tsx) : cinq organisations des mêmes blocs ; absente, la page d'aujourd'hui. */
 export type DispositionTenue = ArchitectureTenue;
 
@@ -222,6 +230,14 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
   const meteoEnAttente = geoLoading || jourConsulte.previsionEnChargement;
   const { decalage, date: dateConsultee } = jourConsulte;
   const quand = quandPhrase(decalage, dateConsultee);
+  // L'évènement de la tenue consultée (édition fêtes, 10/12/2026) : son jour en décalage, pour « Planifier cette tenue ».
+  const evenement = state.consultation?.evenement ?? null;
+  const jourEvenement = evenement?.jour ? ecartEnJours(evenement.jour) : null;
+  // « PLANIFIER CETTE TENUE » (10/12/2026, demandé : « pour toute tenue générée pour un jour autre qu'aujourd'hui ») : un jour à venir,
+  // ou un évènement de l'édition fêtes. La tenue part telle quelle dans Planifier, la date et l'occasion préremplies.
+  const planifierCetteTenue = evenement || decalage > 0
+    ? () => actions.planifierComposition(state.outfit, false, { jour: evenement ? jourEvenement : decalage, occasion: state.occasion && state.occasion !== "all" ? state.occasion : null })
+    : null;
 
   // Limite de générations et Gate « C'est tout pour aujourd'hui » :
   // partagés avec « Pas pour moi » de l'accueil (recette du 26/09/2026), cf.
@@ -425,7 +441,16 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
     remplace: manteauRemplace,
     conseilManteauPlusLong,
     nature: natureExterieur,
-  } = separerCoucheExterieure(outfitPieces, tempReelle, candidatsManteau, candidatsCapsule, chezSoi, candidatsCouche);
+  } = separerCoucheExterieure(
+    outfitPieces,
+    // UNE TENUE D'ÉVÈNEMENT DE L'ÉDITION FÊTES (10/12/2026, demandé : « je n'ai pas besoin de manteau dans ces tenues de fêtes ») : ni
+    // manteau ni conseil pour l'extérieur.
+    evenement ? null : tempReelle,
+    evenement ? [] : candidatsManteau,
+    evenement ? [] : candidatsCapsule,
+    chezSoi,
+    evenement ? [] : candidatsCouche
+  );
   const [exterieurOuvert, setExterieurOuvert] = useState(false);
   // « Je le porte aussi » : le manteau n'est compté comme porté que si on le choisit. Revient à non à chaque nouveau manteau.
   const [porterPour, setPorterPour] = useState<number | null>(null);
@@ -896,7 +921,9 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                   : t("Ta tenue planifiée")
                 : statut.cle === "a_completer"
                   ? statut.libelle
-                  : tn(piecesDuLook.length, "Ta sélection du jour · {n} pièce", "Ta sélection du jour · {n} pièces")}
+                  : evenement
+                    ? tn(piecesDuLook.length, "Ta sélection · {n} pièce", "Ta sélection · {n} pièces")
+                    : tn(piecesDuLook.length, "Ta sélection du jour · {n} pièce", "Ta sélection du jour · {n} pièces")}
             </span>
             {/* « RECOMMANDÉ » EN TÊTE, à la place d'« Autre tenue » (30/10/2026, demandé), qui passe sur la ligne de la provenance. */}
             {badgesAffiches.length > 0 && (
@@ -1059,7 +1086,11 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
               du brief, et le plus grand élément cliquable de l'écran. */}
           {/* UN JOUR À VENIR NE SE PORTE PAS ENCORE (27/09/2026) : le bouton n'est pas proposé. La ligne « À porter demain — enregistre-la ou
               demande un avis d'ici là » qui le remplaçait est retirée (14/10/2026, demandé : « n'apporte rien ») ; les deux actions restent. */}
-          {decalage > 0 ? null : porteeDuJour ? (
+          {planifierCetteTenue ? (
+            <Button variante="principal" onClick={planifierCetteTenue} className="mt-[8px] !min-h-[56px] flex-shrink-0">
+              {t("Planifier cette tenue")}
+            </Button>
+          ) : porteeDuJour ? (
             /* « ✓ TENUE PORTÉE » (09/12/2026, brief « état du CTA Porter cette tenue » ; avant : la pastille « Bonne journée avec cette
                tenue ! », 17/11/2026). Le bouton reste à sa place et à sa taille (56 px) — rien ne bouge en dessous —, devient un statut :
                fond beige (warm-bg), filet, texte terracotta et coche, sans action. Une seconde validation est impossible : il n'est plus
@@ -1793,7 +1824,8 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
         backLabel={t("Revenir à l'accueil")}
         titre={
           <>
-            {t("Ma")} <span className="italic">{t("tenue")} {complementTenue(decalage, dateConsultee)}</span>
+            {/* Une tenue de l'édition fêtes (10/12/2026, demandé) : « Ma tenue spécial fêtes ». */}
+            {t("Ma")} <span className="italic">{t("tenue")} {evenement ? t("spécial fêtes") : complementTenue(decalage, dateConsultee)}</span>
           </>
         }
       />
@@ -1805,7 +1837,18 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
       <div className="mt-[8px]" />
 
       {/* LE JOUR ET SA MÉTÉO, SUR UNE LIGNE (27/09/2026) — le composant partagé avec l'Accueil, aux mêmes marges. */}
-      <BarreDuJour className="mt-1" meteoEnLigne />
+      {evenement ? (
+        /* LE JOUR DE L'ÉVÈNEMENT à la place du jour consulté (édition fêtes, 10/12/2026) : sa date seule quand il en a une (le nom de
+           l'évènement est la phrase sous les occasions, demandé le 10/12/2026), sans météo — elle n'est pas encore connue. */
+        evenement.jour && (
+          <div className="mt-1 t-surtitre text-muted">
+            <span className="font-serif italic text-terracotta" aria-hidden="true">✦</span>{" "}
+            {libelleJour(Math.max(2, jourEvenement ?? 2), new Date(`${evenement.jour}T12:00:00`))}
+          </div>
+        )
+      ) : (
+        <BarreDuJour className="mt-1" meteoEnLigne />
+      )}
       {/* Ce qui est planifié ce jour-là (Planifier) — le même rappel que
           l'Accueil. Un plan de journée est devenu la tenue ci-dessous (option C,
           30/09/2026) ; restent ici la soirée et les plans écartés ou incomplets. */}

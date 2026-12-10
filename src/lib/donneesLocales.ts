@@ -19,6 +19,10 @@ export function clesLocalesDuCompte(userId: string | null): string[] {
     `capsela.valise.${compte}`,
     // Les tenues recommandées ces derniers jours (recommandationsRecentes.ts).
     `capsela.recommandees.${compte}`,
+    // La mémoire des cartes de l'accueil (recommandationsRecentes.ts, 10/12/2026).
+    `capsela.recommandeesCartes.${compte}`,
+    // Les choix de l'édition fêtes (choixFetes.ts, 10/12/2026).
+    `capsela.choixFetes.${compte}`,
     // Les tenues du jour et le carrousel gardés pour la journée (tenuesGardees.ts, 16/11/2026).
     `capsela.tenuesDuJour.${compte}`,
     // Les retours sur les accords de saison (retoursAccords.ts).

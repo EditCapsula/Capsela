@@ -95,17 +95,18 @@ const OCCASIONS_EN = [
 export const TEXTES = {
   fr: {
     langue: "fr",
-    titrePage: "Capsela — Ta tenue du jour, composée avec ton dressing",
+    titrePage: "Capsela | Ta tenue du jour, composée avec ton dressing",
     description:
-      "Chaque matin, Capsela compose une tenue à partir de ton dressing, selon la météo et ce que tu as prévu. Gratuite sur Android, jusqu'à 30 pièces.",
+      "Capsela est une application de mode qui compose chaque jour des idées de tenues à partir de ton dressing, en fonction de la météo, de ta morphologie et de ton style. Télécharge l'application sur Google Play. Bientôt disponible sur Apple.",
     nav: { tenue: "Tenue du jour", dressing: "Le dressing", style: "Mon style", agenda: "Agenda", premium: "Premium", marques: "Pour les marques", telecharger: "Télécharger", menu: "Menu", connexion: "Se connecter", connexionAria: "Se connecter à Capsela depuis le navigateur, sans télécharger l'app" },
     autreLangue: { libelle: "EN", lien: "/en/", aria: "English version" },
     genre: { femme: "Femme", homme: "Homme", aria: "Voir les exemples pour une femme ou pour un homme" },
     defiler: "Fais défiler",
     hero: {
       sur: "Ton dressing digital",
-      voirPorte: "Voir le look porté",
-      voirPieces: "Voir les pièces",
+      // Le curseur du hero (10/12/2026, brief « Slider interactif Tenue portée / Détails des pièces »), à la place de la bascule
+      // « Voir les pièces » / « Voir le look porté ».
+      comparateur: { porte: "Tenue portée", pieces: "Détails des pièces", aria: "Glisser pour passer de la tenue portée au détail de ses pièces" },
       scenes: {
         // 09/12/2026 : deux vraies photos Pexels (site/README.md) ; « Voir les pièces » montre les pièces du catalogue qui leur correspondent.
         femme: { sur: "Mi-saison · 16 °C", titre: "Un samedi après-midi", photo: "elle-vichy.webp", cadrage: "center 100%", alt: "Une tenue portée : blazer croisé vichy vert, débardeur blanc, jean large bleu clair, sandales bleu clair à petit talon et petit sac beige" },
@@ -332,7 +333,7 @@ export const TEXTES = {
     },
     marques: {
       chemin: "/marques/",
-      titrePage: "Capsela pour les marques — vos pièces dans des tenues complètes",
+      titrePage: "Capsela pour les marques | Vos pièces dans des tenues complètes",
       description: "Capsela recommande des pièces de mode dans des tenues complètes, selon la météo, l'occasion et le style de chacun. Proposez votre marque pour un partenariat d'affiliation pilote.",
       sur: "Pour les marques",
       titre: "Vos pièces, dans une tenue\n*qui leur donne du sens.*",
@@ -383,17 +384,16 @@ export const TEXTES = {
   },
   en: {
     langue: "en",
-    titrePage: "Capsela — Today's outfit, built from your wardrobe",
+    titrePage: "Capsela | Today's outfit, built from your wardrobe",
     description:
-      "Every morning, Capsela builds an outfit from your wardrobe, around the weather and your plans. Free on Android, up to 30 pieces.",
+      "Capsela is a fashion app that creates daily outfit ideas from your digital wardrobe, tailored to the weather, your body shape and personal style. Download it on Google Play. Coming soon to Apple.",
     nav: { tenue: "Today's outfit", dressing: "The wardrobe", style: "My style", agenda: "Plans", premium: "Premium", marques: "For brands", telecharger: "Download", menu: "Menu", connexion: "Log in", connexionAria: "Log in to Capsela in your browser, without downloading the app" },
     autreLangue: { libelle: "FR", lien: "/", aria: "Version française" },
     genre: { femme: "Women", homme: "Men", aria: "Show the examples for women or for men" },
     defiler: "Swipe",
     hero: {
       sur: "Your digital wardrobe",
-      voirPorte: "See it worn",
-      voirPieces: "See the pieces",
+      comparateur: { porte: "Worn outfit", pieces: "Piece details", aria: "Slide to go from the worn outfit to the details of its pieces" },
       scenes: {
         femme: { sur: "Mid-season · 16 °C", titre: "A Saturday afternoon", photo: "elle-vichy.webp", cadrage: "center 100%", alt: "An outfit, worn: green gingham double-breasted blazer, white tank top, light-blue wide jeans, light-blue kitten-heel sandals and a small beige bag" },
         homme: { sur: "Mid-season · 14 °C", titre: "Lunch in town", photo: "lui-mur.webp", alt: "An outfit, worn: relaxed charcoal blazer, striped shirt, brown barrel trousers, black loafers and a large burgundy leather pouch" },
@@ -619,7 +619,7 @@ export const TEXTES = {
     },
     marques: {
       chemin: "/en/brands/",
-      titrePage: "Capsela for brands — your pieces in complete outfits",
+      titrePage: "Capsela for brands | Your pieces in complete outfits",
       description: "Capsela recommends fashion pieces inside complete outfits, based on each person's weather, occasion and style. Propose your brand for a pilot affiliate partnership.",
       sur: "For brands",
       titre: "Your pieces, in an outfit\n*that gives them meaning.*",
