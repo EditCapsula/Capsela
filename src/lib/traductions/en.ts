@@ -411,6 +411,7 @@ export const EN: Record<string, string> = {
   "Préparer": "Pack",
   "Préparer une valise": "Pack a suitcase",
   "Qu'est-ce que le layering ?": "What is layering?",
+  "Touche le + pour l'ajouter.": "Tap + to add it.",
   "Revenir à mon style": "Back to my style",
   "Sauvegarder": "Save",
   "Sauvegardée": "Saved",

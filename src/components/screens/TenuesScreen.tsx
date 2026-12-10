@@ -18,7 +18,7 @@ import { useQuotaTenues } from "@/components/QuotaTenues";
 import SelecteurOccasion from "@/components/SelecteurOccasion";
 import { CATLABEL, OCCASIONS, isBag } from "@/lib/data";
 import { isCatalogId } from "@/lib/catalog";
-import { resolvePhotoCatalogue, resolveItemImage } from "@/lib/catalogImages";
+import { resolveHeroImage, resolvePhotoCatalogue, resolveItemImage } from "@/lib/catalogImages";
 import { computeDefaultCapsule, saisonCalendairePour, saisonCapsuleDuJour } from "@/lib/capsule";
 import { conseilCouleur } from "@/lib/conseilsCouleurs";
 import { accordsEcartes, basculerRetour, ecrireRetours, fusionnerRetours, lireRetours, type RetourAccord, type TableRetours } from "@/lib/retoursAccords";
@@ -811,13 +811,17 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
     return piece ? { p, piece } : null;
   })();
   // LE PULL SUR LA CHEMISE, DANS LE HERO (10/12/2026, demandé : « affiche le conseil directement dans la composition avec un + ») : comme
-  // la veste ci-dessus, le pull proposé par R-S40 (« pull_chemise ») est posé dans la composition, estompé, avec un « + » qui l'ajoute ;
-  // la carte « Pour compléter » correspondante ne s'affiche plus dessous.
+  // la veste ci-dessus, le pull proposé par R-S40 (« pull_chemise ») est posé dans la composition, estompé, avec un « + » qui l'ajoute.
+  // L'encart de conseil reste dessous (10/12/2026, demandé : « ajoute un encart de conseil »), sans la pièce, avec « Touche le + pour
+  // l'ajouter. ». Le + n'est dessiné que si la composition peut poser le pull (FlatLayCapsela : sans visuel, une pièce n'est posée que
+  // si aucune pièce de la tenue n'en a) : sinon, ni + ni phrase sur le +, l'encart garde la pièce et son bouton « Ajouter à la tenue ».
   const conseilPull = (() => {
     const p = liveProactiveByKey.get("pull_chemise");
     if (!p || dismissingEntries["pull_chemise"] || p.suggestedId == null) return null;
     const piece = displayPool.find((i) => i.id === p.suggestedId);
-    return piece ? { p, piece } : null;
+    if (!piece) return null;
+    const poseDansLaComposition = Boolean(resolveHeroImage(piece).url) || !piecesDuLook.some((it) => resolveHeroImage(it).url);
+    return poseDansLaComposition ? { p, piece } : null;
   })();
   // SANS VESTE À PROPOSER (14/10/2026, demandé, capture d'une tenue Cérémonie) : aucune veste du dressing ni de la capsule n'atteint le
   // niveau de formalité, donc « veste_soir » n'a pas de pièce. Le conseil passe quand même dans le hero : une silhouette de veste avec
@@ -827,7 +831,7 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
   // Tant qu'une paire manque, « Compléter la tenue » ne montre que ce qui la complète (14/10/2026) : les conseils de style (touche de
   // couleur, layering) reviennent dès que la tenue est complète, avec leur « Ignorer » inchangé.
   const proactiveKeys = Array.from(new Set([...lookScore.proactives.map((p) => p.key), ...Object.keys(dismissingEntries)])).filter(
-    (k) => !((conseilVeste || vesteAAjouter || coucheDejaDehors) && k === "veste_soir") && !(conseilPull && k === "pull_chemise") && !chaussuresManquantes
+    (k) => !((conseilVeste || vesteAAjouter || coucheDejaDehors) && k === "veste_soir") && !chaussuresManquantes
   );
   // Par le froid (sous SEUIL_MANTEAU, 19/10/2026), la pièce à ajouter est un manteau, pas une veste.
   const coucheAAjouter = tempCouche < SEUIL_MANTEAU ? ("manteau" as const) : ("veste" as const);
@@ -1268,7 +1272,10 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                             </button>
                           )}
                         </div>
-                        <div className="text-[13px] text-ink-soft leading-[1.5] mt-[6px]">{p.text}</div>
+                        <div className="text-[13px] text-ink-soft leading-[1.5] mt-[6px]">
+                          {p.text}
+                          {key === "pull_chemise" && conseilPull ? ` ${t("Touche le + pour l'ajouter.")}` : ""}
+                        </div>
                         {key === "layer" && layeringInfoOpen && (
                           <div className="text-[11px] text-muted mt-[6px] leading-[1.4]">
                             {t("Le layering, c'est superposer plusieurs pièces pour un effet stylé — par exemple un débardeur sous une chemise oversize ouverte.")}
@@ -1290,7 +1297,7 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                         ))}
                       </div>
                     )}
-                    {suggested && image && !(key === "color" && touchesDeCouleur.length > 0) && (
+                    {suggested && image && !(key === "color" && touchesDeCouleur.length > 0) && !(key === "pull_chemise" && conseilPull) && (
                       <div className="flex items-center gap-[14px] mt-[14px]">
                         {/* Grande vignette : la pièce proposée est le sujet de
                             la carte. Une pièce du dressing se montre telle

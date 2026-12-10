@@ -3247,7 +3247,14 @@ export function computeLookScore(
         (!dressy || rolePieceOf(i) === "base") &&
         (!avecVeste || weather.temp <= SEUIL_PULL_EPAIS || !estPullEpais(i))
     );
-    if (pullId != null) proactives.push({ key: "pull_chemise", text: "Un pull par-dessus ta chemise compléterait cette tenue.", suggestedId: pullId });
+    // Texte validé par la propriétaire le 10/12/2026. L'écran Tenue y ajoute « Touche le + pour l'ajouter. » quand le pull est posé
+    // dans la composition (TenuesScreen, conseilPull).
+    if (pullId != null)
+      proactives.push({
+        key: "pull_chemise",
+        text: "Glisse ta chemise sous un pull en la laissant dépasser, la tenue gagne en relief et en chaleur.",
+        suggestedId: pullId,
+      });
   }
 
   // R-S13 — contraste : total look noir sans accessoire coloré.
