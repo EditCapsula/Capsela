@@ -56,7 +56,7 @@ recommande Capsela — le premier écran les présente comme des exemples). Tél
 | `medias/elle-vichy.webp` | « Mode femme, être assis, style », https://www.pexels.com/fr-fr/photo/mode-femme-etre-assis-style-8396735/ |
 | `medias/lui-valise-pexels.webp` | « Homme, personne, individu, ordinateur portable », https://www.pexels.com/fr-fr/photo/homme-personne-individu-ordinateur-portable-7365337/ (recadrée en portrait) |
 | `medias/elle-pull-corail.webp` | « Lumineux, léger, femme, smartphone », https://www.pexels.com/fr-fr/photo/lumineux-leger-femme-smartphone-7585641/ (recadrée en portrait) |
-| `medias/elle-valise-pexels.webp` | « Mode, vacances, vêtements, voyager », https://www.pexels.com/fr-fr/photo/mode-vacances-vetements-voyager-27550663/ |
+| `medias/elle-valise-pexels.webp` | « Mode, vacances, vêtements, voyager », https://www.pexels.com/fr-fr/photo/mode-vacances-vetements-voyager-27550663/ — retouchée le 10/12/2026 : le logo « MNG » du carton, en haut à droite, est effacé (lettres seules, remplacées par la teinte du carton voisin). Les autres inscriptions (flacon, étiquette, papier de soie) restent, illisibles à la taille du site. |
 | `medias/elle-soiree-pexels.webp` | « Mode femme, boire, style », https://www.pexels.com/fr-fr/photo/mode-femme-boire-style-8070374/ |
 | `medias/lui-soiree-pexels.webp` | « Homme, détente, relaxation, fête », https://www.pexels.com/fr-fr/photo/homme-detente-relaxation-fete-5919211/ |
 | `medias/lui-mur.webp` | « Individu élégant appuyé contre un mur urbain », https://www.pexels.com/fr-fr/photo/individu-elegant-appuye-contre-un-mur-urbain-41378480/ |
