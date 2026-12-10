@@ -429,6 +429,14 @@ export interface LeviersMesure {
   robeMemeSiOccasionRelachee?: boolean;
   /** Reproduit le comportement d'AVANT la règle des mailles fermées, pour en mesurer le coût réel. */
   superpositionMaillesFermees?: boolean;
+  /** Reproduit le comportement d'AVANT R-S38 (09/12/2026) : pas de pull sur chemise en tenue habillée, et la superposition d'une chemise tirée à 35 % comme les autres. */
+  sansPullSurChemise?: boolean;
+  /** Reproduit le comportement d'AVANT les trois couches (09/12/2026) : une veste dans la tenue empêche le pull sur la chemise. */
+  sansTroisCouches?: boolean;
+  /** Reproduit le comportement d'AVANT le pull épais d'hiver (09/12/2026) : sous une veste, un pull de rôle « base » seulement, épais ou non. */
+  sansPullEpaisSousVeste?: boolean;
+  /** Reproduit le comportement d'AVANT R-S39 (09/12/2026) : aucune cravate tirée. */
+  sansCravate?: boolean;
   /**
    * TRACE DE REPLI (07/09/2026) — observe l'échelle de `poolFor` sans la
    * modifier. Rien d'autre ne l'observe aujourd'hui, alors qu'elle décide du
@@ -590,6 +598,30 @@ export const SEUIL_SOIREE_FRAICHE = 21;
  * ARBITRAGE ÉDITORIAL. Levier de mesure : LeviersMesure.sansManteauParLeFroid.
  */
 export const SEUIL_MANTEAU = 12;
+/**
+ * TROIS COUCHES : CHEMISE, PULL, VESTE (09/12/2026, demandé par la propriétaire pour les looks Preppy : « tu peux avoir une chemise sous
+ * un pull et au-dessus une veste et au-dessus un manteau »). À cette température et en dessous, R-S38 pose un pull fin entre la chemise
+ * et la veste ; au-dessus, la veste seule suffit. Le manteau reste la pièce « Pour l'extérieur », par-dessus le tout (SEUIL_MANTEAU).
+ */
+export const SEUIL_TROIS_COUCHES = 15;
+/**
+ * UN PULL ÉPAIS SOUS LA VESTE EN HIVER (09/12/2026, précisé par la propriétaire : « la règle du pull fin sous la veste est ok en
+ * automne mais en hiver cela peut être un pull plus épais »). Au-dessus de cette température — l'automne type est à 12° dans
+ * capsule.ts —, le pull glissé sous la veste est fin (jamais estPullEpais) ; à cette température et en dessous — l'hiver type est à
+ * 7° —, il peut être épais. Le rôle « calque » (ample) n'y entre qu'hors contexte habillé : R-B8 y signale toute pièce ample en
+ * superposition, règle que celle-ci ne relâche pas.
+ */
+export const SEUIL_PULL_EPAIS = 10;
+/**
+ * LE CONSEIL « UN PULL PAR-DESSUS TA CHEMISE » (09/12/2026, demandé par la propriétaire : « même dans un style casual on peut
+ * superposer chemise sous un pull » ; arbitré le même jour : « 12° et moins »). Cf. R-S40, computeLookScore.
+ */
+export const SEUIL_PULL_SUR_CHEMISE = 12;
+/** Un pull épais, lu sur le nom et le sous-type comme les autres familles de pièces : épais, torsadé, grosse maille. */
+export function estPullEpais(it: Pick<Item, "cat" | "name" | "subtype">): boolean {
+  if (it.cat !== "pull") return false;
+  return /epais|torsad|grosse maille/.test(`${it.subtype ?? ""} ${it.name || ""}`.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase());
+}
 /**
  * PLUS AUCUN VÊTEMENT D'EXTÉRIEUR À PARTIR DE 22 °C (17/11/2026, arbitré par la propriétaire, brief « Paramétrage des températures
  * maximales des vêtements d'extérieur ») : à partir de ce seuil, aucun manteau (manteau, trench, caban, doudoune, parka, imperméable) n'est
@@ -2008,7 +2040,44 @@ export function generateOutfit(
     primaryTop?.cat === "haut" &&
     hautBrasNus(primaryTop) &&
     !chosen.some((c) => c.cat === "pull");
-  if (!useRobe && !hasVeste && (coucheSurBrasNus || Math.random() < 0.35)) {
+  // R-S38 — UN PULL SUR LA CHEMISE (09/12/2026, signalé par la propriétaire : « dans le style Preppy je n'ai quasiment jamais eu de
+  // chemise sous un pull, il faudrait le proposer davantage » ; arbitré le même jour : au bureau aussi, et plus souvent ailleurs).
+  // Mesuré avant (audit chemise-sous-pull-preppy, homme Preppy) : 10 % des tenues, 0 % au bureau, en soirée et en événement — la
+  // superposition y était interdite en contexte habillé et tirée à 35 % ailleurs. Quand le haut tiré est une chemise de base et qu'un
+  // pull peut aller dessus (pullsSurChemise : maille, ni sweat ni col roulé, admise par les règles dures ; en contexte habillé, un
+  // pull de rôle « base » seulement, jamais un calque ample — R-B8 le signalerait), la couche est tirée à PROBA_PULL_SUR_CHEMISE et
+  // c'est un pull qui la fait, contexte habillé compris. Au-dessus de SEUIL_TROIS_COUCHES, une veste garde la priorité. Sans pull possible,
+  // rien ne change. Le moteur ne connaît pas le style : tous les styles en profitent, la capsule Preppy la première parce qu'elle a
+  // le plus de chemises.
+  // TROIS COUCHES (09/12/2026, demandé le même jour : « une chemise sous un pull et au-dessus une veste et au-dessus un manteau ») :
+  // à SEUIL_TROIS_COUCHES et en dessous, la veste n'empêche plus le pull ; il se glisse entre la chemise et la veste, et c'est alors
+  // un pull de rôle « base » (une maille fine) ; en hiver (SEUIL_PULL_EPAIS), hors contexte habillé, un pull plus épais aussi. Le
+  // manteau reste la pièce « Pour l'extérieur ».
+  const PROBA_PULL_SUR_CHEMISE = 0.6;
+  const hautDeBase = chosen.find((c) => TOP_LAYER_CATS.includes(c.cat));
+  const hiverSousVeste = !leviers?.sansPullEpaisSousVeste && weather.temp <= SEUIL_PULL_EPAIS;
+  const pullsSurChemise =
+    !leviers?.sansPullSurChemise && !useRobe && (!hasVeste || (!leviers?.sansTroisCouches && weather.temp <= SEUIL_TROIS_COUCHES)) && hautDeBase && isShirtLike(hautDeBase) && rolePieceOf(hautDeBase) === "base" && occasion !== "sport"
+      ? hardBase.filter(
+          (i) =>
+            i.cat === "pull" &&
+            !chosen.some((c) => c.id === i.id) &&
+            !isColRoule(i) &&
+            !estSweat(i) &&
+            ((!dressy && (!hasVeste || hiverSousVeste)) || rolePieceOf(i) === "base") &&
+            // Sous une veste, hors hiver, un pull fin seulement.
+            (!hasVeste || hiverSousVeste || !estPullEpais(i)) &&
+            // Sous une veste, une maille FERMÉE seulement (un pull) : une maille ouverte — cardigan, gilet — prend la place de la veste
+            // (cf. getOutfitsForItem, mailleOuverteParDessus), elle ne se glisse pas dessous.
+            (!hasVeste || fermetureMaille(i) === "fermée") &&
+            blazerEtSweatCompatibles(i, chosen) &&
+            (leviers?.superpositionMaillesFermees === true || !(isClosedKnit(hautDeBase) && isClosedKnit(i)))
+        )
+      : [];
+  if (pullsSurChemise.length && (coucheSurBrasNus || Math.random() < PROBA_PULL_SUR_CHEMISE)) {
+    const pull = rand(harmoniser(candidatsCouleur(pullsSurChemise, [], colo), chosen, false));
+    if (pull) { chosen.push(pull); ids.push(pull.id); }
+  } else if (!pullsSurChemise.length && !useRobe && !hasVeste && (coucheSurBrasNus || Math.random() < 0.35)) {
     const firstLayer = chosen.find((c) => TOP_LAYER_CATS.includes(c.cat));
     if (firstLayer && rolePieceOf(firstLayer) === "base" && (!dressy || coucheSurBrasNus)) {
       // La base déjà choisie ancre l'occasion : le calque n'a pas à repasser
@@ -2258,12 +2327,29 @@ export function generateOutfit(
         (occasion !== "sport" || i.accessoireType !== "Gourde") &&
         // R-S22 (30/10/2026, demandé : « pour les tenues cocooning pas besoin de pousser une écharpe en accessoire ») — l'occasion
         // Cocooning seule : le Télétravail, autre contexte « maison », n'a pas été instruit (règle d'audit, point 7).
-        (occasion !== "cocooning" || leviers?.echarpeEnCocooning || i.accessoireType !== "Écharpe")
+        (occasion !== "cocooning" || leviers?.echarpeEnCocooning || i.accessoireType !== "Écharpe") &&
+        // R-S39 : la cravate a son propre tirage, ci-dessous — jamais l'accessoire facultatif d'une tenue quelconque.
+        i.accessoireType !== "Cravate"
     );
     // Foulard, écharpe : près du visage (candidatsCouleur ; sans colorimétrie, liste inchangée).
     const ac = rand(harmoniser(candidatsCouleur(accessoireBase, [], colo), chosen, false));
     if (ac) chosen.push(ac);
     if (ac && !ids.includes(ac.id)) ids.push(ac.id);
+  }
+
+  // R-S39 — LA CRAVATE DES TENUES HABILLÉES (09/12/2026, signalé par la propriétaire : « il manque des cravates pour les tenues
+  // habillées de l'homme comme accessoires » ; arbitré le même jour : Bureau, Événement, Soirée et Rendez-vous). Elle ne se porte
+  // qu'avec une chemise (isShirtLike : jamais un t-shirt, un polo, un col roulé), dans une tenue habillée (dressy, donc un Rendez-vous
+  // habillé seulement), hors Télétravail (R-B18 retire déjà les accessoires). Une seule, tirée à part de l'accessoire facultatif, aux
+  // couleurs de la tenue. Le moteur ne lit pas le genre ici : seules les capsules et dressings qui ont une cravate en reçoivent une.
+  const PROBA_CRAVATE: Partial<Record<OccasionKey, number>> = { travail_formel: 0.5, evenement_perso: 0.6, soiree: 0.4, date: 0.3 };
+  const probaCravate = PROBA_CRAVATE[occasion] ?? 0;
+  if (!leviers?.sansCravate && probaCravate > 0 && dressy && !useRobe && chosen.some((c) => c.cat === "haut" && isShirtLike(c)) && !chosen.some((c) => c.accessoireType === "Cravate")) {
+    const cravates = poolFor(["accessoire"]).filter((i) => i.cat === "accessoire" && i.accessoireType === "Cravate" && !ids.includes(i.id));
+    if (cravates.length && Math.random() < probaCravate) {
+      const cravate = rand(harmoniser(candidatsCouleur(cravates, [], colo), chosen, false));
+      if (cravate) { chosen.push(cravate); ids.push(cravate.id); }
+    }
   }
 
   // Sac/bijou désormais facultatifs (recette 19/08/2026) : leur absence
@@ -2559,12 +2645,17 @@ export function candidatsDeRemplacement(
     const hasCompensatingVeste = outfitItems.some(
       (i) => i.id !== pieceId && i.cat === "veste" && formalityOf(i) >= minFormality
     );
+    // UN PULL SUR UNE CHEMISE QUI TIENT LE PLANCHER (09/12/2026, R-S38 et R-S40) : à la génération, le pull posé sur la chemise
+    // échappe au plancher — la chemise ancre la formalité, comme la veste ci-dessus ; sans cette symétrie, le conseil R-S40 ne trouvait
+    // aucun pull au bureau et « changer ce pull » n'en proposait aucun.
+    const chemiseAuPlancher = outfitItems.some((i) => i.id !== pieceId && i.cat === "haut" && isShirtLike(i) && formalityOf(i) >= minFormality);
     candidates = candidates.filter(
       (i) =>
         !CLOTHING_CATS.includes(i.cat) ||
         manteauHorsPlancher(i, minFormality >= 3) ||
         Boolean(i.occasion && i.occasion.includes(occasion)) ||
         (TOP_LAYER_CATS.includes(i.cat) && hasCompensatingVeste) ||
+        (i.cat === "pull" && chemiseAuPlancher) ||
         formalityOf(i) >= minFormality
     );
     // Occasion explicitement déclarée sur la pièce (correctif 19/08/2026).
@@ -2999,12 +3090,18 @@ export function computeLookScore(
   if (accordVisage(pieces, colorimetrie ?? null)) bon("R-S18", 10);
 
   // R-S11 — layering réussi (base + calque en contexte décontracté)
+  // UNE CHEMISE SOUS UN PULL (09/12/2026, arbitré par la propriétaire : « ajoute le bonus de note ») compte aussi comme une
+  // superposition réussie, même si les deux pièces sont de rôle « base », et dans tout contexte : c'est le geste de R-S38, au bureau
+  // compris. Un pull fermé (fermetureMaille), ni sweat ni col roulé — pas une maille ouverte, déjà comptée comme calque.
   const tops = pieces.filter((i) => TOP_LAYER_CATS.includes(i.cat));
   const roles = tops.map(rolePieceOf);
   const dressy = isDressy(occasion, workMode, dateContext);
   const hasBase = roles.includes("base");
   const hasCalque = roles.includes("calque");
-  if (hasBase && hasCalque && !dressy) bon("R-S11", 10);
+  const chemiseSousPull =
+    tops.some((i) => i.cat === "haut" && isShirtLike(i)) &&
+    tops.some((i) => i.cat === "pull" && fermetureMaille(i) === "fermée" && !estSweat(i) && !isColRoule(i));
+  if ((hasBase && hasCalque && !dressy) || chemiseSousPull) bon("R-S11", 10);
 
   // R-S15 — anti-répétition graduée (reclassifiée depuis l'ex-R-B7 bloquant,
   // cf. moteur de règles section 20) : jamais un filtre dur qui exclurait
@@ -3132,6 +3229,33 @@ export function computeLookScore(
   // correctif du 23/08 visait. Même logique que isNeutralColor depuis le
   // 24/08, pour que les deux garde-fous se comportent pareil.
   const isColorAccent = (color: string): boolean => Boolean(color) && !isNeutralColor(color) && !isMetallicFinish(color);
+
+  // R-S40 — UN PULL PAR-DESSUS LA CHEMISE (09/12/2026, demandé : « même dans un style casual on peut superposer chemise sous un pull » ;
+  // arbitré : à 12° et moins, SEUIL_PULL_SUR_CHEMISE). La tenue porte une chemise de base pour seul haut, hors robe et hors Sport : le
+  // conseil propose un pull du dressing d'abord, sinon de la capsule, parmi ceux que le moteur accepterait (candidatsDeRemplacement) et
+  // aux conditions de R-S38 — pull fermé, ni sweat ni col roulé ; en contexte habillé, de rôle « base » ; sous une veste, fin hors hiver
+  // (SEUIL_PULL_EPAIS). Sans pull à proposer, pas de conseil : il ne dit rien qu'on ne puisse faire tout de suite.
+  const chemiseSeule = tops.length === 1 && tops[0].cat === "haut" && isShirtLike(tops[0]) && rolePieceOf(tops[0]) === "base";
+  if (chemiseSeule && !hasOnepiece && occasion !== "sport" && weather.temp <= SEUIL_PULL_SUR_CHEMISE && !dismissed.has("pull_chemise")) {
+    const avecVeste = pieces.some((i) => i.cat === "veste");
+    const pullId = findSuggestedPiece(
+      ["pull"],
+      (i) =>
+        fermetureMaille(i) === "fermée" &&
+        !estSweat(i) &&
+        !isColRoule(i) &&
+        (!dressy || rolePieceOf(i) === "base") &&
+        (!avecVeste || weather.temp <= SEUIL_PULL_EPAIS || !estPullEpais(i))
+    );
+    // Texte validé par la propriétaire le 10/12/2026. L'écran Tenue y ajoute « Touche le + pour l'ajouter. » quand le pull est posé
+    // dans la composition (TenuesScreen, conseilPull).
+    if (pullId != null)
+      proactives.push({
+        key: "pull_chemise",
+        text: "Glisse ta chemise sous un pull en la laissant dépasser, la tenue gagne en relief et en chaleur.",
+        suggestedId: pullId,
+      });
+  }
 
   // R-S13 — contraste : total look noir sans accessoire coloré.
   const allBlack = clothing.length > 0 && clothing.every((i) => /noir/i.test(i.color));

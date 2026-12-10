@@ -109,6 +109,7 @@ export function detectAccessoireType(name: string): AccessoireType | null {
   if (/collant/.test(n)) return "Collants";
   if (/chaussette/.test(n)) return "Chaussettes hautes";
   if (/gourde/.test(n)) return "Gourde";
+  if (/cravate|n(œ|oe)ud[ -]papillon/.test(n)) return "Cravate";
   return null;
 }
 
@@ -477,8 +478,9 @@ export function formalityOf(it: Item): number {
   if (it.niveauFormalite != null) return it.niveauFormalite;
   const text = n(it);
   if (it.shoeType === "Baskets" || MOTS_SPORT.test(text)) return 0;
-  // Le plus haut des deux : le nom (3 ou 4), ou les occasions d'une pièce du dressing.
-  const parLeNom = /soie|tailleur|smoking|paillet|dentelle/.test(text) && /robe|blouse|combinaison/.test(text) ? 4 : /tailleur|blazer|escarpin|chemis|blouse|gilet|robe chemise|robe droite/.test(text) ? 3 : null;
+  // Le plus haut des deux : le nom (3 ou 4), ou les occasions d'une pièce du dressing. La cravate (09/12/2026, R-S39) est habillée
+  // par nature : sans cela, une cravate du dressing sans formalité saisie tombait à 1 et le plancher des tenues habillées l'écartait.
+  const parLeNom = /soie|tailleur|smoking|paillet|dentelle/.test(text) && /robe|blouse|combinaison/.test(text) ? 4 : /tailleur|blazer|escarpin|chemis|blouse|gilet|robe chemise|robe droite|cravate|n(œ|oe)ud[ -]papillon/.test(text) ? 3 : null;
   // Hors catalogue : même seuil que isCatalogId (catalog.ts), recopié pour ne pas importer catalog.ts, qui importe ce module.
   const parLesOccasions = it.id >= 1001 ? null : formaliteDesOccasions(it.occasion);
   if (parLeNom != null) return Math.max(parLeNom, parLesOccasions ?? 0);

@@ -18,7 +18,7 @@ import { useQuotaTenues } from "@/components/QuotaTenues";
 import SelecteurOccasion from "@/components/SelecteurOccasion";
 import { CATLABEL, OCCASIONS, isBag } from "@/lib/data";
 import { isCatalogId } from "@/lib/catalog";
-import { resolvePhotoCatalogue, resolveItemImage } from "@/lib/catalogImages";
+import { resolveHeroImage, resolvePhotoCatalogue, resolveItemImage } from "@/lib/catalogImages";
 import { computeDefaultCapsule, saisonCalendairePour, saisonCapsuleDuJour } from "@/lib/capsule";
 import { conseilCouleur } from "@/lib/conseilsCouleurs";
 import { accordsEcartes, basculerRetour, ecrireRetours, fusionnerRetours, lireRetours, type RetourAccord, type TableRetours } from "@/lib/retoursAccords";
@@ -29,7 +29,7 @@ import { useCapsela } from "@/lib/store";
 import { autresManteaux, couchesPourLaMaison, manteauxPourLaCouche, separerCoucheExterieure, temperatureEstMinimale, temperatureReelle } from "@/lib/coucheExterieure";
 import PourLExterieur, { ConseilManteauPlusLong } from "@/components/PourLExterieur";
 import { RailPiecesTenue } from "@/components/HeroTenue";
-import { alternativesClassees, lienAffiliationValide, poolDeRemplacement } from "@/lib/remplacementPiece";
+import { alternativesClassees, estSuggestion, lienAffiliationValide, poolDeRemplacement } from "@/lib/remplacementPiece";
 import MentionPartenaire, { REL_PARTENAIRE } from "@/components/MentionPartenaire";
 import { momentDeLaCouche, phraseManteauTropLeger } from "@/lib/plafondManteau";
 import VariantesTenue, { type ArchitectureTenue, type BlocsTenue, type TraitementComposition, type VarianteTenue } from "@/components/maquettes/VariantesTenue";
@@ -810,6 +810,19 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
     const piece = p.suggestedId != null ? displayPool.find((i) => i.id === p.suggestedId) : manteauxCapsuleSoir[0];
     return piece ? { p, piece } : null;
   })();
+  // LE PULL SUR LA CHEMISE, DANS LE HERO (10/12/2026, demandé : « affiche le conseil directement dans la composition avec un + ») : comme
+  // la veste ci-dessus, le pull proposé par R-S40 (« pull_chemise ») est posé dans la composition, estompé, avec un « + » qui l'ajoute.
+  // L'encart de conseil reste dessous (10/12/2026, demandé : « ajoute un encart de conseil »), sans la pièce, avec « Touche le + pour
+  // l'ajouter. ». Le + n'est dessiné que si la composition peut poser le pull (FlatLayCapsela : sans visuel, une pièce n'est posée que
+  // si aucune pièce de la tenue n'en a) : sinon, ni + ni phrase sur le +, l'encart garde la pièce et son bouton « Ajouter à la tenue ».
+  const conseilPull = (() => {
+    const p = liveProactiveByKey.get("pull_chemise");
+    if (!p || dismissingEntries["pull_chemise"] || p.suggestedId == null) return null;
+    const piece = displayPool.find((i) => i.id === p.suggestedId);
+    if (!piece) return null;
+    const poseDansLaComposition = Boolean(resolveHeroImage(piece).url) || !piecesDuLook.some((it) => resolveHeroImage(it).url);
+    return poseDansLaComposition ? { p, piece } : null;
+  })();
   // SANS VESTE À PROPOSER (14/10/2026, demandé, capture d'une tenue Cérémonie) : aucune veste du dressing ni de la capsule n'atteint le
   // niveau de formalité, donc « veste_soir » n'a pas de pièce. Le conseil passe quand même dans le hero : une silhouette de veste avec
   // un « + » qui ouvre l'ajout d'une veste au dressing — plutôt qu'une carte « À prévoir » sans rien à ajouter.
@@ -926,7 +939,10 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
             {/* En planche depuis le 30/09/2026, comme l'accueil et la tenue
                 planifiée : la même silhouette sur les trois heros. */}
             <div className="absolute inset-y-0 left-2 right-2">
-              <FlatLayCapsela items={piecesDuLook} context="look-detail" layoutSeed={clePieces(piecesDuLook.map((p) => p.id)).join(",")} fantomes={fantomesHero} onFantome={(cat) => (cat === "chaussures" ? completerChaussures() : actions.openAddForCategory(cat))} onPiece={(it) => remplacement.ouvrir(it, configTenue)} ajouts={conseilVeste ? [{ item: conseilVeste.piece, onAjouter: () => handleAddSuggestedPiece(conseilVeste.p, conseilVeste.piece) }] : []} />
+              <FlatLayCapsela items={piecesDuLook} context="look-detail" layoutSeed={clePieces(piecesDuLook.map((p) => p.id)).join(",")} fantomes={fantomesHero} onFantome={(cat) => (cat === "chaussures" ? completerChaussures() : actions.openAddForCategory(cat))} onPiece={(it) => remplacement.ouvrir(it, configTenue)} ajouts={[
+                ...(conseilVeste ? [{ item: conseilVeste.piece, onAjouter: () => handleAddSuggestedPiece(conseilVeste.p, conseilVeste.piece) }] : []),
+                ...(conseilPull ? [{ item: conseilPull.piece, onAjouter: () => handleAddSuggestedPiece(conseilPull.p, conseilPull.piece) }] : []),
+              ]} />
             </div>
     </>
   );
@@ -1256,7 +1272,10 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                             </button>
                           )}
                         </div>
-                        <div className="text-[13px] text-ink-soft leading-[1.5] mt-[6px]">{p.text}</div>
+                        <div className="text-[13px] text-ink-soft leading-[1.5] mt-[6px]">
+                          {p.text}
+                          {key === "pull_chemise" && conseilPull ? ` ${t("Touche le + pour l'ajouter.")}` : ""}
+                        </div>
                         {key === "layer" && layeringInfoOpen && (
                           <div className="text-[11px] text-muted mt-[6px] leading-[1.4]">
                             {t("Le layering, c'est superposer plusieurs pièces pour un effet stylé — par exemple un débardeur sous une chemise oversize ouverte.")}
@@ -1278,7 +1297,7 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                         ))}
                       </div>
                     )}
-                    {suggested && image && !(key === "color" && touchesDeCouleur.length > 0) && (
+                    {suggested && image && !(key === "color" && touchesDeCouleur.length > 0) && !(key === "pull_chemise" && conseilPull) && (
                       <div className="flex items-center gap-[14px] mt-[14px]">
                         {/* Grande vignette : la pièce proposée est le sujet de
                             la carte. Une pièce du dressing se montre telle
@@ -1626,7 +1645,9 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                 />
               </div>
             )}
-            <Button variante="contour" className="mt-3" onClick={() => { setExterieurOuvert(false); ouvrirPiece(exterieur); }}>
+            {/* 09/12/2026 (retour de la propriétaire : « beaucoup trop d'étapes ») : cette feuille montre déjà la pièce, donc
+                « Voir la pièce » ouvre directement la fiche entière, sans repasser par la feuille courte (VuePiece). */}
+            <Button variante="contour" className="mt-3" onClick={() => { setExterieurOuvert(false); actions.openItem(exterieur.id, estSuggestion(exterieur), true); }}>
               {t("Voir la pièce")}
             </Button>
             {autresExterieurs.length > 0 && (

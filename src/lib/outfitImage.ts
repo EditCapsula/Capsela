@@ -21,7 +21,7 @@
 
 /** Côté de l'image produite, en pixels. Carré : c'est le format le mieux traité par les messageries en aperçu. */
 const COTE = 1080;
-const FOND = "#9e5b43"; // --color-terracotta-deep, le fond de la card Tenue
+const FOND = "#502634"; // --color-terracotta-deep (prune depuis le 10/12/2026), le fond de la card Tenue
 const MARGE = 72;
 /** La marge du bas, plus haute : elle porte le logo (13/11/2026, « logo plus gros »), et aucune pièce n'y entre. */
 export const MARGE_BAS = 160;
@@ -97,7 +97,7 @@ async function signer(ctx: CanvasRenderingContext2D) {
     // Police non chargeable : la serif du système suffit.
   }
   ctx.font = police;
-  ctx.fillStyle = "rgba(251, 243, 234, 0.7)";
+  ctx.fillStyle = "rgba(253, 245, 241, 0.7)"; // --color-on-terracotta (#fdf5f1, palette prune du 10/12/2026)
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(SIGNATURE_IMAGE, COTE / 2, COTE - MARGE_BAS / 2);

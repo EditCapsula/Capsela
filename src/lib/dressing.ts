@@ -125,7 +125,9 @@ function itemToRow(item: Omit<Item, "id">, userId: string) {
     coupe: item.coupe ?? null,
     sac_type: item.sacType ?? null,
     bijou_type: item.bijouType ?? null,
-    accessoire_type: item.accessoireType ?? null,
+    // « Cravate » (09/12/2026) n'est pas dans la contrainte dressing_items_accessoire_type_check (migration 0024) : elle n'est jamais
+    // choisie au menu, seulement déduite du nom à la lecture (accessoireTypeFor) — l'écrire ferait échouer toute sauvegarde de la pièce.
+    accessoire_type: item.accessoireType === "Cravate" ? null : (item.accessoireType ?? null),
     subtype: item.subtype ?? null,
     // Jamais l'URL signée en base : elle expire. Cf. urlPhotoCanonique.
     photo_url: urlPhotoCanonique(item.photoUrl) ?? null,

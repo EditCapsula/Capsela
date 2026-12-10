@@ -11,15 +11,23 @@
      fichier ne charge pas, jamais un rendu sans-serif indistinct du reste. */
   --font-hand: var(--font-caveat), cursive;
 
-  --color-cream: #f3eee5;
-  --color-ink: #1d1a16;
+  /* PALETTE PRUNE ET IVOIRE (10/12/2026, validée par la propriétaire sur captures avant / après de l'Accueil, de la Tenue, de la Capsule
+     et du Dressing : « Ok pour prune et ivoire »). Les valeurs du site vitrine (site/styles.css, 09/12/2026) : fond ivoire #fbf6ee, prune
+     #502634 pour les fonds pleins (boutons, « + », onglet actif), prune #4e2a32 pour les accents de texte (italiques des titres, liens,
+     ✦), encre chaude #302520, fonds rosés prune à la place des fonds terracotta. Les NOMS des tokens restent (`terracotta`, `cream`…) :
+     les renommer toucherait plus de 600 classes pour rien. Contrastes recalculés (WCAG 2.2, cf. l'audit du 25/11/2026 ci-dessous) :
+     accent #4e2a32 de 10,1 à 12,1:1 sur tous les fonds clairs ; sand-text 7,5 à 8,9:1 ; muted 4,87:1 au plus bas (chip) ; texte sur
+     prune plein 11,7:1. Les couleurs de VÊTEMENTS (palCouleurs.ts, « Terracotta » #A66950…) ne changent pas : ce n'est pas l'interface.
+     Les valeurs terracotta citées dans les commentaires qui suivent sont l'historique. */
+  --color-cream: #fbf6ee;
+  --color-ink: #302520;
   /* Accessibilité (25/11/2026, audit WCAG 2.2 AA, validé par la propriétaire sur capture avant/après) : le terracotta des TEXTES passe
      de #a66950 à #8d5944 et le gris doux de #7b7366 à #6c655a. Les anciennes valeurs donnaient 3,5 à 4,2:1 (terracotta) et 3,7 à
      4,4:1 (gris) sur les fonds crème, sous le seuil de 4,5:1 du texte courant ; les nouvelles atteignent 4,5:1 sur TOUS les fonds
      clairs (crème, card, warm-bg, hero, selected, chip) et 5,2:1 pour --color-on-terracotta posé dessus. Ne pas les éclaircir sans
      refaire ce calcul. Les couleurs de vêtements (palCouleurs.ts) gardent leur « Terracotta » #A66950 : ce n'est pas l'interface. */
-  --color-terracotta: #8d5944;
-  --color-terracotta-hover: #8b5e4d;
+  --color-terracotta: #4e2a32;
+  --color-terracotta-hover: #3d1c27;
   /*
    * Trois valeurs de la maquette « Tenue du jour V3 », ajoutées le
    * 22/09/2026 sur arbitrage. Elles ne remplacent pas les jetons existants :
@@ -31,28 +39,28 @@
   /* Depuis le 25/11/2026 (audit d'accessibilité), plus jamais en couleur de TEXTE : #9e5b43 ne donne que 4,09 à 4,44:1 sur les fonds
      hero, warm, selected et chip. Les 103 `text-terracotta-deep` sont passés à `text-terracotta` (#8d5944, 4,5:1 partout). Il reste le
      fond plein des boutons et des cartes, où le crème posé dessus atteint 4,51 à 4,74:1. */
-  --color-terracotta-deep: #9e5b43;
-  --color-sand-text: #8c5540;
-  --color-sand-border: #e2c9a8;
-  --color-gold: #c9966f;
-  --color-card: #fbf8f3;
-  --color-border: #e6dccb;
-  --color-muted: #6c655a;
+  --color-terracotta-deep: #502634;
+  --color-sand-text: #6a3a48;
+  --color-sand-border: #e3c6cf;
+  --color-gold: #d9b2bf;
+  --color-card: #fffcf8;
+  --color-border: #e8ddd6;
+  --color-muted: #6c625b;
   /* Retirés le 02/10/2026 (audit design system) : muted-2, muted-4, chip-soft-text et chip-soft-border n'avaient aucun usage ;
      muted-2 et muted-4 doublaient muted et muted-3 à l'identique. Le terracotta de marque était #a66950 (arbitré le 02/10/2026), assombri en #8d5944 le 25/11/2026 (accessibilité, ci-dessus). */
   --color-muted-3: #5c5548;
   /* Les textes d'exemple des champs, les états désactivés et les séparateurs décoratifs SEULEMENT (25/11/2026, audit d'accessibilité) :
      2,0:1 sur le crème, jamais pour un texte à lire. Un texte « vide » (« Non renseignée », « Sélectionner les dates ») est en --color-muted. */
   --color-placeholder: #b3aa9b;
-  --color-warm-bg: #f0e5d6;
-  --color-warm-border: #dfd3be;
-  --color-warm-text: #8a6b4a;
-  --color-warm-text-2: #7c5a43;
-  --color-chip-soft-bg: #efe7da;
+  --color-warm-bg: #f3e6ea;
+  --color-warm-border: #e3d2d8;
+  --color-warm-text: #6a3a48;
+  --color-warm-text-2: #5a3240;
+  --color-chip-soft-bg: #f1e6e8;
   /* Ajoutés le 02/10/2026 (audit design system) : des valeurs écrites en dur dans les écrans, reprises à l'identique. */
-  --color-ink-soft: #3f3b34;
-  --color-divider: #efe7da;
-  --color-photo-bg: #f3ede1;
+  --color-ink-soft: #3d322c;
+  --color-divider: #efe4e6;
+  --color-photo-bg: #f5edee;
   /* FOND DES HERO (14/10/2026, harmonisation) : un terracotta poudré très clair, légèrement rosé — la couleur commune de tous les grands
      blocs qui mettent en valeur une tenue ou un flat lay (Tenue, look planifié, résultat Planifier, avis d'un proche, idée de look,
      valise, nouvelles pièces). Jamais sur les cartes ordinaires, les modales, les champs ni le fond de l'app.
@@ -60,12 +68,12 @@
      pas --color-terracotta-deep (4,09:1, sous le seuil de 4,5:1 du texte courant). Le hero de l'accueil en sort le 14/10/2026 (option 3h) :
      blanc cassé des cartes (--color-card) cerné de --color-border, pour se détacher du fond crème de l'app ; le Dressing (cartes « Tes looks »,
      vignette de l'inspiration) le suit le même jour, le hero de Tenue aussi (même tenue qu'une slide de l'accueil). */
-  --color-hero-background: #f0e1d9;
-  --color-selected-bg: #f6ebe2;
+  --color-hero-background: #f3e6ea;
+  --color-selected-bg: #f6eaed;
   --color-error-bg: #f4e2da;
   --color-error-border: #dcb2a0;
-  --color-on-terracotta: #fbf3ea;
-  --color-on-terracotta-soft: #f0ddcf;
+  --color-on-terracotta: #fdf5f1;
+  --color-on-terracotta-soft: #f2c7b5;
   /* Échelle de rayons (02/10/2026, audit design system : 15 valeurs écrites à la main). Les valeurs qui ne différaient que
      d'un pixel sont réunies : 13 et 15 -> bloc (14), 11 -> champ (12) ; arbitré le 02/10/2026 : 18 -> carte (20), 10 -> champ (12). */
   --radius-mini: 8px;
@@ -80,7 +88,7 @@
   /* Réussite (badge « Recommandé »), 02/10/2026 : les deux valeurs étaient écrites en dur dans CreateLookScreen. */
   --color-success: #5b7a5e;
   --color-success-bg: #e7eedf;
-  --color-dots: #dfd3be;
+  --color-dots: #e3d2d8;
   --color-cream-dark-soft: #d9cbb6;
 }
 

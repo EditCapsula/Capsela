@@ -102,7 +102,9 @@ export type AccessoireType =
   | "Lunettes"
   | "Collants"
   | "Chaussettes hautes"
-  | "Gourde";
+  | "Gourde"
+  /** 09/12/2026 : déduite du nom seulement (« cravate », « nœud papillon »), jamais proposée au menu ni écrite en base (cf. itemToRow). */
+  | "Cravate";
 
 export type Matiere =
   | "Coton"

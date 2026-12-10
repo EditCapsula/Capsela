@@ -18,7 +18,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
 
   return (
     <html lang="fr">
-      <body style={{ margin: 0, background: "#F3EEE5", color: "#1D1A16", fontFamily: "system-ui, sans-serif" }}>
+      <body style={{ margin: 0, background: "#FBF6EE", color: "#302520", fontFamily: "system-ui, sans-serif" }}>
         <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 36px", textAlign: "center" }}>
           <h1 style={{ fontSize: 26, fontWeight: 500, margin: 0 }}>L&apos;édit n&apos;a pas pu s&apos;afficher.</h1>
           <p style={{ fontSize: 14, color: "#6B6459", marginTop: 12, maxWidth: 300, lineHeight: 1.55 }}>
@@ -26,7 +26,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           </p>
           <button
             onClick={reset}
-            style={{ marginTop: 32, background: "#9E5B43", color: "#F3EEE5", border: 0, borderRadius: 999, padding: "16px 40px", fontSize: 13, letterSpacing: ".1em", textTransform: "uppercase", cursor: "pointer" }}
+            style={{ marginTop: 32, background: "#502634", color: "#FDF5F1", border: 0, borderRadius: 999, padding: "16px 40px", fontSize: 13, letterSpacing: ".1em", textTransform: "uppercase", cursor: "pointer" }}
           >
             Réessayer
           </button>

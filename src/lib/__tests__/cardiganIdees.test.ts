@@ -56,10 +56,23 @@ describe("getOutfitsForItem — une maille ouverte portée par-dessus", () => {
     expect(getOutfitsForItem(cardigan.id, pool, representativeWeatherFor("Été"), [], {}, "femme", "Été")).toEqual([]);
   });
 
+  // Les deux bras partagent leur flux aléatoire (09/12/2026) : depuis R-S38, un pull peut se glisser entre la chemise et la veste à un
+  // tirage près ; deux appels non semés divergeaient alors sans rapport avec le levier comparé ici.
   it("une maille fermée n'est pas concernée", () => {
     const pull = { ...cardigan, id: 999, name: "Pull col rond", subtype: "Pull col rond" };
-    const avant = getOutfitsForItem(pull.id, [...pool, pull], automne, [], { mailleOuverteParDessus: false }, "femme", "Automne");
-    const apres = getOutfitsForItem(pull.id, [...pool, pull], automne, [], {}, "femme", "Automne");
+    const seme = <T,>(f: () => T): T => {
+      const vrai = Math.random;
+      let a = 20261209;
+      Math.random = () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      try { return f(); } finally { Math.random = vrai; }
+    };
+    const avant = seme(() => getOutfitsForItem(pull.id, [...pool, pull], automne, [], { mailleOuverteParDessus: false }, "femme", "Automne"));
+    const apres = seme(() => getOutfitsForItem(pull.id, [...pool, pull], automne, [], {}, "femme", "Automne"));
     expect(apres.map((v) => v.ids.join(","))).toEqual(avant.map((v) => v.ids.join(",")));
   });
 });
