@@ -432,6 +432,8 @@ export const EN: Record<string, string> = {
   "Acheter": "Buy",
   "Planifier cette tenue": "Plan this outfit",
   "spécial fêtes": "for the holidays",
+  "Ta sélection · {n} pièce": "Your selection · {n} piece",
+  "Ta sélection · {n} pièces": "Your selection · {n} pieces",
   "Repas": "Christmas",
   "de Noël": "dinner",
   "Élégant, confortable et convivial, pour rester à table longtemps.": "Elegant, comfortable and convivial, for a long time at the table.",

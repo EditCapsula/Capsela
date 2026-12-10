@@ -641,7 +641,7 @@ export interface AppState {
      * l'affiche à la place du jour, propose « Planifier cette tenue » et ne propose pas de manteau. `jour` : AAAA-MM-JJ, absent quand
      * l'évènement n'a pas de date fixe (soirée de fêtes, brunch).
      */
-    evenement?: { libelle: string; jour: string | null } | null;
+    evenement?: { libelle: string; italique?: string; jour: string | null } | null;
   } | null;
   /**
    * LES VALISES (27/09/2026, docs/valise.md) : plusieurs, gardées sur

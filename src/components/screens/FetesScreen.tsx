@@ -238,7 +238,7 @@ export default function FetesScreen() {
                   <button
                     type="button"
                     // La tenue s'ouvre avec son évènement (10/12/2026) : sa date, « Planifier cette tenue », pas de manteau.
-                    onClick={() => actions.consulterTenue(tenue.ids, occasion.occasion, null, { libelle: `${t(occasion.titre)} ${t(occasion.titreItalique)}`, jour: jourDeLOccasion(occasion, new Date()) })}
+                    onClick={() => actions.consulterTenue(tenue.ids, occasion.occasion, null, { libelle: t(occasion.titre), italique: t(occasion.titreItalique), jour: jourDeLOccasion(occasion, new Date()) })}
                     className="mt-3 w-full h-[44px] rounded-full border border-terracotta text-terracotta t-bouton cursor-pointer"
                   >
                     {t("Voir la tenue")}

@@ -921,7 +921,9 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                   : t("Ta tenue planifiée")
                 : statut.cle === "a_completer"
                   ? statut.libelle
-                  : tn(piecesDuLook.length, "Ta sélection du jour · {n} pièce", "Ta sélection du jour · {n} pièces")}
+                  : evenement
+                    ? tn(piecesDuLook.length, "Ta sélection · {n} pièce", "Ta sélection · {n} pièces")
+                    : tn(piecesDuLook.length, "Ta sélection du jour · {n} pièce", "Ta sélection du jour · {n} pièces")}
             </span>
             {/* « RECOMMANDÉ » EN TÊTE, à la place d'« Autre tenue » (30/10/2026, demandé), qui passe sur la ligne de la provenance. */}
             {badgesAffiches.length > 0 && (
@@ -1836,13 +1838,14 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
 
       {/* LE JOUR ET SA MÉTÉO, SUR UNE LIGNE (27/09/2026) — le composant partagé avec l'Accueil, aux mêmes marges. */}
       {evenement ? (
-        /* LE JOUR DE L'ÉVÈNEMENT à la place du jour consulté (édition fêtes, 10/12/2026) : sa date quand il en a une, sans météo — elle
-           n'est pas encore connue. */
-        <div className="mt-1 t-surtitre text-muted">
-          <span className="font-serif italic text-terracotta" aria-hidden="true">✦</span>{" "}
-          {evenement.jour ? `${libelleJour(Math.max(2, jourEvenement ?? 2), new Date(`${evenement.jour}T12:00:00`))} · ` : ""}
-          {evenement.libelle}
-        </div>
+        /* LE JOUR DE L'ÉVÈNEMENT à la place du jour consulté (édition fêtes, 10/12/2026) : sa date seule quand il en a une (le nom de
+           l'évènement est la phrase sous les occasions, demandé le 10/12/2026), sans météo — elle n'est pas encore connue. */
+        evenement.jour && (
+          <div className="mt-1 t-surtitre text-muted">
+            <span className="font-serif italic text-terracotta" aria-hidden="true">✦</span>{" "}
+            {libelleJour(Math.max(2, jourEvenement ?? 2), new Date(`${evenement.jour}T12:00:00`))}
+          </div>
+        )
       ) : (
         <BarreDuJour className="mt-1" meteoEnLigne />
       )}

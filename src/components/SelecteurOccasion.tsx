@@ -82,7 +82,10 @@ export default function SelecteurOccasion({ forme = "pastilles" }: { forme?: For
             }
           : null;
 
-  const phrase = phraseOccasion(state.occasion, state);
+  // Une tenue de l'édition fêtes (10/12/2026, demandé : « à la place de Une sortie en soirée, mets Repas de Noël… ») : le nom de
+  // l'évènement, tant que son occasion reste choisie.
+  const evenement = state.consultation?.evenement ?? null;
+  const phrase = evenement ? { debut: evenement.libelle, fin: evenement.italique ?? "" } : phraseOccasion(state.occasion, state);
 
   // Flèches gauche/droite entre onglets (motif tablist) : la sélection suit le focus, comme un tap.
   const auClavier = (e: React.KeyboardEvent, index: number) => {
