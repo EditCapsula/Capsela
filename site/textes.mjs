@@ -381,6 +381,7 @@ export const TEXTES = {
           { titre: "Clics et ventes suivis", texte: "Les liens passent par votre programme sur la plateforme d'affiliation Awin, qui mesure les clics et attribue les ventes." },
           { titre: "Signalé comme partenaire", texte: "Chaque lien porte la mention « Lien partenaire », et la commission est expliquée dans les conditions d'utilisation." },
         ],
+        appel: { titre: "Et votre marque ?", texte: "Quelques informations suffisent pour ouvrir la discussion." },
       },
       pilote: {
         titre: "Un partenariat\n*pilote.*",
@@ -682,6 +683,7 @@ export const TEXTES = {
           { titre: "Clicks and sales tracked", texte: "Links go through your programme on the Awin affiliate platform, which measures clicks and attributes sales." },
           { titre: "Labelled as a partner", texte: "Every link carries the “Partner link” label, and the commission is explained in the terms of use." },
         ],
+        appel: { titre: "And your brand?", texte: "A few details are enough to start the conversation." },
       },
       pilote: {
         titre: "A pilot\n*partnership.*",
