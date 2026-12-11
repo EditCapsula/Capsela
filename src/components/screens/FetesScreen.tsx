@@ -202,15 +202,6 @@ export default function FetesScreen() {
         </div>
 
         {sansStyle && <p className="px-6 mt-2 text-[14px] text-muted leading-[1.5]">{t("Choisis ton style dans ton profil : les pièces de fête sont sélectionnées pour lui.")}</p>}
-        {!sansStyle && !pret && (
-          <p className="px-6 mt-2 text-[14px] text-muted leading-[1.5]">
-            {ambiance === null
-              ? deNoel
-                ? t("Choisis une ambiance et ta réponse au pull de Noël pour découvrir tes looks.")
-                : t("Choisis une ambiance pour découvrir tes looks.")
-              : t("Réponds à la question du pull de Noël pour découvrir tes looks.")}
-          </p>
-        )}
         {pret && !enCours && !liste.length && (
           <p className="px-6 mt-2 text-[14px] text-muted leading-[1.5]">
             {/* Le conseil suit l'occasion (11/12/2026, signalé : « pas de tenue pour brunch » avec un conseil de soirée) : le brunch est une
