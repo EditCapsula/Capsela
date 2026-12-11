@@ -523,6 +523,8 @@ export interface LeviersMesure {
   sansSandalesDeFeteEnAutomne?: boolean;
   /** Reproduit le comportement d'AVANT le 08/10/2026 : les sandales et espadrilles ne sont pas écartées sous 15° (R-B22). */
   sansFiltreChaussuresDEte?: boolean;
+  /** Reproduit le comportement d'AVANT le 11/12/2026 : en soirée, sous 15°, pas de sandales à talons noires, même avec des collants ou un pantalon (R-B22 bis). */
+  sansSandalesAvecCollants?: boolean;
 
   /** Reproduit le comportement d'AVANT le 14/10/2026 : en Voyage, ni les baskets ni les pièces les plus décontractées ne sont préférées (R-S19). */
   sansConfortVoyage?: boolean;
@@ -2213,9 +2215,25 @@ export function generateOutfit(
   let basketsManquantes = false;
   // R-S35 : aucune paire chaude par grand froid, alors que le pool a des chaussures — signalé comme un manque, plus bas.
   let paireChaudeManquante = false;
+  /*
+   * R-B22 bis — DES SANDALES À TALONS EN SOIRÉE D'HIVER, AVEC DES COLLANTS (11/12/2026, ARBITRAGE ÉDITORIAL de la propriétaire : « les
+   * sandales peuvent se porter en hiver lors d'une soirée avec des collants », puis : « collants si avec jupe, sinon pantalon »). Sous
+   * 15°, en soirée, pour une femme : les sandales à talons NOIRES du pool (« si les sandales ne sont pas noires, n'applique pas la
+   * règle ») reviennent parmi les paires possibles, malgré R-B22 et la saison.
+   * Choisies avec une robe ou une jupe, elles partent avec des collants (ci-dessous ; R-B19 les réserve à ces pièces) ; avec un pantalon,
+   * sans. Jamais sous la pluie (R-B21).
+   */
+  const sandalesAvecCollants =
+    !leviers?.sansSandalesAvecCollants && gender === "femme" && occasion === "soiree" && weather.temp < SEUIL_CHAUSSURES_D_ETE && !isRainy(weather);
+  const robeOuJupe = () => chosen.some((c) => c.cat === "robe" || c.cat === "jupe");
   const sh = (() => {
     // Les baskets sont déjà exclues en amont si l'occasion est habillée (R-B6, hardCategoryFilter).
     let shoePool = poolFor(["chaussures"], true).filter((i) => i.cat === "chaussures");
+    if (sandalesAvecCollants) {
+      // Noires seulement (11/12/2026, précisé : « si les sandales ne sont pas noires, n'applique pas la règle »).
+      const sandales = poolUnivers.filter((i) => estSandaleNoireAtalons(i) && !shoePool.some((x) => x.id === i.id));
+      shoePool = [...shoePool, ...sandales];
+    }
     // R-S20 — par forte chaleur, pas de chaussures fermées et chaudes s'il reste une autre paire. Avant la préférence de l'occasion.
     if (!leviers?.sansChaussuresLegeresParLaChaleur) shoePool = chaussuresPourLaChaleur(shoePool, weather);
     // Les paires avant les préférences d'occasion (R-S35, 04/12/2026) : par grand froid, une bottine passe devant une préférence molle.
@@ -2285,6 +2303,16 @@ export function generateOutfit(
     return picked;
   })();
   if (sh) ids.push(sh.id);
+  // R-B22 bis — des sandales à talons sous 15° avec une robe ou une jupe : des collants (une seule paire, comme R-B19). Avec un pantalon, rien.
+  if (sh && sandalesAvecCollants && estSandaleNoireAtalons(sh) && robeOuJupe() && !chosen.some((c) => c.cat === "accessoire" && c.accessoireType === "Collants")) {
+    const tousCollants = pool.filter((i) => i.cat === "accessoire" && i.accessoireType === "Collants");
+    const aLaTemperature = tousCollants.filter((i) => (i.meteoMinTemp == null || weather.temp >= i.meteoMinTemp) && (i.meteoMaxTemp == null || weather.temp <= i.meteoMaxTemp));
+    const collant = rand(harmoniser(aLaTemperature.length ? aLaTemperature : tousCollants, chosen, false));
+    if (collant && !ids.includes(collant.id)) {
+      chosen.push(collant);
+      ids.push(collant.id);
+    }
+  }
   // Bijou/accessoire restent facultatifs (recette 19/08/2026, sac passé
   // essentiel le 22/08/2026 — cf. plus bas) : le contexte influence leur
   // probabilité sans jamais devenir une obligation (accessoryProbabilities

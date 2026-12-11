@@ -46,7 +46,8 @@ describe("sandales à talons de fête en automne", () => {
   });
 
   it("jamais par temps d'hiver (5°) — la saison du jour doit comprendre l'automne", () => {
-    expect(taux("soiree", "Nuageux", "Hiver", undefined, 5, true)).toBe(0);
+    // Sans la soirée d'hiver avec collants (R-B22 bis, 11/12/2026), qui rend ces sandales possibles : cf. sandalesAvecCollants.test.ts.
+    expect(taux("soiree", "Nuageux", "Hiver", { sansSandalesAvecCollants: true }, 5, true)).toBe(0);
   });
 
   it("le levier sansSandalesDeFeteEnAutomne rend la règle d'origine", () => {
@@ -59,10 +60,10 @@ describe("R-B22 — chaussures d'été jamais sous 15°, dressing réel compris 
   const DRESSING_SANDALES = 98;
   const pool = (extra: Item[]) => [...POOL.filter((i) => i.id !== SANDALES), ...extra];
   const toute = (id: number, name: string, over: Partial<Item> = {}) => p(id, "chaussures", name, { season: "Toutes saisons", saisons: ["Printemps", "Été", "Automne", "Hiver"], ...over });
-  const taux2 = (extra: Item[], occ: OccasionKey, temp: number, label = "Nuageux", calendaire: "Automne" | "Hiver" = "Automne") => {
+  const taux2 = (extra: Item[], occ: OccasionKey, temp: number, label = "Nuageux", calendaire: "Automne" | "Hiver" = "Automne", leviers?: Parameters<typeof generateOutfitWithFallback>[8]) => {
     const w = weatherForDay(temp, label, calendaire);
     let n = 0;
-    for (let i = 0; i < 150; i++) if (generateOutfitWithFallback(pool(extra), w, occ, "Présentiel", "Verre", [], "femme", null, undefined, undefined, true).ids.some((id) => extra.some((e) => e.id === id))) n++;
+    for (let i = 0; i < 150; i++) if (generateOutfitWithFallback(pool(extra), w, occ, "Présentiel", "Verre", [], "femme", null, leviers, undefined, true).ids.some((id) => extra.some((e) => e.id === id))) n++;
     return n;
   };
 
@@ -72,7 +73,8 @@ describe("R-B22 — chaussures d'été jamais sous 15°, dressing réel compris 
   });
 
   it("de même pour des sandales à talons et des espadrilles, et pour une pièce sans type reconnue par son nom", () => {
-    expect(taux2([toute(DRESSING_SANDALES, "Sandales à talons", { shoeType: "Sandales à talons" as ShoeType })], "soiree", 11)).toBe(0);
+    // En soirée, des sandales à talons sont désormais possibles avec des collants ou un pantalon (R-B22 bis) : la règle d'avant, par son levier.
+    expect(taux2([toute(DRESSING_SANDALES, "Sandales à talons", { shoeType: "Sandales à talons" as ShoeType })], "soiree", 11, "Nuageux", "Automne", { sansSandalesAvecCollants: true })).toBe(0);
     expect(taux2([toute(DRESSING_SANDALES, "Espadrilles", { shoeType: "Espadrilles" as ShoeType })], "quotidien", 11)).toBe(0);
     expect(taux2([toute(DRESSING_SANDALES, "Mes sandales dorées")], "quotidien", 11)).toBe(0);
   });

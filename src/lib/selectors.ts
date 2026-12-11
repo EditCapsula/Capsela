@@ -858,7 +858,11 @@ function composerParOccasion(
    * si le dressing peut chausser la tenue ; le moteur les applique ensuite lui-même.
    */
   function chaussurePortable(i: Item, saison: ContexteSaisonnier): boolean {
-    const festive = Boolean(options?.sandalesNoiresFestives) && estSandaleNoireAtalons(i);
+    // Des sandales à talons noires en soirée, pour une femme (R-B22 bis, 11/12/2026 : avec des collants sous une jupe, sinon avec un pantalon) ;
+    // des sandales noires pour une fête en intérieur.
+    const festive =
+      (Boolean(options?.sandalesNoiresFestives) && estSandaleNoireAtalons(i)) ||
+      (occasion === "soiree" && options?.genre === "femme" && estSandaleNoireAtalons(i));
     if (!festive && !estDeSaison(i, saison)) return false;
     const temperature = options?.temperature ?? null;
     if (!festive && temperature != null && temperature < SEUIL_CHAUSSURES_D_ETE && estChaussureDEte(i)) return false;

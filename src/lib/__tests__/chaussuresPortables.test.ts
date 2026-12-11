@@ -46,4 +46,14 @@ describe("des chaussures portables", () => {
     // Gardées pour une fête (la capsule peut les compléter, le moteur choisit) ; écartées sinon.
     expect(chaussures([noires], true, true)).toContain(6);
   });
+
+  it("en soirée, des sandales à talons NOIRES du dressing restent portables l'hiver pour une femme (R-B22 bis) ; les rouges, non", () => {
+    const noires = p(6, "chaussures", "Sandales noires à talons", { shoeType: "Sandales à talons" as ShoeType, season: "Printemps / Été", saisons: ["Printemps", "Été"] });
+    const soiree = (items: Item[]) =>
+      composeWardrobePool(items, CAPSULE, CATS, { completerPourOccasion: "soiree", saison: hiver, temperature: hiver.temp, chaussuresPortables: true, genre: "femme" })
+        .filter((i) => i.cat === "chaussures")
+        .map((i) => i.id);
+    expect(soiree([CUISSARDES, noires])).toContain(6);
+    expect(soiree([CUISSARDES, SANDALES_ETE])).toEqual([5001]);
+  });
 });

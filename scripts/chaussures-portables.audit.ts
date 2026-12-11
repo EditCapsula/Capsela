@@ -76,7 +76,7 @@ describe("chaussures portables", () => {
     const poolJour = poolDePlanification({ items: avecNoires, capsule: capsule2, occasion: "soiree", dressingSeul: false, meteo, categories: CAT_KEYS, genre: "femme", workMode: "Présentiel" });
     let noiresJour = 0;
     for (let i = 0; i < 20; i++) if (generateOutfitWithFallback(poolJour, meteo, "soiree", "Présentiel", "Verre", [], "femme").ids.includes(5)) noiresJour++;
-    console.log("tenue du jour, soirée".padEnd(15), `${noiresJour}/20 avec les sandales noires (attendu : 0, l'exception est réservée à l'édition)`);
+    console.log("tenue du jour, soirée".padEnd(15), `${noiresJour}/20 avec les sandales noires (en soirée, des sandales à talons sont permises l'hiver : R-B22 bis)`);
 
     console.log("\n══════ 3. DRESSING VIDE, seize styles : tenues complètes sur 10, avant → après (quotidien, soirée)");
     for (const [genre, styles] of [["femme", STYLES_FEMME], ["homme", STYLES_HOMME]] as const) {

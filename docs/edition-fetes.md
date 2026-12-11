@@ -141,3 +141,11 @@ Arbitré par la propriétaire : « si les chaussures du dressing ne sont pas ada
 
 Reste ouvert, hors de ce changement (NON corrigé) : en soirée d'hiver, la capsule casual chic + minimaliste + glamour n'a pour chaussure
 habillée que des sandales à strass, écartées sous 15° : la tenue du jour « Soirée » part sans chaussures, même au dressing vide.
+
+### R-B22 bis — sandales à talons noires en soirée d'hiver (11/12/2026)
+
+Arbitré par la propriétaire : « les sandales peuvent se porter en hiver lors d'une soirée avec des collants », « collants si avec jupe,
+sinon pantalon », « si les sandales ne sont pas noires, n'applique pas la règle ». En soirée, pour une femme, sous 15° et hors pluie,
+des sandales à talons NOIRES restent possibles (dressing compris) : avec une robe ou une jupe, elles partent avec des collants ; avec un
+pantalon, sans. Tests : `sandalesAvecCollants.test.ts`. Mesuré (`chaussures-portables.audit.ts`) : un dressing avec des sandales noires
+les porte 20 fois sur 20 en soirée ; des sandales rouges ou à strass gris perle ne sont pas concernées.
