@@ -232,6 +232,20 @@ export function pullPermis(it: PieceLue & { cat?: string }, pull: ChoixPullNoel 
   return true;
 }
 
+/** Le 24 ou le 25 décembre, à la date locale : le réveillon et le jour de Noël. */
+export const estJourDeNoel = (date: Date): boolean => date.getMonth() === 11 && (date.getDate() === 24 || date.getDate() === 25);
+
+/**
+ * PAS DE PULL DE NOËL EN SOIRÉE HORS NOËL (11/12/2026, demandé : « pour les soirées du quotidien, sauf pour le réveillon de Noël et le
+ * brunch de Noël, ne pousse pas de pull de Noël », capture d'une tenue du jour « Pour ta soirée » avec un pull jacquard à flocons). Pour
+ * l'occasion « soirée », hors du 24 et du 25 décembre, tout pull de Noël — discret ou à fond, du dressing comme de la capsule — sort du
+ * pool : le moteur n'en voit pas. Les autres occasions ne changent pas (l'arbitrage ne vaut que pour la soirée). Pure, testée.
+ */
+export function sansPullDeNoelHorsNoel<T extends Item>(pool: readonly T[], occasion: OccasionKey | null | undefined, date: Date): T[] {
+  if (occasion !== "soiree" || estJourDeNoel(date)) return [...pool];
+  return pool.filter((p) => !estPullDeNoel(p));
+}
+
 /**
  * L'AMBIANCE « ESPRIT DE NOËL » NE VAUT QUE POUR NOËL (11/12/2026, demandé : « la card Noël doit être grisée si je sélectionne un
  * événement qui n'est pas Noël ») : le repas du 24 et le brunch du 25, pas le réveillon du Nouvel An ni une soirée de fêtes.

@@ -11,6 +11,7 @@ import { CATALOG, type CatalogItem } from "./catalog";
 import type { Humeur } from "./humeur";
 import { computeDefaultCapsule, currentSeasonKey, saisonCalendairePour, saisonCapsuleDuJour, CHALEUR_HORS_SAISON, temperatureDeSaison, weatherForDay } from "./capsule";
 import { borneJour, dateDuJour, occasionParDefaut } from "./jourConsulte";
+import { sansPullDeNoelHorsNoel } from "./editionFetes";
 import { estPlanValise, loinDeLaValise, looksValiseDuJour, lookSuivantConforme, piecesDeLaValisePourLeJour, selonLaMeteo, valisePeutHabiller, valiseDuJour, PREFIXE_PLAN_VALISE, type ValiseDuJourConsulte } from "./valiseDuJour";
 import { previsionPour, type MeteoMoment, type MomentJournee, type Prevision } from "./prevision";
 import { fetchTenuesPlanifiees, plansDuJour, type TenuePlanifiee } from "./planifier";
@@ -1673,7 +1674,8 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
       ...(carte ? recentsDeLaCarte(cartesRef.current, jourLocal(dateDuJour(s.jourDecalage)), carte) : []),
     ];
     const result = genererTenueDiversifiee({
-      pool: poolGeneration,
+      // Pas de pull de Noël en soirée, sauf le 24 et le 25 décembre (11/12/2026, editionFetes.ts).
+      pool: sansPullDeNoelHorsNoel(poolGeneration, s.occasion, dateDuJour(s.jourDecalage)),
       weather: w,
       occasion: s.occasion || "all",
       workMode: s.workMode,

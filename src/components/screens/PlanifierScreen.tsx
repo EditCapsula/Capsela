@@ -59,6 +59,7 @@ import LigneInterrupteur from "@/components/LigneInterrupteur";
 import Card from "@/components/Card";
 import EmptyState from "@/components/EmptyState";
 import { degres } from "@/lib/unites";
+import { sansPullDeNoelHorsNoel } from "@/lib/editionFetes";
 
 /**
  * Planifier une tenue — maquette du 23/09/2026, LOT 1.
@@ -472,10 +473,17 @@ function composerTenuePlan(e: {
   typeLieu: string | null;
   /** Les autres occasions cochées (tenue polyvalente, tenuePolyvalente.ts) : `occ` est l'occasion principale. */
   secondaires: OccasionKey[];
+  /** Le jour planifié : en soirée, un pull de Noël n'entre que le 24 ou le 25 décembre. */
+  date: Date;
 }) {
   if (!e.occ) return null;
   const occ = e.occ;
-  const pool = poolDePlanification({ items: e.items, capsule: e.capsule, occasion: occ, dressingSeul: e.dressingSeul, meteo: e.meteo, categories: CAT_KEYS, genre: e.profile.gender, workMode: e.workMode });
+  // Pas de pull de Noël en soirée, sauf le 24 et le 25 décembre (11/12/2026, editionFetes.ts).
+  const pool = sansPullDeNoelHorsNoel(
+    poolDePlanification({ items: e.items, capsule: e.capsule, occasion: occ, dressingSeul: e.dressingSeul, meteo: e.meteo, categories: CAT_KEYS, genre: e.profile.gender, workMode: e.workMode }),
+    occ,
+    e.date
+  );
   const tirer = () =>
     genererTenueHumeur({
       pool,
@@ -909,12 +917,13 @@ export default function PlanifierScreen() {
     humeurs: humeursRetenues,
     typeLieu,
     secondaires,
+    date: dansNJours(jour ?? 0),
   };
   const cleOccasions = choisies.join(",");
   const tenue = useMemo(
     () => composerTenuePlan(entreesMoteur),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cleOccasions, dressingSeul, state.items, capsuleDeLaDate, meteoUtilisee, workMode, dateContext, profile, cleHumeurs, typeLieu]
+    [cleOccasions, dressingSeul, state.items, capsuleDeLaDate, meteoUtilisee, workMode, dateContext, profile, cleHumeurs, typeLieu, jour]
   );
   /** La tenue choisie par « Autre tenue » : valable tant que les critères qui l'ont produite ne changent pas. */
   const cleParams = cleDesCriteres({ choisies, dressingSeul, humeurs, typeLieu, jour, moment, workMode, dateContext });

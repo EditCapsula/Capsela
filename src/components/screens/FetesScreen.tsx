@@ -62,9 +62,11 @@ export default function FetesScreen() {
   // servir compte comme « pas de réponse », sans être effacée : elle revient quand un pull de Noël entre au catalogue ou au dressing.
   const aFondPossible = useMemo(() => pullDeNoelAFondDisponible(state.items, vestiairePool, genre), [state.items, vestiairePool, genre]);
   const choixPull = CHOIX_PULL_NOEL.filter((c) => c.cle !== "a_fond" || aFondPossible);
-  // La question du pull ne se pose que pour une occasion de Noël : pour le Nouvel An ou une soirée, la réponse gardée ne compte pas.
+  // La question du pull ne se pose que pour une occasion de Noël. Pour le Nouvel An ou une soirée de fêtes, AUCUN pull de Noël
+  // (11/12/2026, demandé : « pour les fêtes hors Noël ne pousse pas de pull de Noël ») : la réponse vaut « Sans pull de Noël », qui
+  // écarte tout pull de Noël du pool, dressing et capsule compris (pullPermis).
   const deNoel = OCCASIONS_DE_NOEL.includes(occasion.cle);
-  const pull = !deNoel || (choix.pull === "a_fond" && !aFondPossible) ? null : choix.pull;
+  const pull: ChoixPullNoel | null = !deNoel ? "sans" : choix.pull === "a_fond" && !aFondPossible ? null : choix.pull;
   const choixRetenus: ChoixFetes = { ...choix, pull };
 
   const contexte = { items: state.items, capsule: defaultCapsule, catalogue: vestiairePool, profile, meteo };
