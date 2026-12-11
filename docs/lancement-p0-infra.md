@@ -184,3 +184,10 @@ secret ne porte le préfixe `NEXT_PUBLIC_`.
 Bucket public créé à la main le 14/08/2026, absent de tout le dépôt. Inspecté
 (`supabase/verification/bucket_capsule_images.sql`) : vide, sans politique, aucune
 ligne de la base n'y renvoyait. **Supprimé** le 01/10/2026.
+
+## Déploiements Vercel limités à `main` (11/12/2026)
+
+Vercel a prévenu que l'offre gratuite de l'équipe avait atteint ses 10 Go de déploiements : chaque envoi sur une branche de travail
+créait une prévisualisation du site et une de l'app web. `vercel.json` (racine, app web) et `site/vercel.json` (site) désactivent les
+déploiements des branches `claude/**` (`git.deploymentEnabled`) : seul `main` est déployé. Les écrans se vérifient en rendu local
+avant le merge.
