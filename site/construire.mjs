@@ -635,8 +635,9 @@ cpSync(join(ICI, "medias"), join(DIST, "medias"), { recursive: true });
 cpSync(join(ICI, "styles.css"), join(DIST, "styles.css"));
 cpSync(join(ICI, "site.js"), join(DIST, "site.js"));
 // LE FAVICON (10/12/2026, signalé : « il manque le favicon ») : l'icône de l'app, copiée dans site/medias ; le .ico aussi à la racine, où
-// les navigateurs le cherchent d'eux-mêmes. En prune depuis le 11/12/2026 (demandé : « change-le sur le site aussi », après l'icône
-// prune de la fiche Google Play) : favicon.ico, icone-512.png, icone-apple.png — l'app web garde encore les siennes (src/app).
+// les navigateurs le cherchent d'eux-mêmes. Depuis le 11/12/2026 : l'isologo crème sur un carré prune (demandé : « mets l'isologo crème
+// sur le site car il n'est pas visible en prune » — un isologo prune sur fond transparent disparaissait dans un onglet sombre ; le carré
+// prune le garde lisible sur un onglet clair comme sombre). favicon.ico, icone-512.png, icone-apple.png ; l'app web garde les siennes.
 cpSync(join(ICI, "medias", "favicon.ico"), join(DIST, "favicon.ico"));
 writeFileSync(join(DIST, "index.html"), accueil(TEXTES.fr));
 writeFileSync(join(DIST, "en", "index.html"), accueil(TEXTES.en));
