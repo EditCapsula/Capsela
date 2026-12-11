@@ -12,6 +12,8 @@ import {
   AMBIANCES_FETES,
   ambiancePossible,
   CHOIX_PULL_NOEL,
+  OCCASIONS_DE_NOEL,
+  pullDeNoelAFondDisponible,
   OCCASIONS_FETES,
   jourDeLOccasion,
   type ChoixPullNoel,
@@ -30,7 +32,10 @@ import type { Item } from "@/lib/types";
  * « LES FÊTES, À TON IMAGE » (10/12/2026, brief de la propriétaire ; editionFetes.ts, docs/edition-fetes.md). La landing de l'édition,
  * dans l'ordre du brief : le hero éditorial, l'occasion, l'ambiance, la question du pull de Noël, puis trois looks composés par le moteur
  * avec le détail de leurs pièces (du dressing, ou suggestion avec son lien d'achat quand il existe), et l'accès à la tenue pour
- * l'enregistrer. L'ambiance et le pull de Noël sont FACULTATIFS : les looks s'affichent dès l'ouverture, sans questionnaire.
+ * l'enregistrer. Depuis le 11/12/2026 (demandé : « je dois d'abord choisir l'occasion puis l'ambiance qui n'est plus facultative ; pour
+ * un événement lié à Noël il faut choisir si pull de Noël ou non »), le parcours se fait dans l'ordre : l'occasion, l'ambiance,
+ * OBLIGATOIRE, puis, pour une occasion de Noël seulement, la réponse au pull de Noël ; les looks ne se composent qu'une fois ces choix
+ * faits. Avant : ambiance et pull facultatifs, looks affichés dès l'ouverture (10/12/2026).
  *
  * La météo : celle d'une journée d'hiver type (representativeWeatherFor), les fêtes étant presque toujours hors de la prévision.
  * Calculées après le premier affichage (le moteur prend une à deux secondes) et gardées pour chaque combinaison tant que le dressing et
@@ -53,33 +58,45 @@ export default function FetesScreen() {
     ecrireChoixFetes(userId, suivant);
   };
 
+  // « Oui, à fond ! » seulement s'il existe un vrai pull de Noël (11/12/2026) ; une réponse gardée sur l'appareil sans pull pour la
+  // servir compte comme « pas de réponse », sans être effacée : elle revient quand un pull de Noël entre au catalogue ou au dressing.
+  const aFondPossible = useMemo(() => pullDeNoelAFondDisponible(state.items, vestiairePool, genre), [state.items, vestiairePool, genre]);
+  const choixPull = CHOIX_PULL_NOEL.filter((c) => c.cle !== "a_fond" || aFondPossible);
+  // La question du pull ne se pose que pour une occasion de Noël : pour le Nouvel An ou une soirée, la réponse gardée ne compte pas.
+  const deNoel = OCCASIONS_DE_NOEL.includes(occasion.cle);
+  const pull = !deNoel || (choix.pull === "a_fond" && !aFondPossible) ? null : choix.pull;
+  const choixRetenus: ChoixFetes = { ...choix, pull };
+
   const contexte = { items: state.items, capsule: defaultCapsule, catalogue: vestiairePool, profile, meteo };
   const pool = useMemo(
-    () => poolDeFeteDuProfil({ items: state.items, capsule: defaultCapsule, catalogue: vestiairePool, profile, meteo }, occasion, choix.pull),
+    () => poolDeFeteDuProfil({ items: state.items, capsule: defaultCapsule, catalogue: vestiairePool, profile, meteo }, occasion, pull),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.items, defaultCapsule, vestiairePool, meteo, genre, profile.styles, occasion.occasion, choix.pull]
+    [state.items, defaultCapsule, vestiairePool, meteo, genre, profile.styles, occasion.occasion, pull]
   );
 
   // L'ambiance retenue pour composer : « Esprit de Noël » ne vaut que pour Noël (ambiancePossible) ; gardée sur l'appareil, elle revient
   // si l'on repasse au repas de Noël ou au brunch.
   const ambiance = ambianceRetenue(choix, occasion);
-  const cle = [clePieces(pool.map((p) => p.id)).join(","), genre, profile.morphology, occasion.cle, ambiance, choix.pull].join("#");
+  // Les looks attendent les choix du parcours : une ambiance, et pour Noël la réponse au pull.
+  const pret = ambiance !== null && (!deNoel || pull !== null);
+  const cle = [clePieces(pool.map((p) => p.id)).join(","), genre, profile.morphology, occasion.cle, ambiance, pull].join("#");
   const [tenues, setTenues] = useState<{ cle: string; liste: TenueDeFete[] } | null>(() => (memoire.has(cle) ? { cle, liste: memoire.get(cle)! } : null));
   useEffect(() => {
+    if (!pret) return;
     // Laisser l'écran se peindre avant de lancer le moteur (ou de rendre ce qui est déjà calculé pour cette combinaison).
     const minuteur = window.setTimeout(() => {
       const liste =
         memoire.get(cle) ??
-        composerFeteDuProfil(contexte, pool, occasion, choix);
+        composerFeteDuProfil(contexte, pool, occasion, choixRetenus);
       memoire.set(cle, liste);
       setTenues({ cle, liste });
     }, memoire.has(cle) ? 0 : 60);
     return () => window.clearTimeout(minuteur);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cle]);
+  }, [cle, pret]);
 
-  const enCours = tenues?.cle !== cle;
-  const liste = !tenues || enCours ? [] : tenues.liste;
+  const enCours = pret && tenues?.cle !== cle;
+  const liste = !pret || !tenues || enCours ? [] : tenues.liste;
   // La capsule aussi : ses chaussures peuvent venir en renfort quand celles du dressing ne vont pas avec l'occasion (feteDuProfil.ts).
   const resoudre = (ids: number[]): Item[] =>
     ids.map((id) => pool.find((p) => p.id === id) ?? defaultCapsule.find((p) => p.id === id)).filter((p): p is Item => Boolean(p));
@@ -121,11 +138,9 @@ export default function FetesScreen() {
         <p className="t-chapeau text-muted-3 -mt-1">{t(occasion.phrase)}</p>
       </section>
 
-      {/* 3. L'AMBIANCE — facultative, sans hiérarchie : toucher l'ambiance choisie la retire. */}
+      {/* 3. L'AMBIANCE — obligatoire (11/12/2026), sans hiérarchie : une seule, toucher une autre carte la remplace. */}
       <section className="mt-6 px-6" aria-label={t("L'ambiance")}>
-        <div className="t-surtitre text-muted">
-          {t("L'ambiance")} · {t("facultatif")}
-        </div>
+        <div className="t-surtitre text-muted">{t("L'ambiance")}</div>
         <div role="group" aria-label={t("L'ambiance")} className="grid grid-cols-3 gap-2 mt-3 items-stretch">
           {AMBIANCES_FETES.map((a) => {
             const possible = ambiancePossible(a.cle as CleAmbiance, occasion.cle);
@@ -138,7 +153,7 @@ export default function FetesScreen() {
                 aria-disabled={!possible}
                 disabled={!possible}
                 title={possible ? undefined : t("Pour le repas de Noël et le brunch")}
-                onClick={() => choisir({ ambiance: on ? null : (a.cle as CleAmbiance) })}
+                onClick={() => choisir({ ambiance: a.cle as CleAmbiance })}
                 // Alignées (10/12/2026, demandé : « aligne tous les éléments ») : le titre de chaque carte en haut, à la même hauteur, quelle
                 // que soit la longueur du texte.
                 className={"flex flex-col justify-start text-left rounded-[16px] border px-3 py-[10px] cursor-pointer " + (on ? "border-terracotta-deep bg-terracotta-deep text-on-terracotta" : "border-border bg-card text-ink") + (possible ? "" : " opacity-40 cursor-not-allowed")}
@@ -153,20 +168,21 @@ export default function FetesScreen() {
         </div>
       </section>
 
-      {/* 4. LE PULL DE NOËL — facultatif : sans réponse, les looks s'affichent quand même. */}
+      {/* 4. LE PULL DE NOËL — pour une occasion de Noël seulement, et obligatoire alors (11/12/2026). */}
+      {deNoel && (
       <section className="mt-6 px-6" aria-label={t("Envie d'un pull de Noël ?")}>
         <div className="t-titre-ligne text-ink">{t("Envie d'un pull de Noël ?")}</div>
         {/* Les trois réponses sur une ligne, de même largeur (10/12/2026, « aligne tous les éléments ») : plus de réponse seule en dessous. */}
-        <div role="radiogroup" aria-label={t("Envie d'un pull de Noël ?")} className="grid grid-cols-3 gap-2 mt-3">
-          {CHOIX_PULL_NOEL.map((c) => {
-            const on = choix.pull === c.cle;
+        <div role="radiogroup" aria-label={t("Envie d'un pull de Noël ?")} className={"grid gap-2 mt-3 " + (choixPull.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+          {choixPull.map((c) => {
+            const on = pull === c.cle;
             return (
               <button
                 key={c.cle}
                 type="button"
                 role="radio"
                 aria-checked={on}
-                onClick={() => choisir({ pull: on ? null : (c.cle as ChoixPullNoel) })}
+                onClick={() => choisir({ pull: c.cle as ChoixPullNoel })}
                 className={"min-h-[44px] px-2 py-[6px] rounded-[14px] border text-[12px] leading-[1.25] font-medium text-center cursor-pointer " + (on ? "bg-terracotta-deep border-terracotta-deep text-on-terracotta" : "bg-card border-border text-ink")}
               >
                 {t(c.libelle)}
@@ -175,6 +191,7 @@ export default function FetesScreen() {
           })}
         </div>
       </section>
+      )}
 
       {/* 5 à 9. LES LOOKS, le détail de leurs pièces, les suggestions d'achat, l'enregistrement (par la tenue). */}
       <section className="mt-7" aria-label={t("Tes looks de fêtes")} aria-busy={enCours}>
@@ -185,7 +202,7 @@ export default function FetesScreen() {
         </div>
 
         {sansStyle && <p className="px-6 mt-2 text-[14px] text-muted leading-[1.5]">{t("Choisis ton style dans ton profil : les pièces de fête sont sélectionnées pour lui.")}</p>}
-        {!enCours && !liste.length && (
+        {pret && !enCours && !liste.length && (
           <p className="px-6 mt-2 text-[14px] text-muted leading-[1.5]">
             {/* Le conseil suit l'occasion (11/12/2026, signalé : « pas de tenue pour brunch » avec un conseil de soirée) : le brunch est une
                 occasion du quotidien. */}

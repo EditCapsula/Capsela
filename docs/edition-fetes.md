@@ -16,8 +16,9 @@ Expérience éditoriale temporaire de fin d'année (brief de la propriétaire du
 
 - **Accueil** : une grande carte sous la tenue du jour (photo d'ambiance, « Les fêtes, à ton image », l'accroche, « Découvrir
   l'édition fêtes »), du 1er décembre au 2 janvier, pour aujourd'hui seulement.
-- **La page** (`FetesScreen.tsx`), dans l'ordre du brief : le hero, l'occasion (4), l'ambiance (3, facultative, sans hiérarchie), « Envie
-  d'un pull de Noël ? » (3 réponses, facultative), puis trois looks composés par le moteur, chacun avec le détail de ses pièces : « Dans
+- **La page** (`FetesScreen.tsx`), dans l'ordre du brief : le hero, l'occasion (4), l'ambiance (3, sans hiérarchie, OBLIGATOIRE
+  depuis le 11/12/2026), « Envie d'un pull de Noël ? » (pour le repas de Noël et le brunch seulement, obligatoire alors), puis, une fois
+  ces choix faits (avant : le titre seul), trois looks composés par le moteur, chacun avec le détail de ses pièces : « Dans
   ton dressing », lien « Acheter » (partenaire) quand il existe, sinon « Suggestion ». Les choix sont gardés sur l'appareil
   (`choixFetes.ts`). États vides : sans style au profil, et sans look complet pour l'occasion.
 - **La tenue d'un évènement** : « Voir la tenue » ouvre la page Tenue sur l'occasion du moteur, avec la date de l'évènement (24 et 31
@@ -30,6 +31,10 @@ Expérience éditoriale temporaire de fin d'année (brief de la propriétaire du
   « à fond », 15 pour un motif discret quand on l'a voulu discret − 25 par pièce forte au-delà de la première. « Sans » et « discret »
   n'ajoutent aucun vrai pull de Noël du catalogue (ceux du dressing restent). « À fond » dans un style sans pull de Noël : ceux du genre.
   Aucune pièce n'est interdite à une morphologie.
+- **« Oui, à fond ! »** (11/12/2026, demandé : « retire oui à fond si aucun pull de Noël ») n'est proposé que s'il existe un vrai pull
+  de Noël — au dressing, ou au catalogue de l'univers déclaré (`pullDeNoelAFondDisponible`). Une pièce gelée n'est pas au catalogue
+  servi : tant que les pulls de Noël de l'édition sont gelés, le choix n'apparaît pas. Une réponse « à fond » gardée sur l'appareil
+  compte alors comme « pas de réponse », et revient quand un pull de Noël est disponible.
 - **Désactiver** : `EDITION_FETES_ACTIVE = false` (editionFetes.ts) retire la carte et la page ; les looks enregistrés restent.
 
 **NON DÉMONTRÉ** : la qualité des looks sur le catalogue réel. Les 61 pièces sont gelées tant que leurs visuels ne sont pas validés ;
