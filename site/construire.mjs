@@ -43,6 +43,18 @@ const ID_MESURE = process.env.GA_ID || ID_MESURE_SITE;
 const ICI = dirname(fileURLToPath(import.meta.url));
 
 /**
+ * L'ADRESSE DU SITE (11/12/2026, brief « site vitrine », 5) : le site est publié sur https://www.capsela.app. Canoniques, variantes
+ * linguistiques, image de partage et sitemap s'écrivent en URL absolues sur cette adresse (SITE_URL la remplace pour un essai).
+ */
+const SITE = (process.env.SITE_URL || "https://www.capsela.app").replace(/\/$/, "");
+const absolue = (chemin) => `${SITE}${chemin}`;
+/**
+ * LA DEMANDE D'UNE MARQUE (11/12/2026, brief « site vitrine », 4) : le formulaire est envoyé à la fonction Supabase demande-marque
+ * (supabase/functions/demande-marque), qui l'enregistre et confirme. DEMANDE_MARQUE_URL la remplace (essai, autre projet).
+ */
+const ENVOI_MARQUE = process.env.DEMANDE_MARQUE_URL || "https://tkrbzrazejrxavtfspll.supabase.co/functions/v1/demande-marque";
+
+/**
  * L'EMPREINTE DES FICHIERS (09/12/2026, signalé : « Voir les pièces » sans effet sur le téléphone de la propriétaire, le navigateur
  * gardant l'ancien site.js en cache). Chaque page appelle styles.css et site.js avec l'empreinte de leur contenu : une nouvelle version
  * est toujours rechargée, l'ancienne reste en cache tant que rien ne change.
@@ -109,8 +121,24 @@ const compoPartenaire = ({ alt, dressing, partenaire }) => `<div class="compo-pa
         </div>
       </div>`;
 
+/**
+ * LES APPELS À COMMENCER (11/12/2026, brief « site vitrine », 1) : l'app web (« Commencer » y crée un compte) et Google Play, posés
+ * tous les deux ; le script de l'en-tête (document, PLATEFORME) marque <html data-plateforme>, et styles.css choisit :
+ *   · iPhone et iPad : « Commencer dans mon navigateur » en bouton principal, la mention de la version iPhone à venir en texte ;
+ *   · Android : Google Play d'abord, l'accès web en lien secondaire ;
+ *   · ordinateur, ou plateforme indéterminée (et sans script) : les deux destinations, chacune nommée.
+ * `sombre` : posé sur le prune (premier écran) — boutons ivoire.
+ */
+const appels = (t, { classe = "", sombre = false, iphone = true } = {}) => `<div class="appels${sombre ? " appels-sombre" : ""} ${classe}">
+        <div class="boutons appels-boutons">
+          <a class="bouton bouton-plein appel-web" href="${APP_WEB}" data-appel="web">${echapper(t.hero.web)}</a>
+          <a class="bouton appel-store" href="${LIEN_GOOGLE_PLAY}" rel="noopener">${echapper(t.hero.googlePlay)} ↗</a>
+          <a class="lien-fleche appel-web-lien" href="${APP_WEB}" data-appel="web">${echapper(t.hero.webLien)}${FLECHE}</a>
+        </div>
+        ${iphone ? `<p class="appel-iphone">${echapper(t.hero.iphone)}</p>` : ""}
+      </div>`;
+
 const telephone = (src, alt) => `<div class="telephone"><img src="/medias/${src}" alt="${echapper(alt)}" loading="lazy" width="600" height="1300"></div>`;
-const boutonGooglePlay = (libelle, classe = "") => `<a class="bouton bouton-plein ${classe}" href="${LIEN_GOOGLE_PLAY}" rel="noopener">${echapper(libelle)} ↗</a>`;
 const FLECHE_BAS = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>`;
 const FLECHE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 const EXTERNE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>`;
@@ -133,7 +161,7 @@ const ongletsGenre = (t) =>
 const APP_WEB = "https://app.capsela.app";
 const lienConnexion = (t, classe) => `<a class="${classe}" href="${APP_WEB}" aria-label="${echapper(t.nav.connexionAria)}">${echapper(t.nav.connexion)}</a>`;
 
-function entete(t, { surAccueil = false, autreLangue = t.autreLangue.lien } = {}) {
+function entete(t, { surAccueil = false, autreLangue = t.autreLangue.lien, surMarques = false } = {}) {
   const n = t.nav;
   // La navigation courte (09/12/2026, maquette validée par la propriétaire) : le dressing et le style ; les marques à droite.
   const ancres = [
@@ -150,7 +178,12 @@ function entete(t, { surAccueil = false, autreLangue = t.autreLangue.lien } = {}
     <a class="lien-marques" href="${t.marques.chemin}">${echapper(n.marques)} ↗</a>
     ${lienConnexion(t, "lien-connexion")}
     <a class="langue" href="${autreLangue}" hreflang="${t.langue === "fr" ? "en" : "fr"}" aria-label="${echapper(t.autreLangue.aria)}">${t.autreLangue.libelle}</a>
-    ${boutonGooglePlay(n.telecharger, "bouton-petit entete-telecharger")}
+    ${
+      // Sur la page des marques (11/12/2026) : « Proposer ma marque », vers le formulaire. Ailleurs : les appels par plateforme.
+      surMarques
+        ? `<a class="bouton bouton-plein bouton-petit entete-proposer" href="#contact">${echapper(n.proposer)}</a>`
+        : `<span class="entete-telecharger"><a class="bouton bouton-plein bouton-petit appel-web" href="${APP_WEB}" data-appel="web">${echapper(n.commencer)}</a><a class="bouton bouton-petit appel-store" href="${LIEN_GOOGLE_PLAY}" rel="noopener">${echapper(n.googlePlay)} ↗</a></span>`
+    }
     <details class="menu-mobile">
       <summary aria-label="${echapper(n.menu)}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
       <nav aria-label="${echapper(n.menu)}">
@@ -168,7 +201,7 @@ const bandeauConsentement = (t) => {
   const c = t.consentement;
   return `<div class="bandeau-consentement" role="region" aria-label="${echapper(c.titre)}" hidden>
   <p class="bandeau-titre">${echapper(c.titre)}</p>
-  <p class="bandeau-texte">${echapper(c.texte)} <a href="/legal/cookies.html">${echapper(c.enSavoirPlus)}</a></p>
+  <p class="bandeau-texte">${echapper(c.texte)} <a href="/legal/cookies">${echapper(c.enSavoirPlus)}</a></p>
   <div class="bandeau-boutons"><button type="button" class="bandeau-refuser" data-consentement="refuse">${echapper(c.refuser)}</button><button type="button" class="bandeau-accepter" data-consentement="accepte">${echapper(c.accepter)}</button></div>
 </div>`;
 };
@@ -177,11 +210,17 @@ function pied(t) {
   return `<footer class="pied">
   <div class="pied-haut">${LOGO(true)}<div class="pied-contact">${lienConnexion(t, "pied-connexion")}<a href="${t.marques.chemin}">${echapper(t.pied.marques)}</a><a href="mailto:${EMAIL_CONTACT}">${echapper(t.pied.contact)}</a></div></div>
   <div class="pied-legal"><span>${echapper(t.pied.legal)}</span>
-    ${t.pied.liens.map((l) => `<a href="/legal/${l.slug}.html">${echapper(l.libelle)}</a>`).join("\n    ")}
+    ${t.pied.liens.map((l) => `<a href="/legal/${l.slug}">${echapper(l.libelle)}</a>`).join("\n    ")}
   </div>
   <div class="pied-droits">${echapper(t.pied.droits)}${ID_MESURE ? ` · <button type="button" class="pied-cookies" data-consentement-ouvrir>${echapper(t.consentement.gerer)}</button>` : ""}</div>
 </footer>`;
 }
+
+/**
+ * LA PLATEFORME DU VISITEUR (11/12/2026), posée avant le premier affichage (script en ligne, pas de bascule visible) : « ios » (iPhone,
+ * iPad, iPad qui se présente comme un Mac), « android », « ordinateur », sinon « inconnu ». styles.css choisit les appels selon elle.
+ */
+const PLATEFORME = `(function(){var u=navigator.userAgent||"",p="ordinateur";if(/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))p="ios";else if(/Android/i.test(u))p="android";else if(/Mobi|Tablet|Silk|KAIOS/i.test(u))p="inconnu";document.documentElement.setAttribute("data-plateforme",p)})()`;
 
 /** `alternatives` : { fr, en } — les deux versions d'une même page (hreflang). */
 function document(t, corps, { titrePage, description, chemin, alternatives = null }) {
@@ -192,15 +231,17 @@ function document(t, corps, { titrePage, description, chemin, alternatives = nul
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${echapper(titrePage)}</title>
 <meta name="description" content="${echapper(description)}">
-<link rel="canonical" href="${chemin}">
+<link rel="canonical" href="${absolue(chemin)}">
+<script>${PLATEFORME}</script>
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" type="image/png" href="/medias/icone-512.png" sizes="512x512">
 <link rel="apple-touch-icon" href="/medias/icone-apple.png">
-${alternatives ? `<link rel="alternate" hreflang="fr" href="${alternatives.fr}"><link rel="alternate" hreflang="en" href="${alternatives.en}"><link rel="alternate" hreflang="x-default" href="${alternatives.fr}">` : ""}
+${alternatives ? `<link rel="alternate" hreflang="fr" href="${absolue(alternatives.fr)}"><link rel="alternate" hreflang="en" href="${absolue(alternatives.en)}"><link rel="alternate" hreflang="x-default" href="${absolue(alternatives.fr)}">` : ""}
+<meta property="og:url" content="${absolue(chemin)}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${echapper(titrePage)}">
 <meta property="og:description" content="${echapper(description)}">
-<meta property="og:image" content="/medias/film-affiche-femme.webp">
+<meta property="og:image" content="${absolue("/medias/film-affiche-femme.webp")}">
 <meta property="og:locale" content="${t.langue === "fr" ? "fr_FR" : "en_GB"}">
 <meta name="theme-color" content="#f3eee5">
 ${ID_MESURE ? `<meta name="capsela-mesure" content="${ID_MESURE}">` : ""}
@@ -245,14 +286,14 @@ function hero(t) {
     const etiquettes = { [suggeree[g]]: { texte: `✦ ${h.legende.suggeree}`, classe: "etiquette-suggeree" } };
     const cp = h.comparateur;
     return `<figure class="hero-look" data-pour="${g}" data-comparateur>
-        <img class="vue-photo" src="/medias/${sc.photo}" alt="${echapper(sc.alt)}" width="900" height="1350"${sc.cadrage ? ` style="object-position:${sc.cadrage}"` : ""}${g === "femme" ? ' fetchpriority="high"' : ' loading="lazy"'}>
+        <img class="vue-photo" src="/medias/${sc.photo}" alt="${echapper(sc.alt)}" width="900" height="1350"${sc.cadrage || sc.cadrageMobile ? ` style="${sc.cadrage ? `--cadrage:${sc.cadrage};` : ""}${sc.cadrageMobile ? `--cadrage-mobile:${sc.cadrageMobile}` : ""}"` : ""}${g === "femme" ? ' fetchpriority="high"' : ' loading="lazy"'}>
         <div class="vue-planche">${planche(g, { etiquettes, alt: c.alt, classe: "planche-ordi" })}${planche(`${g}Mobile`, { etiquettes, alt: c.alt, classe: "planche-mobile" })}</div>
         <div class="comparateur-poignee" aria-hidden="true"><span class="comparateur-pastille"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
-        <input class="comparateur-curseur" type="range" min="0" max="100" step="1" value="50" aria-label="${echapper(cp.aria)}" aria-valuetext="50 %" data-comparateur-curseur>
+        <input class="comparateur-curseur" type="range" min="0" max="100" step="1" value="100" aria-label="${echapper(cp.aria)}" aria-valuetext="100 %" data-comparateur-curseur>
         <figcaption class="hero-look-pied">
           <div><p class="hero-look-sur">${echapper(sc.sur)} · ${echapper(h.exemple)}</p><p class="hero-look-titre">${echapper(sc.titre)}</p></div>
           <div class="comparateur-libelles">
-            <button type="button" data-comparateur-aller="100" aria-pressed="false">${echapper(cp.porte)}</button>
+            <button type="button" data-comparateur-aller="100" aria-pressed="true">${echapper(cp.porte)}</button>
             <button type="button" data-comparateur-aller="0" aria-pressed="false">${echapper(cp.pieces)}</button>
           </div>
         </figcaption>
@@ -263,8 +304,7 @@ function hero(t) {
       <p class="sur">${echapper(h.sur)}</p>
       <h1 class="titre titre-hero">${titre(h.titre)}</h1>
       <p class="texte">${echapper(h.texte)}</p>
-      <div class="boutons">${boutonGooglePlay(h.googlePlay, "hero-cta")}</div>
-      <p class="hero-gratuit">${echapper(h.iphone)}</p>
+      ${appels(t, { classe: "hero-cta", sombre: true })}
     </div>
     <div class="hero-panneau">
       ${ongletsGenre(t)}
@@ -273,12 +313,18 @@ function hero(t) {
   </section></div>`;
 }
 
-/** « Dois-je photographier toute mon armoire ? » : la veste camel en trois temps, la capsule, puis la pièce partenaire. */
+/** Les visuels de la séquence du dressing, par genre : la photo, la pièce détourée, la planche du moteur (planche-accueil.json). */
+const SEQUENCE_DRESSING = {
+  femme: { photo: "elle-pull-corail.webp", hauteurPhoto: 1125, piece: "pull-corail.webp", taillePiece: [580, 657], planche: "veste" },
+  homme: { photo: "lui-dressing.webp", hauteurPhoto: 1350, piece: "p-pull.webp", taillePiece: [608, 800], planche: "vesteHomme" },
+};
+
+/** « Dois-je photographier toute mon armoire ? » : la même pièce en trois temps, la capsule, puis la pièce partenaire. */
 function dressing(t) {
   const d = t.dressing;
   const c = t.capsule;
   const pa = t.partenaire;
-  const [e1, e2, e3] = d.etapes;
+
   const piece = (p) => `<li class="piece-capsule">
           <div class="piece-visuel"><img src="/medias/${p.fichier}" alt="" loading="lazy" width="420" height="520"></div>
           <span class="piece-nom">${echapper(p.nom)}</span>
@@ -294,11 +340,16 @@ function dressing(t) {
       <h2 class="titre">${titre(d.titre)}</h2>
       <p class="texte">${echapper(d.texte)}</p>
     </div>
-    <ol class="etapes" aria-label="${echapper(d.etapesAria)}">
-      ${etape(1, e1, `<img class="etape-photo" src="/medias/elle-pull-corail.webp" alt="${echapper(e1.alt)}" loading="lazy" width="900" height="1125">`)}
-      ${etape(2, e2, `<div class="carte-piece" role="img" aria-label="${echapper(e2.alt)}"><img src="/medias/pull-corail.webp" alt="" loading="lazy" width="580" height="657"><span class="carte-piece-nom">${echapper(d.nomVeste)}</span><span class="carte-piece-sur">${echapper(d.dansDressing)}</span></div>`)}
-      ${etape(3, e3, `<div class="carte-planche">${planche("veste", { alt: e3.alt })}</div>`)}
-    </ol>
+    ${parGenre((g) => {
+      // La même pièce aux trois étapes (11/12/2026) : le pull corail pour une femme, le col roulé noir (543) pour un homme.
+      const [e1, e2, e3] = d.etapes[g];
+      const v = SEQUENCE_DRESSING[g];
+      return `<ol class="etapes" aria-label="${echapper(d.etapesAria[g])}">
+      ${etape(1, e1, `<img class="etape-photo${g === "homme" ? " etape-photo-homme" : ""}" src="/medias/${v.photo}" alt="${echapper(e1.alt)}" loading="lazy" width="900" height="${v.hauteurPhoto}">`)}
+      ${etape(2, e2, `<div class="carte-piece" role="img" aria-label="${echapper(e2.alt)}"><img src="/medias/${v.piece}" alt="" loading="lazy" width="${v.taillePiece[0]}" height="${v.taillePiece[1]}"><span class="carte-piece-nom">${echapper(d.nomVeste[g])}</span><span class="carte-piece-sur">${echapper(d.dansDressing)}</span></div>`)}
+      ${etape(3, e3, `<div class="carte-planche">${planche(v.planche, { alt: e3.alt })}</div>`)}
+    </ol>`;
+    })}
 
     <div class="capsule" id="capsule">
       <div class="capsule-tete">
@@ -313,7 +364,7 @@ function dressing(t) {
         </ul>`)}
         ${parGenre((g) => `<div class="capsule-ecran">${telephone(c.ecran[g], c.ecranAlt)}</div>`)}
       </div>
-      <div class="capsule-pied">${boutonGooglePlay(c.cta)}</div>
+      <div class="capsule-pied">${appels(t, { iphone: false })}</div>
     </div>
 
     <div class="partenaire">
@@ -406,7 +457,7 @@ function premium(t) {
       </article>
     </div>
     <p class="prix-paiement">${echapper(p.paiement)}</p>
-    ${boutonGooglePlay(t.hero.googlePlay)}
+    ${appels(t, { classe: "appels-centre", iphone: false })}
   </section>`;
 }
 
@@ -506,8 +557,7 @@ function accueil(t) {
 
   <section class="final">
     <h2 class="titre">${titre(t.final.titre)}</h2>
-    <div class="boutons boutons-centre">${boutonGooglePlay(t.hero.googlePlay)}</div>
-    <p class="statut-iphone">${echapper(t.hero.iphone)}</p>
+    ${appels(t, { classe: "appels-centre" })}
   </section>
 </main>
 ${pied(t)}`;
@@ -527,14 +577,14 @@ function pageMarques(t, autre) {
         <span class="fiche-mention">${echapper(ex.fiche.mention)}</span>
       </div>`;
   const c = m.contact;
-  const corps = `${entete(t, { autreLangue: autre })}
+  const corps = `${entete(t, { autreLangue: autre, surMarques: true })}
 <main class="marques">
   <section class="marques-hero">
     <p class="sur">${echapper(m.sur)}</p>
     <h1 class="titre titre-hero">${titre(m.titre)}</h1>
     <p class="texte texte-centre">${echapper(m.texte)}</p>
     <div class="boutons boutons-centre">
-      <a class="bouton bouton-plein" href="#contact">${echapper(m.cta)}</a>
+      <a class="bouton bouton-plein hero-cta" href="#contact">${echapper(m.cta)}</a>
       <a class="lien-fleche" href="#exemple">${echapper(m.voirExemple)}${FLECHE_BAS}</a>
     </div>
   </section>
@@ -573,12 +623,15 @@ function pageMarques(t, autre) {
 
   <section class="marques-contact" id="contact">
     <h2 class="titre">${titre(c.titre)}</h2>
-    <form class="formulaire-marque" action="mailto:${EMAIL_CONTACT}" method="post" enctype="text/plain" data-email="${EMAIL_CONTACT}" data-objet="${echapper(c.objet)}" data-corps="${echapper(c.corps)}">
-      <label>${echapper(c.marque)}<input name="marque" type="text" autocomplete="organization" required></label>
-      <label>${echapper(c.site)}<input name="site" type="text" inputmode="url" autocomplete="url" placeholder="https://" required></label>
-      <label>${echapper(c.email)}<input name="email" type="email" autocomplete="email" required></label>
+    <form class="formulaire-marque" action="mailto:${EMAIL_CONTACT}" method="post" enctype="text/plain" data-envoi="${ENVOI_MARQUE}" data-langue="${t.langue}" data-texte-envoi="${echapper(c.envoi)}">
+      <label>${echapper(c.marque)}<input name="marque" type="text" autocomplete="organization" maxlength="120" required></label>
+      <label>${echapper(c.site)}<input name="site" type="text" inputmode="url" autocomplete="url" placeholder="https://" maxlength="300" required></label>
+      <label>${echapper(c.email)}<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
+      <label class="champ-piege" aria-hidden="true">${echapper(c.piege)}<input name="adresse" type="text" tabindex="-1" autocomplete="off"></label>
+      <p class="formulaire-echec" role="alert" hidden>${echapper(c.echec)}</p>
       <button class="bouton bouton-plein" type="submit">${echapper(c.bouton)}</button>
     </form>
+    <div class="formulaire-recu" role="status" tabindex="-1" hidden><p class="formulaire-recu-titre">${echapper(c.recu)}</p><p>${echapper(c.recuTexte)}</p></div>
     <p class="contact-repli">${echapper(c.repli)} <a href="mailto:${EMAIL_CONTACT}?subject=${encodeURIComponent(c.objet)}">${EMAIL_CONTACT}</a></p>
   </section>
 </main>
@@ -596,7 +649,7 @@ function rendreInline(morceaux) {
       if (m.type === "code") return `<code>${echapper(m.text)}</code>`;
       if (m.type === "link") {
         // Un lien vers une page légale de l'app (/legal/x) devient la page du site (/legal/x.html).
-        const href = /^\/legal\/[a-z-]+$/.test(m.href) ? `${m.href}.html` : m.href;
+        const href = m.href;
         return `<a href="${echapper(href)}">${rendreInline(m.children)}</a>`;
       }
       return "";
@@ -625,7 +678,8 @@ function pageLegale(t, doc) {
 ${rendreBlocs(lireMarkdown(source))}
 </main>
 ${pied(t)}`;
-  return document(t, corps, { titrePage: `${doc.titre} | Capsela`, description: doc.sousTitre, chemin: `/legal/${doc.slug}.html` });
+  // cleanUrls (site/vercel.json) : la page est servie à /legal/<slug>, son adresse canonique.
+  return document(t, corps, { titrePage: `${doc.titre} | Capsela`, description: doc.sousTitre, chemin: `/legal/${doc.slug}` });
 }
 
 rmSync(DIST, { recursive: true, force: true });
@@ -646,4 +700,23 @@ for (const [t, autre] of [[TEXTES.fr, TEXTES.en.marques.chemin], [TEXTES.en, TEX
   writeFileSync(join(DIST, t.marques.chemin, "index.html"), pageMarques(t, autre));
 }
 for (const doc of DOCUMENTS_LEGAUX) writeFileSync(join(DIST, "legal", `${doc.slug}.html`), pageLegale(TEXTES.fr, doc));
-console.log(`Site construit : 2 accueils, 2 pages marques, ${DOCUMENTS_LEGAUX.length} pages légales, dans ${DIST}`);
+
+/**
+ * LE SITEMAP ET LE ROBOTS.TXT (11/12/2026, brief « site vitrine », 5) : les pages publiques, en URL absolues sur www.capsela.app ; l'accueil
+ * et la page des marques avec leur traduction (xhtml:link). Les textes légaux n'existent qu'en français.
+ */
+const paires = [
+  ["/", "/en/"],
+  [TEXTES.fr.marques.chemin, TEXTES.en.marques.chemin],
+];
+const urlSitemap = (loc, alt) =>
+  `  <url><loc>${absolue(loc)}</loc>${alt ? `<xhtml:link rel="alternate" hreflang="fr" href="${absolue(alt.fr)}"/><xhtml:link rel="alternate" hreflang="en" href="${absolue(alt.en)}"/><xhtml:link rel="alternate" hreflang="x-default" href="${absolue(alt.fr)}"/>` : ""}</url>`;
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${paires.flatMap(([fr, en]) => [urlSitemap(fr, { fr, en }), urlSitemap(en, { fr, en })]).join("\n")}
+${DOCUMENTS_LEGAUX.map((doc) => urlSitemap(`/legal/${doc.slug}`)).join("\n")}
+</urlset>
+`;
+writeFileSync(join(DIST, "sitemap.xml"), sitemap);
+writeFileSync(join(DIST, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${absolue("/sitemap.xml")}\n`);
+console.log(`Site construit : 2 accueils, 2 pages marques, ${DOCUMENTS_LEGAUX.length} pages légales, sitemap.xml et robots.txt, dans ${DIST}`);

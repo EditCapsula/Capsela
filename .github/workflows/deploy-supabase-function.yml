@@ -50,7 +50,9 @@ jobs:
             # terminal) — sans ce drapeau, rien n'est déployé et le workflow échoue (« Re-run with --yes to confirm »).
             # revenuecat-webhook (17/11/2026) : appelée par RevenueCat, sans jeton Supabase ; l'en-tête Authorization configuré dans
             # RevenueCat, comparé au secret REVENUECAT_WEBHOOK_SECRET, tient lieu d'authentification (_shared/revenuecat.ts).
-            if [ "$name" = "video-recompense" ] || [ "$name" = "revenuecat-webhook" ]; then
+            # demande-marque (11/12/2026) : le formulaire de la page Marques du site vitrine, envoyé par une personne sans compte ;
+            # origine du site, champ piège, champs vérifiés et plafond par adresse tiennent lieu de garde-fous (_shared/demandeMarque.ts).
+            if [ "$name" = "video-recompense" ] || [ "$name" = "revenuecat-webhook" ] || [ "$name" = "demande-marque" ]; then
               supabase functions deploy "$name" --project-ref tkrbzrazejrxavtfspll --no-verify-jwt --yes
             else
               supabase functions deploy "$name" --project-ref tkrbzrazejrxavtfspll --yes
