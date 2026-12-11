@@ -316,7 +316,7 @@ function hero(t) {
 /** Les visuels de la séquence du dressing, par genre : la photo, la pièce détourée, la planche du moteur (planche-accueil.json). */
 const SEQUENCE_DRESSING = {
   femme: { photo: "elle-pull-corail.webp", hauteurPhoto: 1125, piece: "pull-corail.webp", taillePiece: [580, 657], planche: "veste" },
-  homme: { photo: "lui-dressing.webp", hauteurPhoto: 1350, piece: "p-pull.webp", taillePiece: [608, 800], planche: "vesteHomme" },
+  homme: { photo: "lui-chemise-pexels.webp", hauteurPhoto: 1350, piece: "p-chemise-carreaux.webp", taillePiece: [676, 800], planche: "vesteHomme" },
 };
 
 /** « Dois-je photographier toute mon armoire ? » : la même pièce en trois temps, la capsule, puis la pièce partenaire. */
@@ -341,7 +341,7 @@ function dressing(t) {
       <p class="texte">${echapper(d.texte)}</p>
     </div>
     ${parGenre((g) => {
-      // La même pièce aux trois étapes (11/12/2026) : le pull corail pour une femme, le col roulé noir (543) pour un homme.
+      // La même pièce aux trois étapes (11/12/2026) : le pull corail pour une femme, la chemise à carreaux (1470) pour un homme.
       const [e1, e2, e3] = d.etapes[g];
       const v = SEQUENCE_DRESSING[g];
       return `<ol class="etapes" aria-label="${echapper(d.etapesAria[g])}">

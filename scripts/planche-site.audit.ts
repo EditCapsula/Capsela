@@ -51,10 +51,11 @@ const PANTALON: Piece = { fichier: "cf-pantalon.webp", id: 159, cat: "pantalon",
 const BOTTINES: Piece = { fichier: "cf-bottines.webp", id: 588, cat: "chaussures", subtype: "Bottines", name: "Bottines en cuir cognac", ratio: 0.923 };
 /*
  * LA SÉQUENCE DU DRESSING POUR UN HOMME (11/12/2026, brief « site vitrine » : « pour Homme, utilise les visuels disponibles correspondant au
- * même vêtement masculin sur les trois étapes »). La photo lui-dressing a été générée à partir de la pièce 543 (scripts/pub/images-pub.json),
- * détourée dans p-pull : le même col roulé noir, photographié, détouré, puis associé ici. Ratios mesurés sur la partie visible des fichiers.
+ * même vêtement masculin sur les trois étapes »). La photo Pexels 7621039 (site/README.md), un homme qui photographie sa chemise à carreaux ;
+ * la pièce 1470, ajoutée au catalogue le même jour pour elle, visuel généré puis validé contre la photo par la propriétaire (« ok pour le
+ * visuel ») et détouré dans p-chemise-carreaux. Ratio mesuré sur la partie visible du fichier.
  */
-const COL_ROULE_NOIR: Piece = { fichier: "p-pull.webp", id: 543, cat: "haut", subtype: "Pull", name: "Col roulé fin noir", ratio: 0.754 };
+const CHEMISE_CARREAUX: Piece = { fichier: "p-chemise-carreaux.webp", id: 1470, cat: "haut", subtype: "Chemise", name: "Chemise à carreaux bleue à poches", ratio: 0.845 };
 const PANTALON_HOMME: Piece = { fichier: "p-pantalon.webp", id: 128, cat: "pantalon", subtype: "Pantalon", name: "Pantalon à pinces beige", ratio: 0.514 };
 const CHELSEA: Piece = { fichier: "p-bottines.webp", id: 702, cat: "chaussures", subtype: "Bottines", name: "Chelsea boots marron", ratio: 1.153 };
 const MANTEAU_CAMEL: Piece = { fichier: "p-manteau.webp", id: 370, cat: "manteau", name: "Manteau long camel", ratio: 0.654 };
@@ -76,7 +77,7 @@ test("planches de l'accueil du site", () => {
     hommeMobile: planche(TENUES.homme.filter((p) => p.cat !== "sac"), "hero-home"),
     femmeMobile: planche(TENUES.femme.filter((p) => p.cat !== "sac"), "hero-home"),
     veste: planche([PULL_CORAIL, PANTALON, BOTTINES, CABAS]),
-    vesteHomme: planche([COL_ROULE_NOIR, PANTALON_HOMME, CHELSEA, MANTEAU_CAMEL]),
+    vesteHomme: planche([CHEMISE_CARREAUX, PANTALON_HOMME, CHELSEA, MANTEAU_CAMEL]),
   };
   writeFileSync("site/planche-accueil.json", JSON.stringify(sortie, null, 2) + "\n");
   console.log(JSON.stringify(Object.fromEntries(Object.entries(sortie).filter(([k]) => !k.startsWith("_") && k !== "contexte").map(([k, v]) => [k, (v as { pieces: { fichier: string }[] }).pieces.map((p) => p.fichier)]))));

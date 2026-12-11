@@ -164,9 +164,9 @@ export const TEXTES = {
       titre: "Ton pull préféré.\n*De nouvelles façons de le porter.*",
       // Raccourci le 11/12/2026 (brief « site vitrine », 3) : les deux informations utiles, une photo suffit, le dressing s'enrichit au fil du temps.
       texte: "Une photo suffit pour commencer : Capsela détoure ta pièce et l'associe à tes autres vêtements. Ajoute le reste de ton dressing à ton rythme.",
-      // LA MÊME PIÈCE EN TROIS TEMPS, POUR CHAQUE GENRE (11/12/2026) : le pull corail pour une femme ; pour un homme, le col roulé noir de
-      // la photo lui-dressing (pièce 543), détouré dans p-pull, puis associé par le moteur de l'app (planche « vesteHomme »).
-      etapesAria: { femme: "Un pull corail, de la photo à la tenue", homme: "Un col roulé noir, de la photo à la tenue" },
+      // LA MÊME PIÈCE EN TROIS TEMPS, POUR CHAQUE GENRE (11/12/2026) : le pull corail pour une femme ; pour un homme, la chemise à carreaux
+      // de la photo Pexels 7621039 (pièce 1470), détourée dans p-chemise-carreaux, puis associée par le moteur de l'app (planche « vesteHomme »).
+      etapesAria: { femme: "Un pull corail, de la photo à la tenue", homme: "Une chemise à carreaux, de la photo à la tenue" },
       etapes: {
         femme: [
           { titre: "Tu le photographies", texte: "Une photo suffit.", alt: "Une femme tient devant elle un pull ajouré corail, un téléphone posé sur un trépied à côté" },
@@ -174,12 +174,12 @@ export const TEXTES = {
           { titre: "Tu le retrouves dans ta tenue", texte: "Avec un pantalon à pinces, des bottines et un cabas.", alt: "Le pull corail dans une tenue : pantalon beige à pinces, bottines et cabas cognac" },
         ],
         homme: [
-          { titre: "Tu le photographies", texte: "Une photo suffit.", alt: "Un homme photographie avec son téléphone un col roulé noir posé à plat sur son lit" },
-          { titre: "Capsela le détoure", texte: "Le fond disparaît, le col roulé rejoint ton dressing.", alt: "Le même col roulé noir, détouré, tel qu'il apparaît dans le dressing" },
-          { titre: "Tu le retrouves dans ta tenue", texte: "Avec un pantalon à pinces, des chelsea boots et un manteau camel.", alt: "Le col roulé noir dans une tenue : pantalon beige à pinces, chelsea boots marron et manteau long camel" },
+          { titre: "Tu la photographies", texte: "Une photo suffit.", alt: "Un homme photographie avec son téléphone une chemise à carreaux bleue suspendue à un cintre" },
+          { titre: "Capsela la détoure", texte: "Le fond disparaît, la chemise rejoint ton dressing.", alt: "La même chemise à carreaux bleue, détourée, telle qu'elle apparaît dans le dressing" },
+          { titre: "Tu la retrouves dans ta tenue", texte: "Avec un pantalon à pinces, des chelsea boots et un manteau camel.", alt: "La chemise à carreaux bleue dans une tenue : pantalon beige à pinces, chelsea boots marron et manteau long camel" },
         ],
       },
-      nomVeste: { femme: "Pull ajouré corail", homme: "Col roulé fin noir" },
+      nomVeste: { femme: "Pull ajouré corail", homme: "Chemise à carreaux bleue" },
       dansDressing: "Dans ton dressing",
     },
     capsule: {
@@ -470,7 +470,7 @@ export const TEXTES = {
       sur: "My wardrobe",
       titre: "Your favourite jumper.\n*New ways to wear it.*",
       texte: "One photo is enough to start: Capsela cuts out your piece and pairs it with the rest of your clothes. Add the rest of your wardrobe at your own pace.",
-      etapesAria: { femme: "A coral jumper, from photo to outfit", homme: "A black roll-neck, from photo to outfit" },
+      etapesAria: { femme: "A coral jumper, from photo to outfit", homme: "A check shirt, from photo to outfit" },
       etapes: {
         femme: [
           { titre: "You take a photo", texte: "One photo is enough.", alt: "A woman holds up a coral openwork jumper, a phone on a tripod beside her" },
@@ -478,12 +478,12 @@ export const TEXTES = {
           { titre: "You find it in your outfit", texte: "With pleated trousers, ankle boots and a tote.", alt: "The coral jumper in an outfit: beige pleated trousers, cognac ankle boots and tote" },
         ],
         homme: [
-          { titre: "You take a photo", texte: "One photo is enough.", alt: "A man photographs with his phone a black roll-neck laid flat on his bed" },
-          { titre: "Capsela cuts it out", texte: "The background disappears, the roll-neck joins your wardrobe.", alt: "The same black roll-neck, cut out, as it appears in the wardrobe" },
-          { titre: "You find it in your outfit", texte: "With pleated trousers, Chelsea boots and a camel coat.", alt: "The black roll-neck in an outfit: beige pleated trousers, brown Chelsea boots and long camel coat" },
+          { titre: "You take a photo", texte: "One photo is enough.", alt: "A man photographs with his phone a blue check shirt hanging on a hanger" },
+          { titre: "Capsela cuts it out", texte: "The background disappears, the shirt joins your wardrobe.", alt: "The same blue check shirt, cut out, as it appears in the wardrobe" },
+          { titre: "You find it in your outfit", texte: "With pleated trousers, Chelsea boots and a camel coat.", alt: "The blue check shirt in an outfit: beige pleated trousers, brown Chelsea boots and long camel coat" },
         ],
       },
-      nomVeste: { femme: "Coral openwork jumper", homme: "Fine black roll-neck" },
+      nomVeste: { femme: "Coral openwork jumper", homme: "Blue check shirt" },
       dansDressing: "In your wardrobe",
     },
     capsule: {
