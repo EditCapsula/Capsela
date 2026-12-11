@@ -117,7 +117,8 @@ export const TEXTES = {
       googlePlay: "Télécharger sur Google Play",
       // LES DESTINATIONS PAR PLATEFORME (11/12/2026, brief « site vitrine », 1) : l'app web (app.capsela.app, « Commencer » pour une
       // nouvelle personne) en premier sur iPhone et iPad, Google Play en premier sur Android, les deux sur ordinateur (construire.mjs, appels).
-      web: "Commencer dans mon navigateur",
+      // 11/12/2026, demandé : « Remplace “Commencer dans mon navigateur” par “commencer” ».
+      web: "Commencer",
       webLien: "Ou commencer dans ton navigateur",
       voirTenue: "Voir une tenue du jour",
       iphone: "Version iPhone bientôt disponible",
@@ -424,7 +425,7 @@ export const TEXTES = {
       titre: "What are you wearing\n*today?*",
       texte: "Every morning, Capsela builds an outfit from your wardrobe and your style, around the weather and what you have planned.",
       googlePlay: "Get it on Google Play",
-      web: "Start in my browser",
+      web: "Get started",
       webLien: "Or start in your browser",
       voirTenue: "See an outfit of the day",
       iphone: "iPhone version coming soon",

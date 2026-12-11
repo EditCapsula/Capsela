@@ -124,7 +124,7 @@ const compoPartenaire = ({ alt, dressing, partenaire }) => `<div class="compo-pa
 /**
  * LES APPELS À COMMENCER (11/12/2026, brief « site vitrine », 1) : l'app web (« Commencer » y crée un compte) et Google Play, posés
  * tous les deux ; le script de l'en-tête (document, PLATEFORME) marque <html data-plateforme>, et styles.css choisit :
- *   · iPhone et iPad : « Commencer dans mon navigateur » en bouton principal, la mention de la version iPhone à venir en texte ;
+ *   · iPhone et iPad : « Commencer » (l’app web) en bouton principal, la mention de la version iPhone à venir en texte ;
  *   · Android : Google Play d'abord, l'accès web en lien secondaire ;
  *   · ordinateur, ou plateforme indéterminée (et sans script) : les deux destinations, chacune nommée.
  * `sombre` : posé sur le prune (premier écran) — boutons ivoire.

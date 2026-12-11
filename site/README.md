@@ -83,7 +83,7 @@ question. Événements : `clic_store` (`store`, `emplacement`), `clic_web` (`emp
 ## Les appels par plateforme (11/12/2026)
 
 Le script en ligne de l'en-tête (`PLATEFORME`, `construire.mjs`) marque `<html data-plateforme>` avant le premier affichage ; `styles.css`
-choisit : iPhone et iPad, « Commencer dans mon navigateur » (app.capsela.app) en bouton principal et « Version iPhone bientôt disponible »
+choisit : iPhone et iPad, « Commencer » (app.capsela.app, libellé du 11/12/2026) en bouton principal et « Version iPhone bientôt disponible »
 en texte ; Android, Google Play d'abord et l'accès web en lien ; ordinateur ou plateforme inconnue (et sans script), les deux. Même
 logique au premier écran, dans l'en-tête au défilement, à la capsule, à Premium et au dernier appel. « Se connecter » reste pour les
 comptes existants. Quand l'app iPhone sera publique : un bouton App Store dans `appels` (`construire.mjs`), et retirer `hero.iphone`.
