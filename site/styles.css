@@ -423,25 +423,33 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .prix-montant { font-family: var(--sans); font-size: 30px; font-weight: 600; letter-spacing: -.01em; color: var(--encre); }
 .prix-periode { font-size: 14px; color: var(--encre-douce); }
 .prix-note { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
-/* L'œil de Capsela en exemple (11/12/2026) : la photo et l'avis rendu par l'app, côte à côte sur ordinateur. */
-.oeil { margin: clamp(40px, 6vw, 64px) 0 0; text-align: left; }
-.oeil-tete { text-align: center; max-width: 640px; margin: 0 auto; }
+/* L'œil de Capsela en exemple (11/12/2026) : le texte à gauche, l'écran de l'app dans un téléphone à droite ; empilés sur téléphone. */
+.oeil { margin: clamp(40px, 6vw, 64px) 0 0; display: grid; gap: 28px; align-items: center; justify-items: center; text-align: center; }
+@media (min-width: 760px) { .oeil { grid-template-columns: minmax(0, 1fr) auto; gap: 56px; text-align: left; justify-items: start; } }
 .oeil-tete .texte { margin-inline: auto; }
-.oeil-corps { display: grid; gap: 18px; margin-top: 28px; align-items: start; }
-@media (min-width: 760px) { .oeil-corps { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 28px; align-items: center; } }
-.oeil-photo { width: 100%; border-radius: 26px; }
-.oeil-avis { background: var(--carte); border: 1px solid var(--filet); border-radius: 26px; padding: 24px; }
-.oeil-verdict-sur, .oeil-fonctionne { margin: 0; font-size: 11.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--encre); }
-.oeil-verdict { margin: 6px 0 12px; font-family: var(--serif); font-size: 34px; line-height: 1.1; font-variation-settings: "opsz" 11; }
-.oeil-verdict em { font-style: italic; color: var(--terracotta); }
-.oeil-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.oeil-tags li { padding: 6px 12px; border-radius: 999px; background: var(--hero); font-size: 13.5px; color: var(--encre-douce); }
-.oeil-resume { margin: 16px 0 20px; font-size: 16px; line-height: 1.6; color: var(--encre); }
-.oeil-atouts { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.oeil-atouts li { display: flex; flex-direction: column; gap: 2px; padding-left: 14px; border-left: 2px solid var(--terracotta-charte); }
-.oeil-atouts strong { font-size: 15.5px; font-weight: 600; }
-.oeil-atouts span { font-size: 14.5px; color: var(--encre-douce); line-height: 1.5; }
-.oeil-mention { margin: 14px 0 0; font-size: 12.5px; font-style: italic; color: var(--muted); text-align: center; }
+@media (min-width: 760px) { .oeil-tete .texte { margin-inline: 0; } }
+.oeil-mention { margin: 14px 0 0; font-size: 12.5px; font-style: italic; color: var(--muted); }
+.telephone-oeil { width: min(300px, 82vw); }
+/* L'écran : les proportions d'un téléphone, le contenu défile à l'intérieur. */
+.ecran-oeil { aspect-ratio: 9 / 18.5; overflow-y: auto; mask-image: linear-gradient(to bottom, #000 86%, transparent); -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent); overscroll-behavior: contain; scrollbar-width: none; border-radius: 29px; background: var(--creme); padding: 18px 14px 56px; text-align: left; }
+.ecran-oeil::-webkit-scrollbar { display: none; }
+.ecran-oeil:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; }
+.ecran-titre { margin: 0; font-family: var(--serif); font-size: 21px; line-height: 1.2; font-variation-settings: "opsz" 11; }
+.ecran-titre em { font-style: italic; color: var(--terracotta); }
+.ecran-premium { display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 999px; background: var(--hero); font-size: 9.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--terracotta); }
+.ecran-photo { width: 60%; margin: 10px auto 0; border-radius: 16px; }
+.ecran-carte { margin-top: 12px; padding: 12px; border-radius: 16px; background: var(--carte); border: 1px solid var(--filet); }
+.ecran-sur { margin: 0; font-size: 9.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--encre); }
+.ecran-verdict { margin: 4px 0 8px; font-family: var(--serif); font-size: 22px; line-height: 1.15; font-variation-settings: "opsz" 11; }
+.ecran-verdict em { font-style: italic; color: var(--terracotta); }
+.ecran-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.ecran-tags li { padding: 3px 8px; border-radius: 999px; background: var(--hero); font-size: 10.5px; color: var(--encre-douce); }
+.ecran-resume { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--encre); }
+.ecran-fonctionne { margin-top: 14px; }
+.ecran-atouts { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.ecran-atouts li { display: flex; flex-direction: column; padding-left: 10px; border-left: 2px solid var(--terracotta-charte); }
+.ecran-atouts strong { font-size: 13px; font-weight: 600; }
+.ecran-atouts span { font-size: 11.5px; line-height: 1.45; color: var(--encre-douce); }
 .prix-paiement { margin: 22px 0 26px; font-size: 14px; color: var(--muted); }
 
 /* FAQ */

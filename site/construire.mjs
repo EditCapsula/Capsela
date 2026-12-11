@@ -440,22 +440,27 @@ function avance(t) {
 
 /**
  * L'ŒIL DE CAPSELA EN EXEMPLE (11/12/2026, brief « site vitrine », 6) : une photo de tenue et l'avis que l'app a rendu sur elle, repris
- * mot pour mot (textes.mjs, premium.oeil). Mise en page de l'écran de l'app : le verdict, ses étiquettes, le résumé, « Ce qui fonctionne ».
+ * mot pour mot (textes.mjs, premium.oeil), DANS UN TÉLÉPHONE (demandé le même jour : « il faut que tu mettes l'avis dans un téléphone ») :
+ * l'écran de l'app recomposé en HTML (titre, photo, verdict, « Ce qui fonctionne »), traduisible et net à toutes les tailles. L'écran
+ * défile au doigt, à la molette ou au clavier.
  */
 const oeilDeCapsela = (o) => `<div class="oeil">
-      <div class="oeil-tete"><p class="sur">${echapper(o.sur)}</p><h3 class="titre titre-moyen">${titre(o.titre)}</h3><p class="texte">${echapper(o.texte)}</p></div>
-      <div class="oeil-corps">
-        <img class="oeil-photo" src="/medias/oeil-exemple-femme.webp" alt="${echapper(o.photoAlt)}" loading="lazy" width="800" height="1032">
-        <div class="oeil-avis">
-          <p class="oeil-verdict-sur">✦ ${echapper(o.verdictSur)}</p>
-          <p class="oeil-verdict">${titre(o.verdict)}</p>
-          <ul class="oeil-tags" role="list">${o.tags.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul>
-          <p class="oeil-resume">${echapper(o.resume)}</p>
-          <p class="oeil-fonctionne">✦ ${echapper(o.fonctionne)}</p>
-          <ul class="oeil-atouts" role="list">${o.atouts.map((a) => `<li><strong>${echapper(a.titre)}</strong><span>${echapper(a.texte)}</span></li>`).join("")}</ul>
+      <div class="oeil-tete"><p class="sur">${echapper(o.sur)}</p><h3 class="titre titre-moyen">${titre(o.titre)}</h3><p class="texte">${echapper(o.texte)}</p><p class="oeil-mention">${echapper(o.mention)}</p></div>
+      <div class="telephone telephone-oeil">
+        <div class="ecran-oeil" tabindex="0" role="region" aria-label="${echapper(o.ecranAria)}">
+          <p class="ecran-titre">${titre(o.ecranTitre)}</p>
+          <span class="ecran-premium">✦ Premium</span>
+          <img class="ecran-photo" src="/medias/oeil-exemple-femme.webp" alt="${echapper(o.photoAlt)}" loading="lazy" width="800" height="1032">
+          <div class="ecran-carte">
+            <p class="ecran-sur">✦ ${echapper(o.verdictSur)}</p>
+            <p class="ecran-verdict">${titre(o.verdict)}</p>
+            <ul class="ecran-tags" role="list">${o.tags.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul>
+            <p class="ecran-resume">${echapper(o.resume)}</p>
+          </div>
+          <p class="ecran-sur ecran-fonctionne">✦ ${echapper(o.fonctionne)}</p>
+          <ul class="ecran-atouts" role="list">${o.atouts.map((a) => `<li><strong>${echapper(a.titre)}</strong><span>${echapper(a.texte)}</span></li>`).join("")}</ul>
         </div>
       </div>
-      <p class="oeil-mention">${echapper(o.mention)}</p>
     </div>`;
 
 function premium(t) {

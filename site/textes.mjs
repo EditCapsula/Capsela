@@ -312,6 +312,8 @@ export const TEXTES = {
       oeil: {
         sur: "L'œil de Capsela · Premium",
         titre: "Un regard *sur ta tenue.*",
+        ecranTitre: "L'œil de *Capsela.*",
+        ecranAria: "L'écran de L'œil de Capsela, avec l'avis rendu sur la photo d'une tenue, à faire défiler",
         texte: "Photographie ta tenue : Capsela te dit ce qui fonctionne, ce que tu pourrais ajuster et quoi essayer.",
         photoAlt: "Une femme en béret noir, veste en tweed noire portée sur les épaules, chemise blanche à col brodé, pantalon noir à pinces et escarpins",
         verdictSur: "Le verdict",
@@ -634,6 +636,8 @@ export const TEXTES = {
       oeil: {
         sur: "L'œil de Capsela · Premium",
         titre: "A fresh eye *on your outfit.*",
+        ecranTitre: "L'œil de *Capsela.*",
+        ecranAria: "The L'œil de Capsela screen, with the feedback given on a photo of an outfit, scrollable",
         texte: "Take a photo of your outfit: Capsela tells you what works, what you could adjust and what to try.",
         photoAlt: "A woman in a black beret, a black tweed jacket over her shoulders, a white shirt with an embroidered collar, black pleated trousers and pumps",
         verdictSur: "The verdict",
