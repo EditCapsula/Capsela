@@ -451,6 +451,7 @@ export const EN: Record<string, string> = {
   "Une pièce qui brille, le reste sobre": "One piece that shines, the rest understated",
   "Esprit de Noël": "Christmas spirit",
   "Pour le repas de Noël et le brunch": "For Christmas dinner and brunch",
+  "Je compose ta tenue…": "Putting your outfit together…",
   "Jacquard, flocons, couleurs de Noël": "Jacquard, snowflakes, Christmas colours",
   "Sans pull de Noël": "No Christmas jumper",
   "Oui, mais discret": "Yes, but subtle",

@@ -35,7 +35,18 @@ const FONDU = 36;
  */
 export type FormeOccasions = "onglets" | "segmente" | "pastilles";
 
-export default function SelecteurOccasion({ forme = "pastilles" }: { forme?: FormeOccasions } = {}) {
+/**
+ * LES OCCASIONS DE L'ÉDITION FÊTES (11/12/2026, demandé : « depuis la page tenue du réveillon, je clique sur une autre occasion, je retombe
+ * sur les tenues du jour » — option A) : sur la tenue d'un évènement, la ligne propose les occasions de l'édition (Repas de Noël, Brunch,
+ * Réveillon, Soirée de fêtes) à la place de celles du quotidien ; en toucher une recompose la tenue de cet évènement (TenuesScreen).
+ */
+export interface OccasionsDeFete {
+  liste: { cle: string; libelle: string }[];
+  actif: string;
+  choisir: (cle: string) => void;
+}
+
+export default function SelecteurOccasion({ forme = "pastilles", fetes }: { forme?: FormeOccasions; fetes?: OccasionsDeFete } = {}) {
   const { state, actions } = useCapsela();
   const [feuilleOuverte, setFeuilleOuverte] = useState(false);
   const ligne = useRef<HTMLDivElement>(null);
@@ -50,15 +61,16 @@ export default function SelecteurOccasion({ forme = "pastilles" }: { forme?: For
     const droite = onglet.offsetLeft + onglet.offsetWidth + FONDU - el.clientWidth;
     if (el.scrollLeft > gauche) el.scrollLeft = gauche;
     else if (el.scrollLeft < droite) el.scrollLeft = droite;
-  }, [state.occasion]);
+  }, [state.occasion, fetes?.actif]);
 
   const sousChoix: {
     titre: string;
     valeurs: readonly (WorkMode | DateContext | TravelMode)[];
     courant: WorkMode | DateContext | TravelMode;
     choisir: (v: string) => void;
-  } | null =
-    state.occasion === "travail_formel"
+  } | null = fetes
+    ? null
+    : state.occasion === "travail_formel"
       ? {
           // « Où travailles-tu aujourd'hui ? » (brief) ne couvre pas « Entretien » : le titre d'avant reste (14/10/2026).
           titre: t("Quel type de journée ?"),
@@ -92,11 +104,14 @@ export default function SelecteurOccasion({ forme = "pastilles" }: { forme?: For
     const pas = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (!pas) return;
     e.preventDefault();
-    const suivant = (index + pas + OCCASIONS.length) % OCCASIONS.length;
-    actions.setOccasion(OCCASIONS[suivant][0]);
+    const suivant = (index + pas + lignes.length) % lignes.length;
+    choisirLigne(lignes[suivant][0]);
     ligne.current?.querySelectorAll<HTMLElement>('[role="tab"]')[suivant]?.focus();
   };
-  const indexActif = OCCASIONS.findIndex(([k]) => k === state.occasion);
+  const lignes: (readonly [string, string])[] = fetes ? fetes.liste.map((o) => [o.cle, o.libelle] as const) : OCCASIONS.map(([k, l]) => [k, l] as const);
+  const actifLigne = fetes ? fetes.actif : state.occasion;
+  const choisirLigne = (k: string) => (fetes ? fetes.choisir(k) : actions.setOccasion(k as OccasionKey));
+  const indexActif = lignes.findIndex(([k]) => k === actifLigne);
 
   return (
     <>
@@ -114,8 +129,8 @@ export default function SelecteurOccasion({ forme = "pastilles" }: { forme?: For
           style={{ paddingLeft: PAD_GAUCHE, paddingRight: forme === "pastilles" ? PAD_GAUCHE : FONDU, overscrollBehaviorX: "contain", scrollbarWidth: "none" }}
         >
           <div className={forme === "segmente" ? "flex flex-shrink-0 rounded-full p-[3px] gap-[2px]" : "contents"} style={forme === "segmente" ? { background: "var(--color-warm-bg)", border: "1px solid var(--color-border)" } : undefined}>
-          {OCCASIONS.map(([key, label], i) => {
-            const actif = state.occasion === key;
+          {lignes.map(([key, label], i) => {
+            const actif = actifLigne === key;
             return (
               <button
                 key={key}
@@ -123,7 +138,7 @@ export default function SelecteurOccasion({ forme = "pastilles" }: { forme?: For
                 aria-selected={actif}
                 // "all" (aucune occasion choisie) : le premier onglet reste atteignable au clavier.
                 tabIndex={actif || (indexActif < 0 && i === 0) ? 0 : -1}
-                onClick={() => actions.setOccasion(key as OccasionKey)}
+                onClick={() => choisirLigne(key)}
                 onKeyDown={(e) => auClavier(e, i)}
                 className={
                   forme === "onglets"

@@ -15,11 +15,14 @@ import { PlansDuJour, usePlanApplique } from "@/components/PlansDuJour";
 import { FlatLayCapsela } from "@/components/FlatLayCapsela";
 import { useOuvrirPiece } from "@/components/useOuvrirPiece";
 import { useQuotaTenues } from "@/components/QuotaTenues";
-import SelecteurOccasion from "@/components/SelecteurOccasion";
+import SelecteurOccasion, { type OccasionsDeFete } from "@/components/SelecteurOccasion";
+import { ecrireChoixFetes, lireChoixFetes } from "@/lib/choixFetes";
+import { OCCASIONS_FETES, jourDeLOccasion } from "@/lib/editionFetes";
+import { composerFeteDuProfil, poolDeFeteDuProfil } from "@/lib/feteDuProfil";
 import { CATLABEL, OCCASIONS, isBag } from "@/lib/data";
 import { isCatalogId } from "@/lib/catalog";
 import { resolveHeroImage, resolvePhotoCatalogue, resolveItemImage } from "@/lib/catalogImages";
-import { computeDefaultCapsule, saisonCalendairePour, saisonCapsuleDuJour } from "@/lib/capsule";
+import { computeDefaultCapsule, representativeWeatherFor, saisonCalendairePour, saisonCapsuleDuJour } from "@/lib/capsule";
 import { conseilCouleur } from "@/lib/conseilsCouleurs";
 import { accordsEcartes, basculerRetour, ecrireRetours, fusionnerRetours, lireRetours, type RetourAccord, type TableRetours } from "@/lib/retoursAccords";
 import { ecrireRetourDuCompte, envoyerRetoursAuCompte, lireRetoursDuCompte } from "@/lib/retoursAccordsCompte";
@@ -263,6 +266,35 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
   const contexteRemplacement = useContexteLook({ occasion: state.occasion || "all", weather: meteoDuJour });
   const tirageEnCours = quota.tirageEnCours;
   const { profile, userId } = useAuth();
+  /*
+   * LES AUTRES OCCASIONS DE L'ÉDITION FÊTES (11/12/2026, option A) : sur la tenue d'un évènement de l'édition, la ligne des occasions
+   * propose celles de l'édition ; en toucher une compose sa tenue comme la page de l'édition (feteDuProfil.ts, mêmes choix d'ambiance
+   * et de pull) et l'ouvre ici, avec sa date. Le choix d'occasion est gardé pour la page de l'édition.
+   */
+  const [feteEnCours, setFeteEnCours] = useState<string | null>(null);
+  const cleFete = state.consultation?.evenement?.cle ?? null;
+  const occasionsDeFete: OccasionsDeFete | undefined = cleFete
+    ? {
+        liste: OCCASIONS_FETES.map((o) => ({ cle: o.cle, libelle: `${t(o.titre)} ${t(o.titreItalique)}` })),
+        actif: feteEnCours ?? cleFete,
+        choisir: (cle) => {
+          const o = OCCASIONS_FETES.find((x) => x.cle === cle);
+          if (!o || cle === cleFete || feteEnCours) return;
+          setFeteEnCours(cle);
+          const choix = lireChoixFetes(userId);
+          ecrireChoixFetes(userId, { ...choix, occasion: o.cle });
+          // Laisser l'écran dire « Je compose ta tenue… » avant le moteur (une à deux secondes).
+          window.setTimeout(() => {
+            const contexte = { items: state.items, capsule: defaultCapsule, catalogue: vestiairePool, profile, meteo: representativeWeatherFor("Hiver") };
+            const tenue = composerFeteDuProfil(contexte, poolDeFeteDuProfil(contexte, o, choix.pull), o, choix)[0];
+            if (tenue) {
+              actions.consulterTenue(tenue.ids, o.occasion, null, { libelle: t(o.titre), italique: t(o.titreItalique), jour: jourDeLOccasion(o, new Date()), cle: o.cle });
+            }
+            setFeteEnCours(null);
+          }, 60);
+        },
+      }
+    : undefined;
   const [layeringInfoOpen, setLayeringInfoOpen] = useState(false);
   // "Explorer d'autres styles" (recette 24/08/2026, état vide Tenues) —
   // calcul déclenché uniquement au clic, jamais automatiquement (coûteux :
@@ -1854,7 +1886,12 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
           30/09/2026) ; restent ici la soirée et les plans écartés ou incomplets. */}
       <PlansDuJour depuis="tenues" className="mt-3" />
 
-      <SelecteurOccasion />
+      <SelecteurOccasion fetes={occasionsDeFete} />
+      {feteEnCours && (
+        <p role="status" className="text-[12px] text-muted-3 -mt-[2px] mb-[6px]">
+          {t("Je compose ta tenue…")}
+        </p>
+      )}
 
       {state.occasion === "voyage" && state.travelMode === "Longue distance" && !state.travelTipDismissed && (
         <Card rayon="bloc" className="mt-[14px] flex items-start gap-[11px] px-4 py-[14px]">

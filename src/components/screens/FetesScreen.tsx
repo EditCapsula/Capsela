@@ -8,17 +8,12 @@ import MentionPartenaire, { REL_PARTENAIRE } from "@/components/MentionPartenair
 import { useAuth } from "@/lib/auth";
 import { representativeWeatherFor } from "@/lib/capsule";
 import { ecrireChoixFetes, lireChoixFetes, type ChoixFetes } from "@/lib/choixFetes";
-import { colorimetrieMoteur } from "@/lib/colorimetrieMoteur";
-import { CATS } from "@/lib/data";
 import {
   AMBIANCES_FETES,
   ambiancePossible,
   CHOIX_PULL_NOEL,
   OCCASIONS_FETES,
-  composerTenuesDeFete,
   jourDeLOccasion,
-  piecesDeFete,
-  poolDeFete,
   type ChoixPullNoel,
   type CleAmbiance,
   type CleOccasionFete,
@@ -26,11 +21,10 @@ import {
 } from "@/lib/editionFetes";
 import { nomAffiche, t } from "@/lib/langue";
 import { clePieces } from "@/lib/outfitFeedback";
-import { paletteHexes } from "@/lib/profile";
 import { lienAffiliationValide } from "@/lib/remplacementPiece";
-import { poolDePlanification } from "@/lib/selectors";
+import { ambianceRetenue, composerFeteDuProfil, poolDeFeteDuProfil } from "@/lib/feteDuProfil";
 import { useCapsela } from "@/lib/store";
-import type { CategoryKey, Item } from "@/lib/types";
+import type { Item } from "@/lib/types";
 
 /*
  * « LES FÊTES, À TON IMAGE » (10/12/2026, brief de la propriétaire ; editionFetes.ts, docs/edition-fetes.md). La landing de l'édition,
@@ -42,7 +36,6 @@ import type { CategoryKey, Item } from "@/lib/types";
  * Calculées après le premier affichage (le moteur prend une à deux secondes) et gardées pour chaque combinaison tant que le dressing et
  * le profil ne changent pas.
  */
-const CAT_KEYS = CATS.map(([k]) => k) as CategoryKey[];
 const memoire = new Map<string, TenueDeFete[]>();
 
 export default function FetesScreen() {
@@ -60,14 +53,16 @@ export default function FetesScreen() {
     ecrireChoixFetes(userId, suivant);
   };
 
-  const pool = useMemo(() => {
-    const base = poolDePlanification({ items: state.items, capsule: defaultCapsule, occasion: occasion.occasion, dressingSeul: false, meteo, categories: CAT_KEYS, genre, workMode: "Présentiel" });
-    return poolDeFete(base, piecesDeFete(vestiairePool, genre, profile.styles ?? [], choix.pull), choix.pull);
-  }, [state.items, defaultCapsule, vestiairePool, meteo, genre, profile.styles, occasion.occasion, choix.pull]);
+  const contexte = { items: state.items, capsule: defaultCapsule, catalogue: vestiairePool, profile, meteo };
+  const pool = useMemo(
+    () => poolDeFeteDuProfil({ items: state.items, capsule: defaultCapsule, catalogue: vestiairePool, profile, meteo }, occasion, choix.pull),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.items, defaultCapsule, vestiairePool, meteo, genre, profile.styles, occasion.occasion, choix.pull]
+  );
 
   // L'ambiance retenue pour composer : « Esprit de Noël » ne vaut que pour Noël (ambiancePossible) ; gardée sur l'appareil, elle revient
   // si l'on repasse au repas de Noël ou au brunch.
-  const ambiance = choix.ambiance && ambiancePossible(choix.ambiance, occasion.cle) ? choix.ambiance : null;
+  const ambiance = ambianceRetenue(choix, occasion);
   const cle = [clePieces(pool.map((p) => p.id)).join(","), genre, profile.morphology, occasion.cle, ambiance, choix.pull].join("#");
   const [tenues, setTenues] = useState<{ cle: string; liste: TenueDeFete[] } | null>(() => (memoire.has(cle) ? { cle, liste: memoire.get(cle)! } : null));
   useEffect(() => {
@@ -75,19 +70,7 @@ export default function FetesScreen() {
     const minuteur = window.setTimeout(() => {
       const liste =
         memoire.get(cle) ??
-        composerTenuesDeFete({
-          pool,
-          meteo,
-          occasion,
-          ambiance,
-          pull: choix.pull,
-          preferredHexes: paletteHexes(profile),
-          gender: genre,
-          // La morphologie DÉCLARÉE entre dans la note pour une femme seulement (arbitrage du 10/12/2026).
-          morphology: genre === "femme" ? profile.morphology : null,
-          colorimetrie: colorimetrieMoteur(profile.colorimetrie),
-          coupesPreferees: profile.preferencesSilhouette?.coupes ?? null,
-        });
+        composerFeteDuProfil(contexte, pool, occasion, choix);
       memoire.set(cle, liste);
       setTenues({ cle, liste });
     }, memoire.has(cle) ? 0 : 60);
@@ -246,7 +229,7 @@ export default function FetesScreen() {
                   <button
                     type="button"
                     // La tenue s'ouvre avec son évènement (10/12/2026) : sa date, « Planifier cette tenue », pas de manteau.
-                    onClick={() => actions.consulterTenue(tenue.ids, occasion.occasion, null, { libelle: t(occasion.titre), italique: t(occasion.titreItalique), jour: jourDeLOccasion(occasion, new Date()) })}
+                    onClick={() => actions.consulterTenue(tenue.ids, occasion.occasion, null, { libelle: t(occasion.titre), italique: t(occasion.titreItalique), jour: jourDeLOccasion(occasion, new Date()), cle: occasion.cle })}
                     className="mt-3 w-full h-[44px] rounded-full border border-terracotta text-terracotta t-bouton cursor-pointer"
                   >
                     {t("Voir la tenue")}
