@@ -127,3 +127,17 @@ NON DÉMONTRÉ : pourquoi l'homme créatif n'a aucune pièce de l'édition au br
 
 **Arbitré le 11/12/2026 : le bonus d'édition (12) est en service** (`BONUS_EDITION`). La pénalité et le filtre des pièces fortes restent
 non appliqués : sans effet mesuré.
+
+### Chaussures portables et sandales noires d'intérieur (11/12/2026)
+
+Arbitré par la propriétaire : « si les chaussures du dressing ne sont pas adaptées il faut les remplacer par celles de la capsule » ;
+« les sandales, si noires, peuvent être compatibles avec une tenue de fêtes en intérieur ». Mesuré par `scripts/chaussures-portables.audit.ts`
+(avant / après, même exécution), sur un dressing de synthèse qui reproduit le cas signalé (cuissardes, sandales d'été, robe courte d'été) :
+
+- tenue du jour : quotidien, travail et rendez-vous passent de 0 à 20 tenues complètes sur 20 (ballerines, baskets de la capsule) ;
+  voyage, sport, cocooning inchangés ; dressing vide : pool identique pour les seize styles (DÉMONTRÉ) ;
+- édition fêtes : des sandales à talons noires du dressing entrent dans 2 looks sur 3 au réveillon et à la soirée de fêtes, jamais au
+  brunch ni dans la tenue du jour (DÉMONTRÉ).
+
+Reste ouvert, hors de ce changement (NON corrigé) : en soirée, l'été de la capsule casual chic + minimaliste + glamour n'a pour chaussure
+habillée que des sandales à strass, écartées sous 15° : la tenue du jour « Soirée » part sans chaussures, même au dressing vide.

@@ -222,12 +222,14 @@ export interface ParametresHumeur {
   humeurs: readonly Humeur[];
   /** Soirée habillée (soireeHabillee, occasions.ts) : le palier 4 de l'occasion « soiree ». Sans effet pour les autres occasions. */
   soireeHabillee?: boolean;
+  /** Une fête en intérieur (édition fêtes, 11/12/2026) : des sandales à talons noires restent possibles l'hiver. */
+  interieurFestif?: boolean;
 }
 
 /** Le moteur unique (generateOutfitWithFallback), tiré plusieurs fois quand une humeur est choisie ; sinon un seul tirage, inchangé. */
 export function genererTenueHumeur(p: ParametresHumeur): GeneratedOutfitWithFallback {
   const tirer = () =>
-    generateOutfitWithFallback(p.pool, p.weather, p.occasion, p.workMode, p.dateContext, p.preferredHexes, p.gender, undefined, undefined, p.colorimetrie, p.soireeHabillee);
+    generateOutfitWithFallback(p.pool, p.weather, p.occasion, p.workMode, p.dateContext, p.preferredHexes, p.gender, undefined, undefined, p.colorimetrie, p.soireeHabillee, p.interieurFestif);
   // Sans humeur, un tirage — ou, pour une silhouette ronde, le meilleur de quelques tirages (meilleurTirageMorphologique, 15/11/2026).
   if (!p.humeurs.length) return meilleurTirageMorphologique(tirer, p.pool, p.morphology, undefined, undefined, p.coupesPreferees);
   const premier = tirer();

@@ -1,7 +1,8 @@
 import { premiereAppellation } from "./barre";
 import { CATLABEL, CATS, MONTHS_FR, OCCASION_STYLE_PREFS, OCC_LABELS, occasionShortLabel, type Weather } from "./data";
 import { chaussureHabillee, estDenim, formalityOf } from "./attributes";
-import { estChaussureDeGrandFroid, estContexteMaison, SEUIL_GRAND_FROID } from "./logic";
+import { estChaussureDeGrandFroid, estChaussureDEte, estContexteMaison, estSandaleNoireAtalons, SEUIL_CHAUSSURES_D_ETE, SEUIL_GRAND_FROID } from "./logic";
+import { basCourt, estCuissarde } from "./forme";
 import { isCatalogId } from "./catalog";
 import { contexteCapsule, estDeSaison, occasionsOf, saisonCalendairePour, type ContexteSaisonnier } from "./capsule";
 import type { CapsuleSeason, CategoryKey, FiltrePieces, HistoryEntry, Item, OccasionKey, SavedLook, Season, WorkMode } from "./types";
@@ -764,6 +765,15 @@ export function composeWardrobePool(
     workMode?: WorkMode | null;
     /** La température du jour (04/12/2026) : par grand froid, les chaussures adaptées sont des bottines ou des bottes (R-S35). Absente : comme avant. */
     temperature?: number | null;
+    /**
+     * DES CHAUSSURES PORTABLES (11/12/2026, demandé : « si les chaussures du dressing ne sont pas adaptées il faut les remplacer par
+     * celles de la capsule »). Reproduit sur un compte réel : des cuissardes et des sandales d'été, et la tenue du jour partait sans
+     * chaussures quatre fois sur sept occasions. Quand AUCUNE paire du dressing n'est portable ce jour-là (chaussuresPortables), la
+     * catégorie se compose comme pour un dressing sans chaussures : celles de la capsule. Absent : comportement d'avant.
+     */
+    chaussuresPortables?: boolean;
+    /** Pour une fête en intérieur (édition fêtes) : des sandales à talons noires restent portables (sandalesNoiresEnInterieurFestif). */
+    sandalesNoiresFestives?: boolean;
   }
 ): Item[] {
   const saisonConcernee = options?.completerPourSaison ?? null;
@@ -825,13 +835,14 @@ function composerParOccasion(
   items: Item[],
   capsule: Item[],
   cats: readonly CategoryKey[],
-  options?: { completerPourOccasion?: OccasionKey | null; saison?: ContexteSaisonnier | null; exclureHorsOccasion?: boolean; pieceAdaptee?: boolean; genre?: string | null; workMode?: WorkMode | null; temperature?: number | null }
+  options?: { completerPourOccasion?: OccasionKey | null; saison?: ContexteSaisonnier | null; exclureHorsOccasion?: boolean; pieceAdaptee?: boolean; genre?: string | null; workMode?: WorkMode | null; temperature?: number | null; chaussuresPortables?: boolean; sandalesNoiresFestives?: boolean }
 ): Item[] {
   const occasion = options?.completerPourOccasion ?? null;
   const saison = options?.saison ?? null;
   return cats.flatMap((cat) => {
     const reelles = items.filter((i) => i.cat === cat);
     if (!reelles.length) return capsule.filter((i) => i.cat === cat);
+    if (cat === "chaussures" && options?.chaussuresPortables && saison && !reelles.some((i) => chaussurePortable(i, saison))) return capsule.filter((i) => i.cat === cat);
     // LES COLLANTS DE LA CAPSULE RESTENT (05/11/2026, R-B19 bis) : une ceinture ou un foulard du dressing remplaçait TOUS les accessoires de
     // la capsule, collants compris, et une robe à 6 °C partait sans collants faute d'en trouver dans le pool. Sans collants au dressing, ceux
     // de la capsule restent disponibles ; le moteur ne les pose que quand la règle les demande, ou comme un accessoire parmi d'autres.
@@ -840,6 +851,20 @@ function composerParOccasion(
     if (collantsCapsule.length) return [...composerUneCategorie(cat, reelles), ...collantsCapsule];
     return composerUneCategorie(cat, reelles);
   });
+
+  /**
+   * Une paire PORTABLE ce jour-là : de saison (ou sandales à talons noires d'une fête en intérieur), pas une chaussure d'été sous 15°
+   * (R-B22), et pas des cuissardes sans aucun bas court de saison pour les porter (R-S32). Les règles du moteur, lues ici pour savoir
+   * si le dressing peut chausser la tenue ; le moteur les applique ensuite lui-même.
+   */
+  function chaussurePortable(i: Item, saison: ContexteSaisonnier): boolean {
+    const festive = Boolean(options?.sandalesNoiresFestives) && estSandaleNoireAtalons(i);
+    if (!festive && !estDeSaison(i, saison)) return false;
+    const temperature = options?.temperature ?? null;
+    if (!festive && temperature != null && temperature < SEUIL_CHAUSSURES_D_ETE && estChaussureDEte(i)) return false;
+    if (estCuissarde(i)) return [...items, ...capsule].some((b) => basCourt(b) && estDeSaison(b, saison));
+    return true;
+  }
 
   function composerUneCategorie(cat: CategoryKey, reelles: Item[]): Item[] {
     if (!occasion) return reelles;
@@ -994,11 +1019,24 @@ export function buildOpinionMessage(args: Parameters<typeof buildOpinionMessageP
  * LE MÊME pool que celui qui a composé le look (« pour compléter une tenue, on peut faire appel aux pièces de la capsule de la saison en
  * cours en plus du dressing : c'est déjà implémenté »).
  */
-export function poolDePlanification(e: { items: Item[]; capsule: Item[]; occasion: OccasionKey; dressingSeul: boolean; meteo: Weather; categories: CategoryKey[]; genre?: string | null; workMode?: WorkMode | null }): Item[] {
+export function poolDePlanification(e: {
+  items: Item[];
+  capsule: Item[];
+  occasion: OccasionKey;
+  dressingSeul: boolean;
+  meteo: Weather;
+  categories: CategoryKey[];
+  genre?: string | null;
+  workMode?: WorkMode | null;
+  /** Mesure seulement (11/12/2026) : reproduit le pool d'avant le remplacement des chaussures non portables. */
+  sansChaussuresPortables?: boolean;
+  /** Une fête en intérieur (édition fêtes) : des sandales à talons noires restent portables. */
+  sandalesNoiresFestives?: boolean;
+}): Item[] {
   // Le genre (24/11/2026, signalé : vernissage sans chaussures, une paire de babies et des sandales au dressing) : en soirée, les
   // chaussures ADAPTÉES d'une femme sont habillées (R-S25). Sans lui, les babies comptaient comme adaptées, la capsule ne prêtait pas
   // ses escarpins, et le moteur — qui, lui, applique R-S25 — n'avait plus aucune paire. La tenue du jour le passait déjà (store.tsx).
   return e.dressingSeul
     ? e.items
-    : composeWardrobePool(e.items, e.capsule, e.categories, { completerPourOccasion: e.occasion, saison: e.meteo, exclureHorsOccasion: true, completerPourSaison: e.meteo, pieceAdaptee: true, genre: e.genre ?? null, workMode: e.workMode ?? null, temperature: e.meteo.temp });
+    : composeWardrobePool(e.items, e.capsule, e.categories, { completerPourOccasion: e.occasion, saison: e.meteo, exclureHorsOccasion: true, completerPourSaison: e.meteo, pieceAdaptee: true, genre: e.genre ?? null, workMode: e.workMode ?? null, temperature: e.meteo.temp, chaussuresPortables: !e.sansChaussuresPortables, sandalesNoiresFestives: e.sandalesNoiresFestives });
 }

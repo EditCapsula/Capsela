@@ -327,6 +327,8 @@ export function composerTenuesDeFete(p: ParametresFete): TenueDeFete[] {
       coupesPreferees: p.coupesPreferees,
       humeurs: [],
       soireeHabillee: habillee,
+      // Une fête en intérieur (11/12/2026, arbitré) : des sandales à talons noires restent possibles l'hiver ; pas au brunch.
+      interieurFestif: p.occasion.occasion !== "quotidien",
     });
     if (r.noCompleteOutfit || !r.ids.length) continue;
     const k = cle(r.ids);

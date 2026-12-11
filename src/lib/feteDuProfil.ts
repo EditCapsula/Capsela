@@ -25,9 +25,13 @@ export interface ContexteFete {
 export const genreFete = (profile: Profile): "femme" | "homme" | null =>
   profile.gender === "femme" || profile.gender === "homme" ? profile.gender : null;
 
+/** Les fêtes en intérieur : toutes les soirées de l'édition (repas de Noël, réveillon, soirée de fêtes), pas le brunch. */
+export const enInterieur = (occasion: OccasionFete): boolean => occasion.occasion !== "quotidien";
+
 export function poolDeFeteDuProfil(c: ContexteFete, occasion: OccasionFete, pull: ChoixFetes["pull"]): Item[] {
   const genre = genreFete(c.profile);
-  const base = poolDePlanification({ items: c.items, capsule: c.capsule, occasion: occasion.occasion, dressingSeul: false, meteo: c.meteo, categories: CAT_KEYS, genre, workMode: "Présentiel" });
+  // Les soirées de l'édition se passent en intérieur : des sandales à talons noires y restent portables (arbitré le 11/12/2026).
+  const base = poolDePlanification({ items: c.items, capsule: c.capsule, occasion: occasion.occasion, dressingSeul: false, meteo: c.meteo, categories: CAT_KEYS, genre, workMode: "Présentiel", sandalesNoiresFestives: enInterieur(occasion) });
   return poolDeFete(base, piecesDeFete(c.catalogue, genre, c.profile.styles ?? [], pull), pull);
 }
 

@@ -128,6 +128,11 @@ export function chaussuresPourLaChaleur<T extends Pick<Item, "cat" | "shoeType" 
   const legeres = pool.filter((i) => !estChaussureFermeeChaude(i));
   return legeres.some((i) => i.cat === "chaussures") ? legeres : pool;
 }
+/** Des sandales à talons noires (sandalesNoiresEnInterieurFestif) : le type, et la couleur déclarée ou le nom. Pure, testée. */
+export function estSandaleNoireAtalons(i: Pick<Item, "cat" | "shoeType" | "name" | "color">): boolean {
+  return i.cat === "chaussures" && i.shoeType === "Sandales à talons" && /\bnoir/i.test(`${i.color ?? ""} ${i.name ?? ""}`);
+}
+
 export function estChaussureDEte(i: Pick<Item, "cat" | "shoeType" | "name">): boolean {
   if (i.cat !== "chaussures") return false;
   if (i.shoeType) return CHAUSSURES_D_ETE.includes(i.shoeType);
@@ -518,6 +523,7 @@ export interface LeviersMesure {
   sansSandalesDeFeteEnAutomne?: boolean;
   /** Reproduit le comportement d'AVANT le 08/10/2026 : les sandales et espadrilles ne sont pas écartées sous 15° (R-B22). */
   sansFiltreChaussuresDEte?: boolean;
+
   /** Reproduit le comportement d'AVANT le 14/10/2026 : en Voyage, ni les baskets ni les pièces les plus décontractées ne sont préférées (R-S19). */
   sansConfortVoyage?: boolean;
   /** Reproduit le comportement d'AVANT le 30/10/2026 : en Voyage, une combinaison est tirée comme une robe (R-S21). */
@@ -1109,7 +1115,14 @@ export function generateOutfit(
    */
   colorimetrie?: ColorimetrieMoteur | null,
   /** Soirée « habillée » (occasions.ts) : les règles de l'ancienne « Sortie festive » s'appliquent à ce tirage, à tout palier de formalité. */
-  soireeHabillee = false
+  soireeHabillee = false,
+  /**
+   * UNE FÊTE EN INTÉRIEUR (11/12/2026, ARBITRAGE ÉDITORIAL de la propriétaire : « les sandales, si noires, peuvent être compatibles avec
+   * une tenue de fêtes en intérieur comme les fêtes de fin d'année »). Passé par l'édition fêtes pour ses soirées (repas de Noël,
+   * réveillon, soirée de fêtes), jamais par la tenue du jour : des sandales à talons noires y échappent à la saison (même déclarée au
+   * dressing) et au seuil de 15° (R-B22). Limité à ce type et à cette couleur.
+   */
+  interieurFestif = false
 ): GeneratedOutfit {
   const colo = colorimetrie ?? null;
   // L'harmonisation de CETTE tenue, accords à la Wada compris sauf sous le levier de mesure (accordsCouleurs.ts).
@@ -1139,16 +1152,17 @@ export function generateOutfit(
   // tirage, quel que soit le pool reçu (capsule, valise, idées, suggestions) — aucun score ne la rattrape. Seule la pièce imposée par
   // l'appelant (pinnedId, la pièce que la personne a ouverte) reste tirable.
   const poolUnivers = poolBrut.filter((i) => i.id === pinnedId || estDansLUnivers(i, gender));
+  const sandaleNoireFestive = (i: Item): boolean => interieurFestif && estSandaleNoireAtalons(i);
   const pool = leviers?.saisonDeclareeRelachee
     ? poolUnivers
-    : poolUnivers.filter((i) => isCatalogId(i.id) || i.id === pinnedId || estDeSaison(i, contexteSaison));
+    : poolUnivers.filter((i) => isCatalogId(i.id) || i.id === pinnedId || estDeSaison(i, contexteSaison) || sandaleNoireFestive(i));
   const sandaleDeFete = (i: Item): boolean =>
     !leviers?.sansSandalesDeFeteEnAutomne &&
     automne &&
     (soireeHabilleeTirage || occasion === "evenement_perso") &&
     i.cat === "chaussures" &&
     i.shoeType === "Sandales à talons";
-  const seasonPool = pool.filter((i) => estDeSaison(i, contexteSaison) || sandaleDeFete(i));
+  const seasonPool = pool.filter((i) => estDeSaison(i, contexteSaison) || sandaleDeFete(i) || sandaleNoireFestive(i));
   const seasonBase = seasonPool.length >= 4 ? seasonPool : pool;
 
   // R-S15 — l'anti-répétition n'exclut plus jamais une pièce du pool en
@@ -1245,7 +1259,7 @@ export function generateOutfit(
     }
     // R-B22 (08/10/2026) — chaussures d'été jamais proposées sous 15°, dressing réel compris. Règle de catégorie dure, jamais relâchée.
     if (weather.temp < SEUIL_CHAUSSURES_D_ETE && !leviers?.sansFiltreChaussuresDEte) {
-      r = r.filter((i) => !estChaussureDEte(i));
+      r = r.filter((i) => !estChaussureDEte(i) || sandaleNoireFestive(i));
     }
     // R-B23 (14/10/2026) — pas de sac à dos en Soirée, Rendez-vous, Cérémonie, dressing réel compris. Jamais relâchée.
     if (OCCASIONS_SANS_SAC_A_DOS.includes(occasion)) {
@@ -2466,11 +2480,12 @@ function attemptCoreOutfit(
   capsuleSeason?: CapsuleSeason | null,
   leviers?: LeviersMesure,
   colorimetrie?: ColorimetrieMoteur | null,
-  soireeHabillee = false
+  soireeHabillee = false,
+  interieurFestif = false
 ): GeneratedOutfit {
-  let result = generateOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, formalityOverride, undefined, capsuleSeason, leviers, colorimetrie, soireeHabillee);
+  let result = generateOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, formalityOverride, undefined, capsuleSeason, leviers, colorimetrie, soireeHabillee, interieurFestif);
   for (let attempt = 1; attempt < MAX_ATTEMPTS_PER_TIER && !hasCoreOutfit(result.ids, pool, leviers); attempt++) {
-    result = generateOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, formalityOverride, undefined, capsuleSeason, leviers, colorimetrie, soireeHabillee);
+    result = generateOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, formalityOverride, undefined, capsuleSeason, leviers, colorimetrie, soireeHabillee, interieurFestif);
   }
   return result;
 }
@@ -2503,7 +2518,9 @@ export function generateOutfitWithFallback(
   /** Colorimétrie du profil — cf. generateOutfit ; non renseignée, comportement d'origine. */
   colorimetrie?: ColorimetrieMoteur | null,
   /** Soirée « habillée » (palier 4, cf. soireeHabillee dans occasions.ts) : sans effet hors de l'occasion « soiree ». */
-  soireeHabillee = false
+  soireeHabillee = false,
+  /** Une fête en intérieur (édition fêtes, 11/12/2026) : des sandales à talons noires restent possibles l'hiver — cf. generateOutfit. */
+  interieurFestif = false
 ): GeneratedOutfitWithFallback {
   // R-S37 — UN PULL COMME HAUT PRINCIPAL PAR TEMPS FROID (04/12/2026, relevé à la recette homme Minimaliste + Casual chic d'hiver, puis
   // choisi par la propriétaire : « 1 ») : la capsule n'avait que des t-shirts et un sweat comme hauts, de formalité 1 ; les pulls (col
@@ -2516,7 +2533,7 @@ export function generateOutfitWithFallback(
   const requestedFormality = leviers?.plancher ?? (occasion !== "all" ? effectiveFormality(occasion, workMode, dateContext, soireeHabillee) : 0);
   const chain = leviers?.chaineDeRepli?.[requestedFormality] ?? FORMALITY_FALLBACK_CHAIN[requestedFormality] ?? [requestedFormality];
   for (const tier of chain) {
-    const result = attemptCoreOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, tier, capsuleSeason, leviers, colorimetrie, soireeHabillee);
+    const result = attemptCoreOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, tier, capsuleSeason, leviers, colorimetrie, soireeHabillee, interieurFestif);
     if (hasCoreOutfit(result.ids, pool, leviers)) {
       return { ...result, requestedFormality, resolvedFormality: tier, formalityDowngraded: tier !== requestedFormality, noCompleteOutfit: false };
     }
@@ -2549,7 +2566,7 @@ export function generateOutfitWithFallback(
   if (!hasStructuralOption) {
     reason = "missing_required_category";
   } else {
-    const probe = attemptCoreOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, 0, capsuleSeason, leviers, colorimetrie, soireeHabillee);
+    const probe = attemptCoreOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, 0, capsuleSeason, leviers, colorimetrie, soireeHabillee, interieurFestif);
     reason = hasCoreOutfit(probe.ids, pool, leviers) ? "formality_gap" : "no_match";
   }
   return {

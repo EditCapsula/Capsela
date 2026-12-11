@@ -221,7 +221,7 @@ function PanneauDressing() {
     const vide = items.length === 0;
     const pool = vide
       ? defaultCapsule
-      : composeWardrobePool(items, defaultCapsule, CATS.map(([k]) => k), { completerPourOccasion: occasion, saison: weather, exclureHorsOccasion: true, pieceAdaptee: true, genre: profile.gender });
+      : composeWardrobePool(items, defaultCapsule, CATS.map(([k]) => k), { completerPourOccasion: occasion, saison: weather, exclureHorsOccasion: true, pieceAdaptee: true, genre: profile.gender, chaussuresPortables: true });
     if (pool.length === 0) return null;
     // Tirage stable (12/10/2026) : même dressing, mêmes tenues d'inspiration à chaque rechargement (graine = occasion + pool).
     const r = avecTirageDeterministe(graineIdees(occasion.length, occasion, pool), () =>
