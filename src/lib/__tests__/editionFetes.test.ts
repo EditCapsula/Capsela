@@ -140,12 +140,13 @@ describe("les choix gardés", () => {
 });
 
 describe("le pull de Noël et l'ambiance de Noël (11/12/2026)", () => {
-  const pull = (name: string) => ({ name, subtype: "Pull col rond", material: "Laine", cat: "pull" });
+  type P = Parameters<typeof pullPermis>[0];
+  const pull = (name: string) => ({ name, subtype: "Pull col rond", color: "Marine", cat: "pull" }) as P;
   it("« Sans pull de Noël » écarte tout pull de Noël, même discret ; « discret » écarte ceux à fond", () => {
     const flocons = pull("Pull jacquard à flocons marine");
     const rennes = pull("Pull de Noël à rennes rouge");
     const uni = pull("Pull col roulé en cachemire noir");
-    const jupe = { name: "Jupe plissée en tartan", subtype: "Jupe", material: "Laine", cat: "jupe" };
+    const jupe = { name: "Jupe plissée en tartan", subtype: "Jupe", color: "Rouge", cat: "jupe" } as P;
     expect(estPullDeNoel(flocons)).toBe(true);
     expect(estPullDeNoel(jupe)).toBe(false);
     expect([flocons, rennes, uni, jupe].filter((p) => pullPermis(p, "sans")).map((p) => p.name)).toEqual([uni.name, jupe.name]);
