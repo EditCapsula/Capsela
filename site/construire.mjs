@@ -68,7 +68,8 @@ const GENRES = ["femme", "homme"];
 /** Les planches de l'accueil, composées par le moteur de l'app (scripts/planche-site.audit.ts) : le site ne fait que les poser. */
 const PLANCHE = JSON.parse(readFileSync(join(ICI, "planche-accueil.json"), "utf8"));
 
-const echapper = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Les guillemets français tiennent à leur mot (espace insécable, 11/12/2026) : jamais un « seul en fin de ligne.
+const echapper = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»");
 /** « *texte* » en italique terracotta, « \n » en retour à la ligne ; tout le reste échappé. */
 const titre = (s) =>
   echapper(s)
@@ -564,6 +565,20 @@ ${pied(t)}`;
   return document(t, corps, { titrePage: t.titrePage, description: t.description, chemin: accueilDe(t), alternatives: { fr: "/", en: "/en/" } });
 }
 
+/**
+ * « COMMENT ÇA FONCTIONNE » (11/12/2026, demandé : « trouve un moyen de les afficher de façon plus sympathique visuellement ») : cinq
+ * cartes laissaient la cinquième seule sur sa ligne. Trois colonnes, une icône au trait par carte (dans l'ordre des items de textes.mjs :
+ * catalogue, neutralité, stock, suivi, mention), et une sixième carte prune qui mène au formulaire.
+ */
+const icone = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICONES_FONCTIONS = [
+  icone('<path d="M12 6.5a1.8 1.8 0 1 1 1.8 1.8c-.8 0-1.8.5-1.8 1.4v.8"/><path d="M12 10.5 3.5 16.2a1 1 0 0 0 .6 1.8h15.8a1 1 0 0 0 .6-1.8L12 10.5Z"/>'),
+  icone('<path d="M12 4v16M6 20h12M5 8h14"/><path d="M5 8l-2.5 6a3 3 0 0 0 5 0L5 8ZM19 8l-2.5 6a3 3 0 0 0 5 0L19 8Z"/>'),
+  icone('<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>'),
+  icone('<path d="M4 19V5M4 19h16"/><path d="M8 15l3.5-4 3 2.5L20 7"/>'),
+  icone('<path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5l8 8a1.5 1.5 0 0 1 0 2.1l-6.4 6.4a1.5 1.5 0 0 1-2.1 0l-8.5-8.5Z"/><circle cx="8" cy="8" r="1.4"/>'),
+];
+
 /** La page « Pour les marques » (vouvoiement) : un exemple visuel, le fonctionnement confirmé, le pilote, et la prise de contact. */
 function pageMarques(t, autre) {
   const m = t.marques;
@@ -608,7 +623,8 @@ function pageMarques(t, autre) {
   <section class="marques-fonctionnement">
     <h2 class="titre centre">${titre(m.fonctionnement.titre)}</h2>
     <ul class="fonctions" role="list">
-      ${m.fonctionnement.items.map((x) => `<li><h3>${echapper(x.titre)}</h3><p>${echapper(x.texte)}</p></li>`).join("\n      ")}
+      ${m.fonctionnement.items.map((x, i) => `<li><span class="fonction-icone" aria-hidden="true">${ICONES_FONCTIONS[i] ?? ""}</span><h3>${echapper(x.titre)}</h3><p>${echapper(x.texte)}</p></li>`).join("\n      ")}
+      <li class="fonction-appel"><h3>${echapper(m.fonctionnement.appel.titre)}</h3><p>${echapper(m.fonctionnement.appel.texte)}</p><a class="bouton fonction-appel-bouton" href="#contact">${echapper(m.cta)}${FLECHE}</a></li>
     </ul>
   </section>
 

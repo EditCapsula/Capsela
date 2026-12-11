@@ -469,10 +469,20 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .trois-temps p { margin: 0; font-size: 15px; color: var(--encre-douce); }
 .note { max-width: 980px; margin: 26px auto 0; font-size: 13px; font-style: italic; color: var(--muted); text-align: center; }
 .marques-fonctionnement { padding: clamp(48px, 7vw, 96px) var(--bord); max-width: var(--large); margin: 0 auto; }
-.fonctions { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
-.fonctions li { background: var(--carte); border: 1px solid var(--filet); border-radius: 22px; padding: 20px; }
-.fonctions h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
-.fonctions p { margin: 0; font-size: 15px; color: var(--encre-douce); }
+/* « Comment ça fonctionne » (11/12/2026) : trois colonnes sur ordinateur, deux sur tablette, une sur téléphone ; une icône au trait
+   terracotta par carte ; la sixième carte, prune, mène au formulaire. Six cartes : aucune ne reste seule sur sa ligne. */
+.fonctions { list-style: none; max-width: 1040px; margin: 36px auto 0; padding: 0; display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .fonctions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 980px) { .fonctions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } }
+.fonctions li { display: flex; flex-direction: column; gap: 8px; background: var(--carte); border: 1px solid var(--filet); border-radius: 24px; padding: 24px; }
+.fonction-icone { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 50%; background: #f6ebe4; color: var(--terracotta-charte); }
+.fonctions h3 { margin: 0; font-size: 16.5px; font-weight: 600; line-height: 1.3; }
+.fonctions p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--encre-douce); }
+.fonctions .fonction-appel { background: var(--prune); border-color: var(--prune); color: var(--sur-terracotta); justify-content: center; }
+.fonction-appel h3 { font-family: var(--serif); font-weight: 400; font-size: 26px; font-style: italic; color: var(--peche); font-variation-settings: "opsz" 11; }
+.fonctions .fonction-appel p { color: var(--sur-terracotta); opacity: .9; }
+.fonction-appel-bouton { align-self: flex-start; margin-top: 10px; gap: 10px; background: var(--sur-terracotta); color: #4c292e; }
+.fonction-appel-bouton:hover { background: #fff; }
 .marques-pilote { max-width: 1040px; margin: 0 auto; padding: 0 var(--bord) clamp(48px, 7vw, 96px); display: grid; gap: 12px 56px; }
 @media (min-width: 860px) { .marques-pilote { grid-template-columns: .8fr 1.2fr; } }
 .pilote-fournir { margin-top: 18px !important; color: var(--muted); font-size: 15.5px; }
