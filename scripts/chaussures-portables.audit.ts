@@ -10,7 +10,7 @@ import { OCCASIONS_FETES } from "../src/lib/editionFetes";
 import { composerFeteDuProfil, poolDeFeteDuProfil } from "../src/lib/feteDuProfil";
 import type { CatalogItem } from "../src/lib/catalog";
 import type { CategoryKey, Item, OccasionKey } from "../src/lib/types";
-import { STYLES_FEMME, STYLES_HOMME, profilAudit } from "./harnaisAudit";
+import { STYLES_FEMME, STYLES_HOMME, profilAudit, lireVestiaireComplet } from "./harnaisAudit";
 
 /*
  * AUDIT — DES CHAUSSURES PORTABLES (11/12/2026, selectors.ts `chaussuresPortables`, logic.ts `sandalesNoiresEnInterieurFestif`).
@@ -39,8 +39,7 @@ const SANDALES_NOIRES = ligne({ id: 5, cat: "chaussures", name: "Sandales noires
 describe("chaussures portables", () => {
   it("mesure", async () => {
     if (!URL_SB || !CLE) throw new Error("SUPABASE_URL et SB_SECRET_KEY sont requis.");
-    const { data, error } = await createClient(URL_SB, CLE).from("vestiaire_universel").select("*").returns<VestiaireRow[]>();
-    if (error) throw new Error(error.message);
+    const data = await lireVestiaireComplet<VestiaireRow>(createClient(URL_SB, CLE));
     const catalogue = data.filter((r) => (r as VestiaireRow & { frozen?: boolean }).frozen !== true).map(rowToCatalogItem).filter((x): x is CatalogItem => Boolean(x));
     const meteo = representativeWeatherFor("Hiver");
     const profile = { ...profilAudit({ gender: "femme", styles: ["casual_chic", "minimaliste", "glamour"] }), morphology: "f_triangle_inverse" } as ReturnType<typeof profilAudit>;

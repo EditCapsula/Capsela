@@ -167,6 +167,8 @@ export const estMotifDiscret = (it: PieceLue): boolean => NOEL_DISCRET.test(text
 
 /** Une pièce forte (le brief, point 8) : ce qui brille, le pull de Noël à fond, ou une pièce déclarée « statement » au catalogue. */
 export function estPieceForte(it: PieceLue): boolean {
+  // Des chaussettes à paillettes ou en lurex (11/12/2026) : une touche, jamais la pièce forte de la tenue.
+  if (/chaussette|mi-bas/i.test(it.name ?? "")) return false;
   const t = texte(it);
   if (PAS_DE_FETE.test(t)) return false;
   return FESTIVE.test(t) || NOEL_A_FOND.test(t) || it.statement === true;

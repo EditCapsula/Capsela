@@ -114,6 +114,14 @@ export function detectAccessoireType(name: string): AccessoireType | null {
 }
 
 /**
+ * DES CHAUSSETTES (11/12/2026) : un accessoire de type « Chaussettes hautes » (le seul type de chaussettes en base, migration 0021) ou
+ * nommé chaussettes / mi-bas. Le moteur ne les pose que dans les associations de style (logic.ts, chaussettesAssociees). Pure, testée.
+ */
+export function estChaussettes(i: Pick<Item, "cat" | "name" | "accessoireType">): boolean {
+  return i.cat === "accessoire" && (i.accessoireType === "Chaussettes hautes" || /chaussette|mi-bas/i.test(i.name || ""));
+}
+
+/**
  * LE TYPE D'ACCESSOIRE D'UNE PIÈCE DU DRESSING, saisi ou déduit du nom.
  *
  * Mesuré le 22/09/2026 sur un dressing de sport : une « Casquette de course »

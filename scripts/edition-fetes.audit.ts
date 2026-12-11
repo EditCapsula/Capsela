@@ -21,7 +21,7 @@ import {
 } from "../src/lib/editionFetes";
 import type { CatalogItem } from "../src/lib/catalog";
 import type { CategoryKey, Item } from "../src/lib/types";
-import { STYLES_FEMME, STYLES_HOMME, assertCatalogueStyles, profilAudit } from "./harnaisAudit";
+import { STYLES_FEMME, STYLES_HOMME, assertCatalogueStyles, profilAudit, lireVestiaireComplet } from "./harnaisAudit";
 
 /*
  * AUDIT — L'ÉDITION FÊTES PAR STYLE (10/12/2026, editionFetes.ts). LECTURE SEULE. Catalogue réel (pièces non gelées, dont les 61 de
@@ -68,8 +68,7 @@ describe("édition fêtes par style", () => {
   it("mesure", async () => {
     if (!SUPABASE_URL || !SERVICE_ROLE_KEY) throw new Error("SUPABASE_URL et SB_SECRET_KEY sont requis.");
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-    const { data: rows, error } = await supabase.from("vestiaire_universel").select("*").order("id", { ascending: true }).returns<VestiaireRow[]>();
-    if (error) throw new Error(error.message);
+    const rows = await lireVestiaireComplet<VestiaireRow>(supabase);
     // LES LEVIERS DU COMPOSITEUR (11/12/2026), dans la même exécution, sur le même catalogue (pièces non gelées) : la composition
     // d'origine (sans réglage), puis chaque levier seul et leur combinaison (règle d'audit, point 3). Seul le compositeur varie.
     const catalogue = rows

@@ -7,7 +7,7 @@ import { lireJoursPrevision } from "../../src/lib/weather";
 import { formalityOf } from "../../src/lib/attributes";
 import type { CatalogItem } from "../../src/lib/catalog";
 import type { CategoryKey, Item } from "../../src/lib/types";
-import { profilAudit } from "../harnaisAudit";
+import { profilAudit, lireVestiaireComplet } from "../harnaisAudit";
 
 /*
  * LES DONNÉES DE LA VITRINE (04/12/2026, cf. src/lib/vitrine.ts) — LECTURE SEULE. Écrit public/vitrine/donnees.json, que l'app
@@ -44,8 +44,7 @@ describe("vitrine — données des captures", () => {
   it("écrit public/vitrine/donnees.json", async () => {
     if (!URL_SB || !CLE) throw new Error("SUPABASE_URL et SB_SECRET_KEY sont requis.");
     const sb = createClient(URL_SB, CLE);
-    const { data: rows, error } = await sb.from("vestiaire_universel").select("*").order("id", { ascending: true }).returns<VestiaireRow[]>();
-    if (error) throw new Error(`Lecture impossible : ${error.message}`);
+    const rows = await lireVestiaireComplet<VestiaireRow>(sb);
     const lignes = rows.filter((r) => (r as VestiaireRow & { frozen?: boolean }).frozen !== true);
     const pool = lignes.map(rowToCatalogItem).filter((it): it is CatalogItem => Boolean(it));
 
