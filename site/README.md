@@ -62,6 +62,7 @@ recommande Capsela — le premier écran les présente comme des exemples). Tél
 | `medias/lui-soiree-pexels.webp` | Pexels 19308516, https://www.pexels.com/photo/man-in-suit-walking-on-sidewalk-19308516/ (remplace le 10/12/2026 une photo avec un verre à la main, loi Évin) |
 | `medias/lui-chemise-pexels.webp` | « Mode, smartphone, prendre des photos », https://www.pexels.com/fr-fr/photo/mode-smartphone-prendre-des-photos-prendre-des-cliches-7621039/ (téléchargée le 11/12/2026, réduite en 900 × 1350) |
 | `medias/oeil-exemple-femme.webp` | Pexels 5900416, https://www.pexels.com/fr-fr/photo/femme-en-hijab-noir-debout-sur-un-sol-en-beton-gris-5900416/ (titre Pexels sans rapport avec l'image ; recadrée sur la tenue le 11/12/2026) |
+| `medias/oeil-exemple-homme.webp` | Pexels 6207053 (téléchargée le 11/12/2026, recadrée en 800 × 1032 comme l'exemple femme) |
 | `medias/lui-mur.webp` | « Individu élégant appuyé contre un mur urbain », https://www.pexels.com/fr-fr/photo/individu-elegant-appuye-contre-un-mur-urbain-41378480/ |
 
 ## Mesure d'audience
@@ -128,3 +129,6 @@ Un avis réellement rendu par l'app : la propriétaire a analysé la photo Pexel
 Preppy) et a fourni la capture. Verdict, étiquettes, résumé et « Ce qui fonctionne » sont repris mot pour mot (`premium.oeil`,
 `site/textes.mjs`) ; la version anglaise est une traduction, signalée comme telle. Pour changer d'exemple : une nouvelle photo, sa
 capture d'avis, et les textes recopiés tels quels.
+
+Un exemple par genre (`premium.oeil.exemples`), suivi du choix Femme / Homme du site : l'exemple homme est l'avis rendu sur la
+photo Pexels 6207053 pour un profil de style Classique chic, capture fournie par la propriétaire le 11/12/2026.
