@@ -124,3 +124,6 @@ DÉMONTRÉ dans ce scénario : le bonus d'édition corrige l'ouverture de la pag
 corrigent pas les pièces fortes du créatif et du streetwear, parce que presque toutes leurs tenues candidates en portent plusieurs
 (pièces `statement` de leur capsule) : c'est le pool, pas la sélection.
 NON DÉMONTRÉ : pourquoi l'homme créatif n'a aucune pièce de l'édition au brunch, même avec le bonus.
+
+**Arbitré le 11/12/2026 : le bonus d'édition (12) est en service** (`BONUS_EDITION`). La pénalité et le filtre des pièces fortes restent
+non appliqués : sans effet mesuré.

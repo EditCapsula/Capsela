@@ -237,12 +237,19 @@ export const BONUS_AMBIANCE = 12;
 export const BONUS_PULL_A_FOND = 30;
 /** Une tenue avec un motif d'hiver discret, quand on l'a demandé discret. */
 export const BONUS_PULL_DISCRET = 15;
+/**
+ * Une tenue qui porte une pièce de fête, quand on n'a choisi ni ambiance ni pull (11/12/2026, arbitré : « active le bonus d'édition »).
+ * Mesuré le même jour (docs/edition-fetes.md, « Leviers du compositeur ») : au brunch, 23 → 39 looks sur 45 avec une pièce de
+ * l'édition ; femme casual chic 0 → 3 sur 3 aux quatre occasions ; aucun look de plus à plusieurs pièces fortes.
+ */
+export const BONUS_EDITION = 12;
 /** Par pièce forte au-delà de la première : « une seule pièce forte par tenue dans la majorité des cas ». */
 export const PENALITE_PIECE_FORTE = 25;
 
 export function noteDeFete(pieces: readonly PieceLue[], ambiance: CleAmbiance | null, pull: ChoixPullNoel | null, reglages?: ReglagesFete): number {
   let n = 0;
-  if (reglages?.bonusEdition && !ambiance && !pull && pieces.some(estPieceDeFete)) n += reglages.bonusEdition;
+  const bonusEdition = reglages?.bonusEdition ?? BONUS_EDITION;
+  if (bonusEdition && !ambiance && !pull && pieces.some(estPieceDeFete)) n += bonusEdition;
   if (ambiance) n += Math.min(2, pieces.filter((p) => ambiancesDeLaPiece(p).includes(ambiance)).length) * BONUS_AMBIANCE;
   if (pull === "a_fond" && pieces.some(estPullDeNoelAFond)) n += BONUS_PULL_A_FOND;
   if (pull === "discret" && pieces.some(estMotifDiscret)) n += BONUS_PULL_DISCRET;
@@ -284,7 +291,7 @@ export interface ReglagesFete {
   penalitePieceForte?: number;
   /** Écarter les tenues à plus d'une pièce forte quand il en reste au moins `nombre` qui n'en ont qu'une. */
   unePieceForte?: boolean;
-  /** Sans ambiance ni pull choisis : bonus d'une tenue qui porte au moins une pièce de fête. */
+  /** Sans ambiance ni pull choisis : bonus d'une tenue qui porte au moins une pièce de fête (BONUS_EDITION par défaut, 0 : sans). */
   bonusEdition?: number;
 }
 

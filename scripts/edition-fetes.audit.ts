@@ -77,11 +77,11 @@ describe("édition fêtes par style", () => {
       .map(rowToCatalogItem)
       .filter((it): it is CatalogItem => Boolean(it));
     const variantes: [string, ReglagesFete | undefined][] = [
-      ["ORIGINE", undefined],
+      // Le bonus d'édition est en service depuis le 11/12/2026 : « SANS BONUS » reproduit la composition d'avant.
+      ["SANS BONUS (avant le 11/12/2026)", { bonusEdition: 0 }],
+      ["EN SERVICE (bonus d'édition 12)", undefined],
       ["PÉNALITÉ 60 par pièce forte en plus", { penalitePieceForte: 60 }],
       ["UNE PIÈCE FORTE (filtre)", { unePieceForte: true }],
-      ["BONUS ÉDITION 12", { bonusEdition: 12 }],
-      ["FILTRE + BONUS 12", { unePieceForte: true, bonusEdition: 12 }],
     ];
     for (const [nomVariante, reglages] of variantes) {
     console.log(`\n################ ${nomVariante} · ${catalogue.length} pièces`);
