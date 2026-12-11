@@ -439,7 +439,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const { error: err } = await getSupabase().functions.invoke("delete-account");
       if (err) {
-        setError("Impossible de supprimer le compte : " + err.message);
+        console.error("[auth] suppression du compte", err);
+        setError("Ton compte n'a pas pu être supprimé. Vérifie ta connexion, puis réessaie.");
         return false;
       }
       // Nettoyage local best-effort — le compte est déjà supprimé côté
@@ -449,7 +450,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await getSupabase().auth.signOut();
       return true;
     } catch (e) {
-      setError("Impossible de supprimer le compte : " + (e instanceof Error ? e.message : "erreur inconnue"));
+      console.error("[auth] suppression du compte", e);
+      setError("Ton compte n'a pas pu être supprimé. Vérifie ta connexion, puis réessaie.");
       return false;
     }
   };
@@ -464,7 +466,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { error: err } = await getSupabase()
       .from("profiles")
       .upsert({ id: user.id, ...profileToRow(p) });
-    if (err) setError("Impossible d'enregistrer le profil : " + err.message);
+    // L'erreur technique reste dans la console ; l'écran dit quoi faire (11/12/2026, « il faut aussi revoir les erreurs »).
+    if (err) {
+      console.error("[auth] profil", err);
+      setError("Ton profil n'a pas pu être enregistré. Vérifie ta connexion, puis réessaie.");
+    }
     // `preferences_silhouette` (0054) est écrite À PART, et seulement quand elle change : jamais dans
     // profileToRow, sinon chaque sauvegarde de profil échouerait tant que la migration n'est pas
     // appliquée (règle de CLAUDE.md). Son échec est signalé, le reste du profil est enregistré.
@@ -496,7 +502,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // d'une ligne existante, et en crée une aux valeurs par défaut sinon (aucune colonne
     // obligatoire sans défaut, cf. 0001_profiles.sql).
     const { error: err } = await getSupabase().from("profiles").upsert({ id: user.id, colorimetrie: c });
-    if (err) setError("Impossible d'enregistrer ta colorimétrie : " + err.message);
+    if (err) {
+      console.error("[auth] colorimétrie", err);
+      setError("Ta colorimétrie n'a pas pu être enregistrée. Vérifie ta connexion, puis réessaie.");
+    }
   };
 
   const demanderLienReinitialisation: AuthContextValue["demanderLienReinitialisation"] = async (adresse) => {

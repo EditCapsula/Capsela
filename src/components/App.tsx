@@ -319,14 +319,13 @@ function Screens() {
 
   return (
     <div className="relative w-full max-w-[480px] mx-auto h-dvh flex flex-col bg-cream overflow-hidden pt-safe-top">
-      {/* Bandeau de diagnostic temporaire (correctif 22/08/2026, signalé :
-          pièces ajoutées au dressing non conservées) — affiche l'erreur
-          Supabase réelle sur mobile, où la console développeur n'est pas
-          accessible. À retirer une fois la cause identifiée et corrigée. */}
+      {/* LE BANDEAU D'ERREUR (diagnostic du 22/08/2026, revu le 11/12/2026 : « il faut aussi revoir les erreurs ») : un message en clair
+          (messageErreur.ts), aux couleurs de l'app ; l'erreur technique reste dans la console. */}
       {state.dressingError && (
         <div
-          className="absolute left-0 right-0 z-50 px-4 py-3 text-[12px] leading-[1.4]"
-          style={{ top: "env(safe-area-inset-top)", background: "#B3261E", color: "#FFF" }}
+          role="alert"
+          className="absolute left-0 right-0 z-50 px-4 py-3 text-[13px] leading-[1.45] bg-terracotta-deep text-cream"
+          style={{ top: "env(safe-area-inset-top)" }}
         >
           <div className="flex items-start gap-2">
             <span className="flex-1 break-words">{state.dressingError}</span>
