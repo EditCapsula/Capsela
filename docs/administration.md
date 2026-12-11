@@ -74,3 +74,17 @@ Demandé : « dans l'administration j'aimerais voir les pièces des partenaires 
   référence où elle entre — celles que l'app compose pour un profil d'un seul style, sans couleurs, colorimétrie ni silhouette, à la
   météo type de chaque saison (`computeDefaultCapsule`, stratégie de production). Une pièce s'ouvre dans le module Pièces.
 - Aucune donnée d'affichage ni de clic : l'app n'en enregistre pas, l'écran le dit.
+
+## Édition fêtes (11/12/2026)
+
+Demandé : « tu fais l'administration aussi », après le parcours Fêtes. Module « Édition fêtes » (groupe Contenus,
+`src/components/admin/AdminFetes.tsx`, logique pure et testée dans `src/lib/adminFetes.ts`), qui lit le catalogue entier, gelées
+comprises, avec les MÊMES règles que l'écran (`editionFetes.ts`) :
+
+- l'état de l'édition : l'interrupteur `EDITION_FETES_ACTIVE` et la période (1er décembre – 2 janvier) ; elle se règle dans le code ;
+- pour le genre choisi : si « Oui, à fond ! » est proposé par le catalogue (un pull de Noël à motifs visible) ;
+- la couverture par style : les pièces visibles que l'édition peut proposer, par ambiance, les pulls de Noël discrets et à fond, et les
+  pièces gelées à part — un zéro en couleur signale un manque ;
+- la liste des pièces de fête, filtrée (pulls de Noël, chaque ambiance, gelées) ; une pièce s'ouvre dans le module Pièces, où l'on peut
+  la dégeler après validation de son visuel.
+- Aucun chiffre d'usage de l'édition : l'app n'en enregistre pas.
