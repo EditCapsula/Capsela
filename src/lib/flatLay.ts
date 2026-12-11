@@ -43,6 +43,17 @@ export interface PieceFlatLay {
    * Sur un contexte qui limite le nombre de pièces (hero-home), ces pièces passent après celles dont le visuel est un produit isolé.
    */
   photoBrute?: boolean;
+  /**
+   * true : un haut qu'on VOIT sous un pull — une chemise ou un chemisier, col et poignets dépassent (11/12/2026, « il faut afficher
+   * la chemise dans la composition », capture d'une Tenue du jour pull + chemise blanche + pantalon). Il reste posé même en couche ;
+   * un t-shirt sous un pull garde la règle du 05/11/2026 (hors planche).
+   */
+  coucheVisible?: boolean;
+}
+
+/** Une chemise ou un chemisier, au sous-type ou au nom : la couche de haut qui se voit sous un pull (cf. PieceFlatLay.coucheVisible). */
+export function estCoucheVisible(it: { subtype?: string; name?: string }): boolean {
+  return /chemis/i.test(it.subtype ?? "") || /^\s*chemis/i.test(it.name ?? "");
 }
 
 export interface PlacementFlatLay {
@@ -682,8 +693,10 @@ export function composerFlatLay(
   const tous = attribuerRoles(choix.gardees);
   // Le groupe stylistique se décide sur TOUTE la tenue : un t-shirt masqué (hero-home) ne défait pas le gabarit pull + pantalon.
   // Seule une couche de haut (t-shirt sous un pull) fait un groupe et se masque sur l'accueil : une veste en plus reste dans la planche.
-  const coucheHaut = (r: { piece: { cat: CategoryKey }; role: RoleFlatLay }) => r.role === "couche" && HAUTS.includes(r.piece.cat);
-  const avecCouche = tous.some(coucheHaut);
+  // Une chemise sous un pull n'en est pas une : elle se voit, elle reste posée (11/12/2026).
+  const coucheHaut = (r: { piece: { cat: CategoryKey; coucheVisible?: boolean }; role: RoleFlatLay }) =>
+    r.role === "couche" && HAUTS.includes(r.piece.cat) && !r.piece.coucheVisible;
+  const avecCouche = tous.some((r) => r.role === "couche" && HAUTS.includes(r.piece.cat));
   const masquees = [
     ...((proportionnee || config.masquerCouche) && !options.afficherCouche ? tous.filter(coucheHaut).map((r) => r.piece.id) : []),
     ...retirees.map((p) => p.id),
