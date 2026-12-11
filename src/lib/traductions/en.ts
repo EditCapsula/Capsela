@@ -427,6 +427,7 @@ export const EN: Record<string, string> = {
   "pour les fêtes": "for the holidays",
   "Choisis ton style dans ton profil : les pièces de fête sont sélectionnées pour lui.": "Choose your style in your profile: the holiday pieces are picked for it.",
   "Pas encore de look complet pour cette occasion : ajoute à ton dressing une pièce habillée, une robe, une chemise ou des chaussures de soirée, ou essaie une autre ambiance.": "No complete look for this occasion yet: add a dressy piece, a dress, a shirt or evening shoes to your wardrobe, or try another mood.",
+  "Pas encore de look complet pour cette occasion : ajoute à ton dressing une maille, un pantalon ou des chaussures de tous les jours, ou essaie une autre ambiance.": "No complete look for this occasion yet: add a knit, trousers or everyday shoes to your wardrobe, or try another mood.",
   "Look {n}": "Look {n}",
   "Dans ton dressing": "In your wardrobe",
   "Acheter": "Buy",

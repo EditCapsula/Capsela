@@ -185,7 +185,11 @@ export default function FetesScreen() {
         {sansStyle && <p className="px-6 mt-2 text-[14px] text-muted leading-[1.5]">{t("Choisis ton style dans ton profil : les pièces de fête sont sélectionnées pour lui.")}</p>}
         {!enCours && !liste.length && (
           <p className="px-6 mt-2 text-[14px] text-muted leading-[1.5]">
-            {t("Pas encore de look complet pour cette occasion : ajoute à ton dressing une pièce habillée, une robe, une chemise ou des chaussures de soirée, ou essaie une autre ambiance.")}
+            {/* Le conseil suit l'occasion (11/12/2026, signalé : « pas de tenue pour brunch » avec un conseil de soirée) : le brunch est une
+                occasion du quotidien. */}
+            {occasion.habillee || occasion.occasion !== "quotidien"
+              ? t("Pas encore de look complet pour cette occasion : ajoute à ton dressing une pièce habillée, une robe, une chemise ou des chaussures de soirée, ou essaie une autre ambiance.")
+              : t("Pas encore de look complet pour cette occasion : ajoute à ton dressing une maille, un pantalon ou des chaussures de tous les jours, ou essaie une autre ambiance.")}
           </p>
         )}
 
