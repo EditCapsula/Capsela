@@ -10,6 +10,11 @@ for _ in $(seq 1 90); do
   I=$(gh api "$REPO/actions/runs/$IOS" --jq '"\(.status):\(.conclusion)"')
   A=$(gh api "$REPO/actions/runs/$AND" --jq '"\(.status):\(.conclusion)"')
   echo "iOS $I · Android $A"
+  # Sans machine macOS, GitHub annule le job mais classe parfois l'exécution en « failure » (11/12/2026, build iOS 106 : « The job was
+  # not acquired by Runner of type hosted ») : un job « construire » annulé compte alors comme une exécution annulée.
+  if [ "$I" = "completed:failure" ] && [ "$(gh api "$REPO/actions/runs/$IOS/jobs" --jq '[.jobs[] | select(.name=="construire") | .conclusion][0]')" = "cancelled" ]; then
+    I="completed:cancelled"
+  fi
   if [ "$I" = "completed:cancelled" ] && [ "$RELANCE" = "0" ]; then
     echo "iOS annulé : relance unique (souvent faute de machine macOS)."
     gh api "$REPO/actions/runs/$IOS/rerun" -X POST >/dev/null && RELANCE=1

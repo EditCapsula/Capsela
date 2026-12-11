@@ -4,6 +4,8 @@ import {
   ambiancePossible,
   estPullDeNoel,
   pullPermis,
+  nomsDesLooks,
+  sansPullDeNoelHorsNoel,
   pullDeNoelAFondDisponible,
   OCCASIONS_FETES,
   ambiancesDeLaPiece,
@@ -169,6 +171,18 @@ describe("le pull de Noël et l'ambiance de Noël (11/12/2026)", () => {
     expect(pullDeNoelAFondDisponible([], [{ ...rennes, genre: "homme" } as Item], "femme")).toBe(false);
   });
 
+  it("en soirée, pas de pull de Noël hors du 24 et du 25 décembre ; les autres occasions ne changent pas", () => {
+    const flocons = p(1, "pull", "Pull jacquard à flocons");
+    const uni = p(2, "pull", "Pull fin en cachemire");
+    const pool = [flocons, uni];
+    const le = (j: number, m = 11) => new Date(2026, m, j, 19);
+    expect(sansPullDeNoelHorsNoel(pool, "soiree", le(11)).map((x) => x.id)).toEqual([2]);
+    expect(sansPullDeNoelHorsNoel(pool, "soiree", le(24)).map((x) => x.id)).toEqual([1, 2]);
+    expect(sansPullDeNoelHorsNoel(pool, "soiree", le(25)).map((x) => x.id)).toEqual([1, 2]);
+    expect(sansPullDeNoelHorsNoel(pool, "soiree", le(31)).map((x) => x.id)).toEqual([2]);
+    expect(sansPullDeNoelHorsNoel(pool, "quotidien", le(11)).map((x) => x.id)).toEqual([1, 2]);
+  });
+
   it("l'Esprit de Noël ne vaut que pour le repas de Noël et le brunch", () => {
     expect(ambiancePossible("noel", "repas_noel")).toBe(true);
     expect(ambiancePossible("noel", "brunch")).toBe(true);
@@ -177,3 +191,31 @@ describe("le pull de Noël et l'ambiance de Noël (11/12/2026)", () => {
     expect(ambiancePossible("festive", "nouvel_an")).toBe(true);
   });
 });
+
+describe("le nom d'un look (11/12/2026) : son caractère, lu sur ses pièces", () => {
+  const noir = (id: number, cat: CategoryKey, name: string, over: Partial<Item> = {}) => p(id, cat, name, { color: "Noir", ...over });
+  it("le premier caractère qui s'applique nomme le look", () => {
+    const [a, b, c] = nomsDesLooks(
+      [
+        [noir(1, "haut", "Top à sequins"), noir(2, "pantalon", "Pantalon en velours")],
+        [noir(3, "veste", "Blazer en velours"), noir(4, "pantalon", "Pantalon tailleur")],
+        [noir(5, "pull", "Pull fin"), noir(6, "jupe", "Jupe droite"), p(7, "bijou", "Créoles dorées", { color: "Doré" })],
+      ],
+      "elegance"
+    );
+    expect(a).toEqual({ nom: "À paillettes", numero: null });
+    expect(b).toEqual({ nom: "En velours", numero: null });
+    expect(c).toEqual({ nom: "Tout en noir", numero: null });
+  });
+  it("deux looks n'ont pas le même nom : le second prend son caractère suivant, puis l'ambiance, puis un numéro", () => {
+    const velours = [noir(1, "veste", "Blazer en velours"), noir(2, "pantalon", "Pantalon")];
+    const noms = nomsDesLooks([velours, velours, velours, velours, velours], "festive");
+    expect(noms.map((n) => n.nom)).toEqual(["En velours", "Tout en noir", "En pantalon", "Festif", "En velours"]);
+    expect(noms[4].numero).toBe(2);
+  });
+  it("jamais inventé : un velours côtelé n'est pas « En velours »", () => {
+    const [n] = nomsDesLooks([[p(1, "pull", "Pull en velours côtelé", { color: "Taupe" })]], "elegance");
+    expect(n.nom).toBe("Chic");
+  });
+});
+

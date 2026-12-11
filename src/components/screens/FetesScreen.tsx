@@ -12,6 +12,7 @@ import {
   AMBIANCES_FETES,
   ambiancePossible,
   CHOIX_PULL_NOEL,
+  nomsDesLooks,
   OCCASIONS_DE_NOEL,
   pullDeNoelAFondDisponible,
   OCCASIONS_FETES,
@@ -62,9 +63,11 @@ export default function FetesScreen() {
   // servir compte comme « pas de réponse », sans être effacée : elle revient quand un pull de Noël entre au catalogue ou au dressing.
   const aFondPossible = useMemo(() => pullDeNoelAFondDisponible(state.items, vestiairePool, genre), [state.items, vestiairePool, genre]);
   const choixPull = CHOIX_PULL_NOEL.filter((c) => c.cle !== "a_fond" || aFondPossible);
-  // La question du pull ne se pose que pour une occasion de Noël : pour le Nouvel An ou une soirée, la réponse gardée ne compte pas.
+  // La question du pull ne se pose que pour une occasion de Noël. Pour le Nouvel An ou une soirée de fêtes, AUCUN pull de Noël
+  // (11/12/2026, demandé : « pour les fêtes hors Noël ne pousse pas de pull de Noël ») : la réponse vaut « Sans pull de Noël », qui
+  // écarte tout pull de Noël du pool, dressing et capsule compris (pullPermis).
   const deNoel = OCCASIONS_DE_NOEL.includes(occasion.cle);
-  const pull = !deNoel || (choix.pull === "a_fond" && !aFondPossible) ? null : choix.pull;
+  const pull: ChoixPullNoel | null = !deNoel ? "sans" : choix.pull === "a_fond" && !aFondPossible ? null : choix.pull;
   const choixRetenus: ChoixFetes = { ...choix, pull };
 
   const contexte = { items: state.items, capsule: defaultCapsule, catalogue: vestiairePool, profile, meteo };
@@ -100,6 +103,8 @@ export default function FetesScreen() {
   // La capsule aussi : ses chaussures peuvent venir en renfort quand celles du dressing ne vont pas avec l'occasion (feteDuProfil.ts).
   const resoudre = (ids: number[]): Item[] =>
     ids.map((id) => pool.find((p) => p.id === id) ?? defaultCapsule.find((p) => p.id === id)).filter((p): p is Item => Boolean(p));
+  // Le nom de chaque look : son caractère, lu sur ses pièces (nomsDesLooks, 11/12/2026), à la place de « Look 1, 2, 3 ».
+  const noms = nomsDesLooks(liste.map((tenue) => resoudre(tenue.ids)), ambiance);
   const duDressing = (p: Item) => state.items.some((x) => x.id === p.id);
   const sansStyle = !(profile.styles ?? []).length;
 
@@ -228,7 +233,7 @@ export default function FetesScreen() {
                   <FlatLayCapsela items={pieces} context="look-detail" layoutSeed={clef} />
                 </div>
                 <div className="p-4">
-                  <div className="t-titre-carte text-ink">{t("Look {n}", { n: String(i + 1) })}</div>
+                  <div className="t-titre-carte text-ink">{noms[i] ? `${t(noms[i].nom)}${noms[i].numero ? ` ${noms[i].numero}` : ""}` : t("Look {n}", { n: String(i + 1) })}</div>
                   <ul className="mt-2 flex flex-col gap-[6px]">
                     {pieces.map((p) => {
                       const lien = duDressing(p) ? null : lienAffiliationValide(p.affLink);

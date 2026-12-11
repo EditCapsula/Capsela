@@ -31,6 +31,13 @@ Expérience éditoriale temporaire de fin d'année (brief de la propriétaire du
   « à fond », 15 pour un motif discret quand on l'a voulu discret − 25 par pièce forte au-delà de la première. « Sans » et « discret »
   n'ajoutent aucun vrai pull de Noël du catalogue (ceux du dressing restent). « À fond » dans un style sans pull de Noël : ceux du genre.
   Aucune pièce n'est interdite à une morphologie.
+- **Le nom d'un look** (11/12/2026, à la place de « Look 1, 2, 3 ») : son caractère seul, lu sur ses pièces (`nomsDesLooks`) — À
+  paillettes, En velours, En satin, En soie, En dentelle, Pull de Noël, En jacquard, En tweed, En cachemire, Tout en noir, En rouge,
+  En bordeaux, En vert, puis (ajoutés au rendu) En blanc, En bleu, En camel, En gris, En robe, En jupe, En combinaison, En pantalon ;
+  sinon l'ambiance (Chic, Festif, Esprit de Noël). Deux looks ne portent pas le même nom ; en dernier recours,
+  un numéro.
+- **Pas de pull de Noël hors Noël** (11/12/2026) : le Nouvel An et la soirée de fêtes écartent tout pull de Noël ; en dehors de
+  l'édition, l'occasion « Soirée » de la tenue du jour et de Planifier aussi, sauf le 24 et le 25 décembre (`sansPullDeNoelHorsNoel`).
 - **« Oui, à fond ! »** (11/12/2026, demandé : « retire oui à fond si aucun pull de Noël ») n'est proposé que s'il existe un vrai pull
   de Noël — au dressing, ou au catalogue de l'univers déclaré (`pullDeNoelAFondDisponible`). Une pièce gelée n'est pas au catalogue
   servi : tant que les pulls de Noël de l'édition sont gelés, le choix n'apparaît pas. Une réponse « à fond » gardée sur l'appareil
