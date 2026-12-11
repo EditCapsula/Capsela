@@ -1,5 +1,6 @@
 "use client";
 
+import { messageErreurDressing } from "./messageErreur";
 import { cleContexte, garderCarrousel, garderTenue, lireGardees, tenueRestituable } from "./tenuesGardees";
 import { remplacerDansIds } from "./remplacementPiece";
 import { oublierContexte } from "./memoireEcrans";
@@ -890,9 +891,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   // console développeur n'est pas accessible. À retirer une fois la cause
   // du problème de persistance identifiée et corrigée.
   const reportDressingError = (context: string, err: unknown) => {
+    // La cause technique reste dans la console ; l'écran dit ce qui n'a pas marché, en clair (11/12/2026, messageErreur.ts).
     console.error("[dressing] échec " + context, err);
-    const message = err instanceof Error ? err.message : typeof err === "string" ? err : JSON.stringify(err);
-    setState((s) => ({ ...s, dressingError: context + " : " + message }));
+    setState((s) => ({ ...s, dressingError: messageErreurDressing(context, err) }));
   };
 
   // Dressing réel + historique (Supabase) — remplace le state []/[] initial
