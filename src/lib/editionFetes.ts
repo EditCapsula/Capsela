@@ -232,6 +232,70 @@ export function pullPermis(it: PieceLue & { cat?: string }, pull: ChoixPullNoel 
   return true;
 }
 
+// ── Le nom d'un look ─────────────────────────────────────────────────────────
+
+/**
+ * LE NOM D'UN LOOK DE L'ÉDITION (11/12/2026, demandé à la place de « Look 1, 2, 3 » ; arbitré : le CARACTÈRE seul, sans le moment de la
+ * fête). Le nom dit ce qui caractérise vraiment le look, lu sur ses pièces — nom, sous-type, matière, couleur — jamais inventé : « En
+ * velours » n'apparaît que si une pièce l'est. Les caractères, dans l'ordre (le premier qui s'applique nomme le look) ; sinon l'ambiance.
+ */
+const CARACTERES: readonly { nom: string; vrai: (pieces: readonly Item[]) => boolean }[] = [
+  { nom: aTraduire("À paillettes"), vrai: (ps) => ps.some((p) => /sequin|paillet|\blame\b|strass|lurex/.test(texte(p))) },
+  { nom: aTraduire("En velours"), vrai: (ps) => ps.some((p) => /velours/.test(texte(p)) && !PAS_DE_FETE.test(texte(p))) },
+  { nom: aTraduire("En satin"), vrai: (ps) => ps.some((p) => /satin/.test(texte(p))) },
+  { nom: aTraduire("En soie"), vrai: (ps) => ps.some((p) => /\bsoie\b/.test(texte(p))) },
+  { nom: aTraduire("En dentelle"), vrai: (ps) => ps.some((p) => /dentelle/.test(texte(p))) },
+  { nom: aTraduire("Pull de Noël"), vrai: (ps) => ps.some((p) => p.cat === "pull" && estPullDeNoelAFond(p)) },
+  { nom: aTraduire("En jacquard"), vrai: (ps) => ps.some((p) => NOEL_DISCRET.test(texte(p))) },
+  { nom: aTraduire("En tweed"), vrai: (ps) => ps.some((p) => /tweed/.test(texte(p))) },
+  { nom: aTraduire("En cachemire"), vrai: (ps) => ps.some((p) => /cachemire/.test(texte(p))) },
+  {
+    nom: aTraduire("Tout en noir"),
+    // Les vêtements, chaussures et sac : un bijou doré ne défait pas un look tout en noir.
+    vrai: (ps) => {
+      const portes = ps.filter((p) => p.cat !== "bijou" && p.cat !== "accessoire");
+      return portes.length > 0 && portes.every((p) => /noir/i.test(p.color ?? ""));
+    },
+  },
+  { nom: aTraduire("En rouge"), vrai: (ps) => ps.some((p) => /rouge/i.test(p.color ?? "")) },
+  { nom: aTraduire("En bordeaux"), vrai: (ps) => ps.some((p) => /bordeaux/i.test(p.color ?? "")) },
+  { nom: aTraduire("En vert"), vrai: (ps) => ps.some((p) => /vert|sapin|emeraude|émeraude/i.test(p.color ?? "")) },
+  // Ajoutés au rendu (même jour) : sur un catalogue peu décrit, trois looks finissaient en « Chic », « Chic 2 », « Chic 3 ». D'autres
+  // couleurs, puis la pièce principale — toujours lues sur les pièces — avant l'ambiance et le numéro.
+  { nom: aTraduire("En blanc"), vrai: (ps) => ps.some((p) => p.cat !== "bijou" && /blanc|creme|crème|ivoire|ecru|écru/i.test(p.color ?? "")) },
+  { nom: aTraduire("En bleu"), vrai: (ps) => ps.some((p) => /bleu|marine/i.test(p.color ?? "")) },
+  { nom: aTraduire("En camel"), vrai: (ps) => ps.some((p) => /camel|cognac|caramel/i.test(p.color ?? "")) },
+  { nom: aTraduire("En gris"), vrai: (ps) => ps.some((p) => /gris|anthracite/i.test(p.color ?? "")) },
+  { nom: aTraduire("En robe"), vrai: (ps) => ps.some((p) => p.cat === "robe") },
+  { nom: aTraduire("En jupe"), vrai: (ps) => ps.some((p) => p.cat === "jupe") },
+  { nom: aTraduire("En combinaison"), vrai: (ps) => ps.some((p) => p.cat === "combinaison") },
+  { nom: aTraduire("En pantalon"), vrai: (ps) => ps.some((p) => p.cat === "pantalon" || p.cat === "jean") },
+];
+
+const NOM_DE_L_AMBIANCE: Record<CleAmbiance, string> = { elegance: aTraduire("Chic"), festive: aTraduire("Festif"), noel: aTraduire("Esprit de Noël") };
+
+/**
+ * Les noms des looks affichés, dans leur ordre : chacun prend son premier caractère encore libre, pour que deux looks ne portent pas le
+ * même nom ; sans caractère libre, le nom de l'ambiance, puis, en dernier recours, le nom suivi d'un numéro. Les noms sont des clés de
+ * traduction (aTraduire) ; le numéro s'ajoute après traduction (`numero`). Pure, testée.
+ */
+export function nomsDesLooks(looks: readonly (readonly Item[])[], ambiance: CleAmbiance | null): { nom: string; numero: number | null }[] {
+  const pris = new Map<string, number>();
+  return looks.map((pieces) => {
+    const siens = CARACTERES.filter((c) => c.vrai(pieces)).map((c) => c.nom);
+    const repli = ambiance ? NOM_DE_L_AMBIANCE[ambiance] : aTraduire("Chic");
+    const libre = [...siens, repli].find((n) => !pris.has(n));
+    if (libre) {
+      pris.set(libre, 1);
+      return { nom: libre, numero: null };
+    }
+    const nom = siens[0] ?? repli;
+    const n = (pris.get(nom) ?? 1) + 1;
+    pris.set(nom, n);
+    return { nom, numero: n };
+  });
+}
+
 /** Le 24 ou le 25 décembre, à la date locale : le réveillon et le jour de Noël. */
 export const estJourDeNoel = (date: Date): boolean => date.getMonth() === 11 && (date.getDate() === 24 || date.getDate() === 25);
 

@@ -12,6 +12,7 @@ import {
   AMBIANCES_FETES,
   ambiancePossible,
   CHOIX_PULL_NOEL,
+  nomsDesLooks,
   OCCASIONS_DE_NOEL,
   pullDeNoelAFondDisponible,
   OCCASIONS_FETES,
@@ -102,6 +103,8 @@ export default function FetesScreen() {
   // La capsule aussi : ses chaussures peuvent venir en renfort quand celles du dressing ne vont pas avec l'occasion (feteDuProfil.ts).
   const resoudre = (ids: number[]): Item[] =>
     ids.map((id) => pool.find((p) => p.id === id) ?? defaultCapsule.find((p) => p.id === id)).filter((p): p is Item => Boolean(p));
+  // Le nom de chaque look : son caractère, lu sur ses pièces (nomsDesLooks, 11/12/2026), à la place de « Look 1, 2, 3 ».
+  const noms = nomsDesLooks(liste.map((tenue) => resoudre(tenue.ids)), ambiance);
   const duDressing = (p: Item) => state.items.some((x) => x.id === p.id);
   const sansStyle = !(profile.styles ?? []).length;
 
@@ -230,7 +233,7 @@ export default function FetesScreen() {
                   <FlatLayCapsela items={pieces} context="look-detail" layoutSeed={clef} />
                 </div>
                 <div className="p-4">
-                  <div className="t-titre-carte text-ink">{t("Look {n}", { n: String(i + 1) })}</div>
+                  <div className="t-titre-carte text-ink">{noms[i] ? `${t(noms[i].nom)}${noms[i].numero ? ` ${noms[i].numero}` : ""}` : t("Look {n}", { n: String(i + 1) })}</div>
                   <ul className="mt-2 flex flex-col gap-[6px]">
                     {pieces.map((p) => {
                       const lien = duDressing(p) ? null : lienAffiliationValide(p.affLink);
