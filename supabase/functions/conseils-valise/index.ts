@@ -10,6 +10,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ADMIN_KEY_MISSING, getAdminKey } from "../_shared/adminKey.ts";
 import { authentifier, consommerQuota, estAppelantAdmin, jetonDepuisEntete, limiteDepuisEnv } from "../_shared/protection.ts";
 import { conseilsLus, donneesPropres, inviteConseils } from "../_shared/conseilsValise.ts";
+import { avecJournalErreurs } from "../_shared/journalErreurs.ts";
 
 // Une note par valise composée ou recomposée : l'app la garde sur l'appareil. Secret MAX_CONSEILS_VALISE_PER_USER_PER_DAY.
 const DEFAULT_DAILY_LIMIT_PER_USER = 20;
@@ -24,7 +25,7 @@ function json(body: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(avecJournalErreurs("conseils-valise", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   const openaiKey = Deno.env.get("OPENAI_API_KEY");
@@ -75,4 +76,4 @@ Deno.serve(async (req) => {
     console.error(JSON.stringify({ fonction: "conseils-valise", error: err instanceof Error ? err.message : "inconnue" }));
     return json({ conseils: null });
   }
-});
+}));

@@ -13,6 +13,7 @@ import { ADMIN_KEY_MISSING, getAdminKey } from "../_shared/adminKey.ts";
 import { authentifier, consommerQuota, estAppelantAdmin, jetonDepuisEntete, limiteDepuisEnv } from "../_shared/protection.ts";
 import { inviteTicket, ticketLu } from "../_shared/lectureTicket.ts";
 import { autoriserFonctionnalite, type LecteurPremium } from "../_shared/premium.ts";
+import { avecJournalErreurs } from "../_shared/journalErreurs.ts";
 
 // Plafond de tickets par compte et par jour. Modifiable par le secret MAX_TICKETS_PER_USER_PER_DAY ; une valeur absente ou illisible ne
 // retire jamais le plafond.
@@ -30,7 +31,7 @@ function json(body: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(avecJournalErreurs("lire-ticket", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   const openaiKey = Deno.env.get("OPENAI_API_KEY");
@@ -97,4 +98,4 @@ Deno.serve(async (req) => {
     console.error(JSON.stringify({ fonction: "lire-ticket", error: err instanceof Error ? err.message : "inconnue" }));
     return json({ magasin: null, articles: [] });
   }
-});
+}));

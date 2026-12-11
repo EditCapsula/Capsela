@@ -142,6 +142,12 @@ gardées sur ton appareil pour te les reproposer.
 - **Rapports d'erreur** : quand l'application rencontre un problème, un
   rapport technique est envoyé (type d'erreur, écran, navigateur). Il ne
   contient ni ton nom, ni ton e-mail, ni ton identifiant, ni tes photos.
+- **Journal des erreurs du service** : quand une fonction de Capsela (détourage,
+  analyse d'une photo, L'œil de Capsela…) ne peut pas aboutir, nous notons la
+  fonction, le type d'erreur, la date et une empreinte chiffrée de ton compte,
+  qui ne permet pas de retrouver ton identifiant. Elle sert seulement à savoir
+  si une même panne touche plusieurs personnes. Ce journal est effacé au bout
+  de 30 jours.
 - **Sur ton appareil** : pour aller plus vite et éviter de te reproposer la
   même tenue, l'application garde dans le stockage de ton appareil tes
   valises, tes dernières villes, les tenues proposées ces derniers jours et

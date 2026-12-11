@@ -17,6 +17,7 @@ import { authentifier, consommerQuota, estAppelantAdmin, jetonDepuisEntete, limi
 import { autoriserFonctionnalite, type LecteurPremium } from "../_shared/premium.ts";
 import { articleValide, cheminVisuel, cleVisuel, ligneVestiaire } from "../_shared/visuelArticle.ts";
 import { toWebp } from "../_shared/webp.ts";
+import { avecJournalErreurs } from "../_shared/journalErreurs.ts";
 
 const BUCKET = "dressing-photos";
 const DEFAULT_DAILY_LIMIT_PER_USER = 30;
@@ -41,7 +42,7 @@ async function empreinte(texte: string): Promise<string> {
   return Array.from(octets.slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-Deno.serve(async (req) => {
+Deno.serve(avecJournalErreurs("visuel-article", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   const openaiKey = Deno.env.get("OPENAI_API_KEY");
@@ -106,4 +107,4 @@ Deno.serve(async (req) => {
     console.error(JSON.stringify({ fonction: "visuel-article", error: err instanceof Error ? err.message : "inconnue" }));
     return json({ code: "echec" });
   }
-});
+}));
