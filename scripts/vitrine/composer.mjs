@@ -13,7 +13,10 @@ const CAPTURES = process.argv[2] || "sorties/captures";
 const SORTIE = process.argv[3] || "sorties/stores";
 const FONTS = path.resolve("src/app/fonts");
 
-/** L'accroche de chaque écran : deux temps, le second en italique terracotta (comme les titres de l'app). */
+/**
+ * L'accroche de chaque écran : deux temps, le second en italique. En prune, Bodoni en gras (11/12/2026, demandé par la propriétaire :
+ * « la typo doit être prune et la graisse ne rend pas lisible le texte » — en 500, les déliés du Bodoni disparaissaient en vignette).
+ */
 const ACCROCHES = {
   "1-tenue": ["Ta tenue du jour,", "composée pour toi"],
   "2-dressing": ["Tout ton dressing,", "sous les yeux"],
@@ -38,8 +41,8 @@ function page(capture, [a, b], [l, h]) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS_POLICES}
   *{margin:0;box-sizing:border-box}
   body{width:${l}px;height:${h}px;background:#f3eee5;display:flex;flex-direction:column;align-items:center;overflow:hidden}
-  h1{font-family:Bodoni;font-weight:500;color:#1d1a16;text-align:center;font-size:${Math.round(l * 0.078)}px;line-height:1.08;margin-top:${Math.round(h * 0.07)}px;letter-spacing:-0.01em}
-  h1 em{display:block;color:#9c5b43;font-style:italic}
+  h1{font-family:Bodoni;font-weight:700;color:#4e2a32;text-align:center;font-size:${Math.round(l * 0.078)}px;line-height:1.08;margin-top:${Math.round(h * 0.07)}px;letter-spacing:-0.01em}
+  h1 em{display:block;color:#4e2a32;font-style:italic;font-weight:600}
   .tel{margin-top:${Math.round(h * 0.045)}px;width:${largeurTel}px;border-radius:${Math.round(largeurTel * 0.12)}px;padding:${Math.round(largeurTel * 0.028)}px;background:#1d1a16;box-shadow:0 ${Math.round(l * 0.03)}px ${Math.round(l * 0.07)}px rgba(29,26,22,.22)}
   .tel img{display:block;width:100%;border-radius:${Math.round(largeurTel * 0.095)}px}
   </style></head><body><h1>${a}<em>${b}</em></h1><div class="tel"><img src="${image}"></div></body></html>`;
