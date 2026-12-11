@@ -196,6 +196,16 @@ export function piecesDeFete(catalogue: readonly Item[], genre: "femme" | "homme
 }
 
 /**
+ * « OUI, À FOND ! » N'EST PROPOSÉ QUE S'IL EXISTE UN VRAI PULL DE NOËL (11/12/2026, demandé : « retire oui à fond si aucun pull de
+ * Noël ») : un pull à motifs amusants (rennes, sapin, bonhomme de neige) dans le dressing, ou dans le catalogue de l'univers déclaré —
+ * ceux que piecesDeFete ferait entrer. Sans lui, la réponse ne changeait rien aux looks. Pure, testée.
+ */
+export function pullDeNoelAFondDisponible(dressing: readonly Item[], catalogue: readonly Item[], genre: "femme" | "homme" | null): boolean {
+  const aFond = (it: Item) => it.cat === "pull" && estPullDeNoelAFond(it);
+  return dressing.some(aFond) || catalogue.some((it) => aFond(it) && estPieceDeFete(it) && estDansLUnivers(it, genre));
+}
+
+/**
  * Le pool d'une occasion : le pool de planification, plus les pièces de fête qui n'y sont pas déjà, SANS MANTEAU (10/12/2026,
  * demandé : « je n'ai pas besoin de manteau dans ces tenues de fêtes ») — la page Tenue d'un évènement ne propose pas non plus de
  * pièce pour l'extérieur.

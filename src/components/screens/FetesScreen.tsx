@@ -12,6 +12,7 @@ import {
   AMBIANCES_FETES,
   ambiancePossible,
   CHOIX_PULL_NOEL,
+  pullDeNoelAFondDisponible,
   OCCASIONS_FETES,
   jourDeLOccasion,
   type ChoixPullNoel,
@@ -53,24 +54,31 @@ export default function FetesScreen() {
     ecrireChoixFetes(userId, suivant);
   };
 
+  // « Oui, à fond ! » seulement s'il existe un vrai pull de Noël (11/12/2026) ; une réponse gardée sur l'appareil sans pull pour la
+  // servir compte comme « pas de réponse », sans être effacée : elle revient quand un pull de Noël entre au catalogue ou au dressing.
+  const aFondPossible = useMemo(() => pullDeNoelAFondDisponible(state.items, vestiairePool, genre), [state.items, vestiairePool, genre]);
+  const choixPull = CHOIX_PULL_NOEL.filter((c) => c.cle !== "a_fond" || aFondPossible);
+  const pull = choix.pull === "a_fond" && !aFondPossible ? null : choix.pull;
+  const choixRetenus: ChoixFetes = { ...choix, pull };
+
   const contexte = { items: state.items, capsule: defaultCapsule, catalogue: vestiairePool, profile, meteo };
   const pool = useMemo(
-    () => poolDeFeteDuProfil({ items: state.items, capsule: defaultCapsule, catalogue: vestiairePool, profile, meteo }, occasion, choix.pull),
+    () => poolDeFeteDuProfil({ items: state.items, capsule: defaultCapsule, catalogue: vestiairePool, profile, meteo }, occasion, pull),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.items, defaultCapsule, vestiairePool, meteo, genre, profile.styles, occasion.occasion, choix.pull]
+    [state.items, defaultCapsule, vestiairePool, meteo, genre, profile.styles, occasion.occasion, pull]
   );
 
   // L'ambiance retenue pour composer : « Esprit de Noël » ne vaut que pour Noël (ambiancePossible) ; gardée sur l'appareil, elle revient
   // si l'on repasse au repas de Noël ou au brunch.
   const ambiance = ambianceRetenue(choix, occasion);
-  const cle = [clePieces(pool.map((p) => p.id)).join(","), genre, profile.morphology, occasion.cle, ambiance, choix.pull].join("#");
+  const cle = [clePieces(pool.map((p) => p.id)).join(","), genre, profile.morphology, occasion.cle, ambiance, pull].join("#");
   const [tenues, setTenues] = useState<{ cle: string; liste: TenueDeFete[] } | null>(() => (memoire.has(cle) ? { cle, liste: memoire.get(cle)! } : null));
   useEffect(() => {
     // Laisser l'écran se peindre avant de lancer le moteur (ou de rendre ce qui est déjà calculé pour cette combinaison).
     const minuteur = window.setTimeout(() => {
       const liste =
         memoire.get(cle) ??
-        composerFeteDuProfil(contexte, pool, occasion, choix);
+        composerFeteDuProfil(contexte, pool, occasion, choixRetenus);
       memoire.set(cle, liste);
       setTenues({ cle, liste });
     }, memoire.has(cle) ? 0 : 60);
@@ -157,9 +165,9 @@ export default function FetesScreen() {
       <section className="mt-6 px-6" aria-label={t("Envie d'un pull de Noël ?")}>
         <div className="t-titre-ligne text-ink">{t("Envie d'un pull de Noël ?")}</div>
         {/* Les trois réponses sur une ligne, de même largeur (10/12/2026, « aligne tous les éléments ») : plus de réponse seule en dessous. */}
-        <div role="radiogroup" aria-label={t("Envie d'un pull de Noël ?")} className="grid grid-cols-3 gap-2 mt-3">
-          {CHOIX_PULL_NOEL.map((c) => {
-            const on = choix.pull === c.cle;
+        <div role="radiogroup" aria-label={t("Envie d'un pull de Noël ?")} className={"grid gap-2 mt-3 " + (choixPull.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+          {choixPull.map((c) => {
+            const on = pull === c.cle;
             return (
               <button
                 key={c.cle}

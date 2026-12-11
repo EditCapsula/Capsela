@@ -30,6 +30,10 @@ Expérience éditoriale temporaire de fin d'année (brief de la propriétaire du
   « à fond », 15 pour un motif discret quand on l'a voulu discret − 25 par pièce forte au-delà de la première. « Sans » et « discret »
   n'ajoutent aucun vrai pull de Noël du catalogue (ceux du dressing restent). « À fond » dans un style sans pull de Noël : ceux du genre.
   Aucune pièce n'est interdite à une morphologie.
+- **« Oui, à fond ! »** (11/12/2026, demandé : « retire oui à fond si aucun pull de Noël ») n'est proposé que s'il existe un vrai pull
+  de Noël — au dressing, ou au catalogue de l'univers déclaré (`pullDeNoelAFondDisponible`). Une pièce gelée n'est pas au catalogue
+  servi : tant que les pulls de Noël de l'édition sont gelés, le choix n'apparaît pas. Une réponse « à fond » gardée sur l'appareil
+  compte alors comme « pas de réponse », et revient quand un pull de Noël est disponible.
 - **Désactiver** : `EDITION_FETES_ACTIVE = false` (editionFetes.ts) retire la carte et la page ; les looks enregistrés restent.
 
 **NON DÉMONTRÉ** : la qualité des looks sur le catalogue réel. Les 61 pièces sont gelées tant que leurs visuels ne sont pas validés ;

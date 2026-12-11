@@ -4,6 +4,7 @@ import {
   ambiancePossible,
   estPullDeNoel,
   pullPermis,
+  pullDeNoelAFondDisponible,
   OCCASIONS_FETES,
   ambiancesDeLaPiece,
   composerTenuesDeFete,
@@ -156,6 +157,16 @@ describe("le pull de Noël et l'ambiance de Noël (11/12/2026)", () => {
     expect([flocons, rennes, uni, jupe].filter((p) => pullPermis(p, "sans")).map((p) => p.name)).toEqual([uni.name, jupe.name]);
     expect([flocons, rennes, uni].filter((p) => pullPermis(p, "discret")).map((p) => p.name)).toEqual([flocons.name, uni.name]);
     expect([flocons, rennes, uni].every((p) => pullPermis(p, null) && pullPermis(p, "a_fond"))).toBe(true);
+  });
+
+  it("« Oui, à fond ! » n'est proposé que s'il existe un vrai pull de Noël, au dressing ou au catalogue de l'univers", () => {
+    const rennes = p(1, "pull", "Pull de Noël à rennes rouge");
+    const flocons = p(2, "pull", "Pull jacquard à flocons marine");
+    const bijou = p(3, "bijou", "Boucles d'oreilles sapin");
+    expect(pullDeNoelAFondDisponible([], [flocons, bijou], "femme")).toBe(false);
+    expect(pullDeNoelAFondDisponible([], [rennes], "femme")).toBe(true);
+    expect(pullDeNoelAFondDisponible([rennes], [], "homme")).toBe(true);
+    expect(pullDeNoelAFondDisponible([], [{ ...rennes, genre: "homme" } as Item], "femme")).toBe(false);
   });
 
   it("l'Esprit de Noël ne vaut que pour le repas de Noël et le brunch", () => {
