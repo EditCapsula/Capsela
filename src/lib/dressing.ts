@@ -109,6 +109,34 @@ export function rowToItem(row: DressingItemRow): Item {
   };
 }
 
+/**
+ * LES MATIÈRES QUE LA BASE ACCEPTE SANS LA MIGRATION 0073 (11/12/2026, signalé par la propriétaire : « insertDressingItem … violates
+ * check constraint dressing_items_matiere_check » à l'ajout d'une jupe en velours). La liste de l'app a été élargie le 24/08/2026
+ * (Cachemire, Viscose, Daim, Velours, Polyester, Nylon), pas la contrainte de la table (migration 0021) : toute pièce dont l'analyse
+ * photo retenait l'une de ces matières ne s'enregistrait pas. itemToRow n'écrit donc que ces sept-là ; une matière élargie part
+ * ensuite par une écriture ISOLÉE (ecrireMatiereElargie), qui ne fait rien tant que la migration n'est pas exécutée.
+ */
+export const MATIERES_CONTRAINTE_0021: readonly Matiere[] = ["Coton", "Lin", "Laine", "Soie", "Cuir", "Denim", "Synthétique"];
+
+/** La matière telle que itemToRow peut l'écrire sans risque : une des sept d'origine, sinon null. Pure, testée. */
+export function matiereEnBase(m: Matiere | undefined | null): Matiere | null {
+  return m && MATIERES_CONTRAINTE_0021.includes(m) ? m : null;
+}
+
+/** La contrainte 0021 refuse-t-elle les matières élargies ? null : pas encore su ; false : migration 0073 absente. */
+let matieresElargies: boolean | null = null;
+
+/** Écrit une matière élargie (Velours, Daim…) à part ; sans la migration 0073, la base la refuse et la pièce garde null. Jamais d'exception. */
+async function ecrireMatiereElargie(id: number, m: Matiere | undefined | null): Promise<void> {
+  if (!m || matiereEnBase(m) || matieresElargies === false) return;
+  const { error } = await getSupabase().from("dressing_items").update({ matiere: m }).eq("id", id);
+  if (error) {
+    if (error.code === "23514") matieresElargies = false;
+    return;
+  }
+  matieresElargies = true;
+}
+
 function itemToRow(item: Omit<Item, "id">, userId: string) {
   return {
     user_id: userId,
@@ -121,7 +149,7 @@ function itemToRow(item: Omit<Item, "id">, userId: string) {
     season: item.season,
     occasion: item.occasion ?? null,
     shoe_type: item.shoeType ?? null,
-    matiere: item.matiere ?? null,
+    matiere: matiereEnBase(item.matiere),
     coupe: item.coupe ?? null,
     sac_type: item.sacType ?? null,
     bijou_type: item.bijouType ?? null,
@@ -407,8 +435,10 @@ export async function insertDressingItem(userId: string, item: Omit<Item, "id">)
     .select()
     .single();
   if (error || !data) throw error ?? new Error("Échec de l'insertion dans dressing_items");
-  // La ligne rend la forme canonique ; l'écran garde l'URL signée qu'il affiche déjà.
-  return { ...rowToItem(data as DressingItemRow), photoUrl: item.photoUrl };
+  const cree = rowToItem(data as DressingItemRow);
+  await ecrireMatiereElargie(cree.id, item.matiere);
+  // La ligne rend la forme canonique ; l'écran garde l'URL signée qu'il affiche déjà, et la matière choisie (cf. matiereEnBase).
+  return { ...cree, photoUrl: item.photoUrl, matiere: item.matiere ?? cree.matiere };
 }
 
 /**
@@ -544,6 +574,7 @@ export async function updateDressingItem(id: number, item: Omit<Item, "id">): Pr
   void _userId;
   const { error } = await getSupabase().from("dressing_items").update(patch).eq("id", id);
   if (error) throw error;
+  await ecrireMatiereElargie(id, item.matiere);
 }
 
 /**
