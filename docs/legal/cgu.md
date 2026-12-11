@@ -1,6 +1,6 @@
 # Conditions générales d'utilisation
 
-*Dernière mise à jour : [À COMPLÉTER — date de publication]*
+*Dernière mise à jour : 10 décembre 2026*
 
 ## 1. Objet
 
