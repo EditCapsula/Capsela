@@ -26,4 +26,26 @@ Avant / après dans la même exécution, catalogue complet (lu par pages de 1 00
 - **DÉMONTRÉ** : aucune tenue femme n'en reçoit. Les capsules femme contiennent leurs chaussettes (0 à 5 selon le style), mais leurs
   chaussures n'entrent dans aucune association : ni mules, ni sabots, ni mocassins ; en automne, la créative porte des bottes
   dans 40 tenues sur 40.
-- **NON DÉMONTRÉ** : l'effet d'une association avec bottines, escarpins ou ballerines — non arbitrée.
+
+## Associations 6 à 8 (11/12/2026, validées par la propriétaire)
+
+6. Ballerines ou escarpins avec un pantalon (femme) : chaussettes fines (lurex ou paillettes en soirée).
+7. Bottines avec une jupe ou une robe : laine côtelée.
+8. Bottines avec une jupe ou une robe : chaussettes originales (créatif).
+
+Mesure dans la même exécution (levier `chaussettesSansAssociations`) : sans chaussettes, associations 1 à 5, chacune des
+associations 6 à 8 seule en plus, les huit. Tenues avec chaussettes sur 1920 :
+
+| Saison | 1–5 | +6 | +7 | +8 | 1–8 |
+|---|---|---|---|---|---|
+| Hiver | 23 | 70 | 49 | 34 | 91 |
+| Automne | 8 | 53 | 49 | 28 | 90 |
+| Printemps | 76 | 75 | 71 | 80 | 82 |
+
+- **DÉMONTRÉ** : aucune tenue complète perdue, dans aucun bras ni aucune saison.
+- **DÉMONTRÉ** (hiver, automne) : les tenues femme en reçoivent désormais — minimaliste, casual chic, classique chic, romantique
+  (fines noires + ballerines ou escarpins), bohème (laine côtelée + bottines), créatif (rayures ou motif graphique + bottines).
+  Streetwear, preppy et glamour femme n'en reçoivent pas : leurs capsules n'ont pas les chaussures concernées.
+- **DÉMONTRÉ** (printemps) : rien ne change côté femme — les chaussettes femme sont surtout d'automne et d'hiver ;
+  l'écart printemps vient du tirage aléatoire des tenues homme.
+- Écart antérieur, sans lien : au printemps, la créative femme n'obtient aucune tenue complète.

@@ -32,17 +32,24 @@ describe("chaussettes de style", () => {
     const SAISON = (process.env.SAISON_AUDIT ?? "Hiver") as CapsuleSeason;
     const meteo = representativeWeatherFor(SAISON);
     console.log(`Saison : ${SAISON}`);
-    const total = { avant: { looks: 0, completes: 0, chaussettes: 0 }, apres: { looks: 0, completes: 0, chaussettes: 0 } };
+    // Bras de mesure (règle d'audit, point 3) : sans chaussettes ; associations 1 à 5 (mesure du 11/12/2026) ; chacune des
+    // associations 6 à 8 seule en plus ; les huit (production). Même catalogue, même saison, seul le levier varie.
+    const BRAS = [
+      ["sans", { ...STRATEGIE_PRODUCTION, chaussettes: undefined }, { sansChaussettes: true }],
+      ["1-5", STRATEGIE_PRODUCTION, { chaussettesSansAssociations: [6, 7, 8] }],
+      ["+6", STRATEGIE_PRODUCTION, { chaussettesSansAssociations: [7, 8] }],
+      ["+7", STRATEGIE_PRODUCTION, { chaussettesSansAssociations: [6, 8] }],
+      ["+8", STRATEGIE_PRODUCTION, { chaussettesSansAssociations: [6, 7] }],
+      ["1-8", STRATEGIE_PRODUCTION, undefined],
+    ] as const;
+    const total: Record<string, { looks: number; completes: number; chaussettes: number }> = Object.fromEntries(BRAS.map(([b]) => [b, { looks: 0, completes: 0, chaussettes: 0 }]));
     for (const [genre, styles] of [["femme", STYLES_FEMME], ["homme", STYLES_HOMME]] as const) {
       console.log(`\n══════ ${genre.toUpperCase()}`);
       for (const style of styles) {
         const profil = profilAudit({ gender: genre, styles: [style] });
         const cellules: string[] = [];
         const paires = new Map<string, number>();
-        for (const [bras, strategie, leviers] of [
-          ["avant", { ...STRATEGIE_PRODUCTION, chaussettes: undefined }, { sansChaussettes: true }],
-          ["apres", STRATEGIE_PRODUCTION, undefined],
-        ] as const) {
+        for (const [bras, strategie, leviers] of BRAS) {
           const capsule = computeDefaultCapsule(profil, meteo, [], SAISON, catalogue, strategie);
           const nbCapsule = capsule.filter(estChaussettes).length;
           const parOcc: string[] = [];
@@ -58,7 +65,7 @@ describe("chaussettes de style", () => {
               if (ch) {
                 avec++;
                 const cle = `${ch.name} + ${ps.find((x) => x.cat === "chaussures")?.shoeType ?? "?"} (${occ})`;
-                if (bras === "apres") paires.set(cle, (paires.get(cle) ?? 0) + 1);
+                if (bras === "1-8") paires.set(cle, (paires.get(cle) ?? 0) + 1);
               }
               total[bras].looks++;
             }
@@ -72,6 +79,6 @@ describe("chaussettes de style", () => {
       }
     }
     console.log("\n══════ TOTAL (complètes / avec chaussettes)");
-    for (const b of ["avant", "apres"] as const) console.log(b, `${total[b].completes}/${total[b].looks} complètes · ${total[b].chaussettes} avec chaussettes`);
+    for (const [b] of BRAS) console.log(b, `${total[b].completes}/${total[b].looks} complètes · ${total[b].chaussettes} avec chaussettes`);
   }, 3600000);
 });

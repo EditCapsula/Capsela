@@ -61,6 +61,25 @@ describe("R-S41 — les associations de chaussettes", () => {
     expect(asso(soulier("Ballerines"), [JUPE])).toBe("Chaussettes à rayures multicolores");
   });
 
+  const SANS_ORIGINALES = POOL.filter((c) => !/rayure/.test(c.name));
+  it("6. ballerines ou escarpins avec un pantalon (femme) : des chaussettes fines, en lurex le soir ; pas avec une jupe ni pour un homme", () => {
+    expect(asso(soulier("Ballerines"), [PANTALON], { pool: SANS_ORIGINALES })).toBe("Chaussettes fines noires");
+    expect(asso(soulier("Escarpins"), [CIGARETTE], { occasion: "soiree", pool: SANS_ORIGINALES })).toBe("Chaussettes fines en lurex");
+    expect(asso(soulier("Escarpins"), [JUPE], { pool: SANS_ORIGINALES })).toBeNull();
+    expect(asso(soulier("Escarpins"), [PANTALON], { gender: "homme", pool: SANS_ORIGINALES })).toBeNull();
+  });
+
+  it("7 et 8. bottines avec une jupe : laine côtelée ou chaussettes originales ; rien avec un pantalon", () => {
+    expect(asso(soulier("Bottines"), [JUPE], { pool: SANS_ORIGINALES })).toBe("Chaussettes en laine côtelée écru");
+    expect(asso(soulier("Bottines"), [JUPE], { pool: POOL.filter((c) => !/laine/.test(c.name)) })).toBe("Chaussettes à rayures multicolores");
+    expect(asso(soulier("Bottines"), [JUPE])).toMatch(/laine|rayures/);
+  });
+
+  it("une association désactivée pour la mesure ne s'applique plus", () => {
+    const r = chaussettesAssociees({ chaussure: soulier("Bottines"), tenue: [JUPE], pool: POOL, gender: "femme", temp: 6, occasion: "quotidien", alea: () => 0, sauf: [7, 8] });
+    expect(r).toBeNull();
+  });
+
   it("hors de ces cas, aucune chaussette", () => {
     expect(asso(soulier("Bottines"), [PANTALON])).toBeNull();
     expect(asso(soulier("Escarpins"), [JUPE], { occasion: "soiree" })).toBeNull();

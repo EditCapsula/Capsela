@@ -136,7 +136,12 @@ export function chaussuresPourLaChaleur<T extends Pick<Item, "cat" | "shoeType" 
  *   3. Mocassins et pantalon court, cigarette ou chino : des chaussettes blanches ou écru — la cheville soulignée (preppy).
  *   4. Mules ou sabots avec un pantalon large ou une jupe longue : des chaussettes côtelées en laine (bohème, casual chic).
  *   5. Chaussettes originales (rayures, motifs graphiques : style créatif) avec mocassins, derbies, ballerines ou baskets.
- * Les associations 3 à 5 ne sont pas systématiques (PROBA_CHAUSSETTES_STYLE) : elles signent un look sans se répéter à chaque tenue.
+ *   6. Ballerines ou escarpins avec un pantalon (femme) : des chaussettes fines — en lurex ou à paillettes pour une soirée.
+ *   7. Bottines avec une jupe ou une robe : la laine côtelée qui dépasse de la tige (bohème, casual chic).
+ *   8. Bottines avec une jupe ou une robe : des chaussettes originales (créatif).
+ * Les associations 6 à 8 (11/12/2026, validées par la propriétaire : « ok ») couvrent les chaussures que portent réellement les
+ * capsules femme — la mesure du même jour montrait qu'aucune tenue femme n'entrait dans les associations 1 à 5 (docs/chaussettes.md).
+ * Les associations 3 à 8 ne sont pas systématiques (PROBA_CHAUSSETTES_STYLE) : elles signent un look sans se répéter à chaque tenue.
  */
 export const PROBA_CHAUSSETTES_STYLE = 0.6;
 export function chaussettesAssociees(p: {
@@ -148,8 +153,11 @@ export function chaussettesAssociees(p: {
   occasion: OccasionKey;
   interieurFestif?: boolean;
   alea?: () => number;
+  /** Mesure seulement (LeviersMesure.chaussettesSansAssociations) : les associations désactivées, par numéro. */
+  sauf?: readonly number[];
 }): Item | null {
   const alea = p.alea ?? Math.random;
+  const active = (n: number) => !p.sauf?.includes(n);
   const txt = (i: Item) => `${i.name ?? ""} ${i.subtype ?? ""}`.toLowerCase();
   const type = p.chaussure.shoeType ?? "";
   const pantalon = p.tenue.find((c) => c.cat === "pantalon" || c.cat === "jean");
@@ -183,6 +191,18 @@ export function chaussettesAssociees(p: {
   if (["Mocassins", "Derbies", "Ballerines", "Baskets"].includes(type) && (pantalon || jupeOuRobe)) {
     const originales = choisir(/rayure|graphique/);
     if (originales && alea() < PROBA_CHAUSSETTES_STYLE) return originales;
+  }
+  // 6. Ballerines ou escarpins avec un pantalon : la chaussette fine qui habille la cheville.
+  if (active(6) && p.gender === "femme" && (type === "Ballerines" || type === "Escarpins") && pantalon && !jupeOuRobe) {
+    const fines = soiree ? choisir(/lurex|paillett/) ?? choisir(/fine/) : choisir(/fine/, /lurex|paillett/);
+    if (fines && alea() < PROBA_CHAUSSETTES_STYLE) return fines;
+  }
+  // 7 et 8. Bottines et jupe ou robe : la chaussette se voit au-dessus de la tige.
+  if (type === "Bottines" && jupeOuRobe) {
+    const laine = active(7) ? choisir(/laine/) : null;
+    const originales = active(8) ? choisir(/rayure|graphique/) : null;
+    const choix = laine && originales ? (alea() < 0.5 ? laine : originales) : laine ?? originales;
+    if (choix && alea() < PROBA_CHAUSSETTES_STYLE) return choix;
   }
   return null;
 }
@@ -584,6 +604,8 @@ export interface LeviersMesure {
   sansFiltreChaussuresDEte?: boolean;
   /** Reproduit le comportement d'AVANT le 11/12/2026 : aucune chaussette posée par les associations de style (R-S41). */
   sansChaussettes?: boolean;
+  /** Reproduit le comportement sans les associations de chaussettes listées (numéros de chaussettesAssociees, R-S41). */
+  chaussettesSansAssociations?: readonly number[];
   /** Reproduit le comportement d'AVANT le 11/12/2026 : en soirée, sous 15°, pas de sandales à talons noires, même avec des collants ou un pantalon (R-B22 bis). */
   sansSandalesAvecCollants?: boolean;
 
@@ -2462,7 +2484,7 @@ export function generateOutfit(
   // l'une des cinq associations ci-dessous, avec les chaussettes que la capsule a retenues pour le style du profil (SelectionStrategy.
   // chaussettes). Jamais au travail, en sport ni à la maison.
   if (!leviers?.sansChaussettes && sh && !["travail_formel", "sport", "cocooning"].includes(occasion) && !estContexteMaison(occasion, workMode)) {
-    const paire = chaussettesAssociees({ chaussure: sh, tenue: chosen, pool: pool.filter((i) => estChaussettes(i) && !ids.includes(i.id)), gender, temp: weather.temp, occasion, interieurFestif });
+    const paire = chaussettesAssociees({ chaussure: sh, tenue: chosen, pool: pool.filter((i) => estChaussettes(i) && !ids.includes(i.id)), gender, temp: weather.temp, occasion, interieurFestif, sauf: leviers?.chaussettesSansAssociations });
     if (paire) {
       chosen.push(paire);
       ids.push(paire.id);
