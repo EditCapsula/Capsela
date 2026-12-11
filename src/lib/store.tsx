@@ -105,6 +105,7 @@ import {
   suggestName,
 } from "./attributes";
 import type {
+  EvenementConsulte,
   AccessoireType,
   VueReglages,
   AppState,
@@ -610,7 +611,7 @@ export interface Actions {
   /** Tire la slide suivante du carrousel de l'accueil (calcul paresseux, 17/10/2026). */
   etendreCarrousel: () => void;
   /** « Voir le look » d'une slide : ouvre Tenue sur CETTE tenue, son occasion présélectionnée ; la tenue du jour est rendue en quittant Tenue (AppState.consultation). `planId` : la slide est le plan appliqué. */
-  consulterTenue: (ids: number[], occasion: OccasionKey, planId: string | null, evenement?: { libelle: string; italique?: string; jour: string | null } | null) => void;
+  consulterTenue: (ids: number[], occasion: OccasionKey, planId: string | null, evenement?: EvenementConsulte | null) => void;
   dismissOutfitSuggestion: (key: string) => void;
   /**
    * Valide la tenue du jour comme portée. `sauf` : des pièces de la tenue à NE PAS compter comme portées — le manteau montré à part
@@ -1652,7 +1653,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     // composeWardrobePool.
     const poolGeneration =
       s.occasion && !secours
-        ? composeWardrobePool(pool, capsule, CAT_KEYS, { completerPourOccasion: s.occasion, saison: w, exclureHorsOccasion: true, pieceAdaptee: true, genre: profile.gender, workMode: s.workMode, temperature: w.temp })
+        ? composeWardrobePool(pool, capsule, CAT_KEYS, { completerPourOccasion: s.occasion, saison: w, exclureHorsOccasion: true, pieceAdaptee: true, genre: profile.gender, workMode: s.workMode, temperature: w.temp, chaussuresPortables: true })
         : pool;
     // DIVERSIFICATION SUR CINQ JOURS (01/10/2026, diversite.ts). La date du jour
     // consulté recalcule la météo (w), l'occasion (s.occasion) ET la fenêtre des

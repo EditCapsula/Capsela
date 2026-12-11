@@ -108,3 +108,44 @@ DÉMONTRÉ dans ce scénario :
 - homme minimaliste : toujours aucun look du soir. Les derbies n'entrent ni dans sa capsule ni dans les pièces de fête (aucune ambiance) ;
   ajoutées de force au pool, elles donnent 3 looks sur 3 au repas de Noël ;
 - effet de bord : femme romantique, brunch + pull à fond, 2 → 0 looks avec le pull demandé.
+
+### Leviers du compositeur : mesure du 11/12/2026
+
+Mêmes conditions (catalogue non gelé, 980 pièces, dressing vide, capsule d'hiver, graines fixées), même exécution ; seul le compositeur
+varie, par `reglages` (facultatif : omis, la composition est celle d'origine).
+
+| Levier | Effet mesuré |
+| --- | --- |
+| Pénalité 60 (au lieu de 25) par pièce forte en plus | presque aucun : looks à plus d'une pièce forte inchangés le soir ; brunch + pull à fond 2 → 0, repas + pull à fond 7 → 4 |
+| Écarter les tenues à plus d'une pièce forte | même effet que la pénalité : le soir, il ne reste presque jamais trois tenues sobres parmi les tirages |
+| Bonus de 12 quand une tenue porte une pièce de fête (sans ambiance ni pull choisis) | brunch 23 → 39 looks avec une pièce de l'édition, soirée 37 → 42, repas 40 → 44, réveillon 42 → 45 ; femme casual chic 0 → 3 sur 3 aux quatre occasions ; homme et femme streetwear au brunch → 3 sur 3 ; aucun look de plus à plusieurs pièces fortes |
+
+DÉMONTRÉ dans ce scénario : le bonus d'édition corrige l'ouverture de la page sans effet de bord mesuré ; la pénalité et le filtre ne
+corrigent pas les pièces fortes du créatif et du streetwear, parce que presque toutes leurs tenues candidates en portent plusieurs
+(pièces `statement` de leur capsule) : c'est le pool, pas la sélection.
+NON DÉMONTRÉ : pourquoi l'homme créatif n'a aucune pièce de l'édition au brunch, même avec le bonus.
+
+**Arbitré le 11/12/2026 : le bonus d'édition (12) est en service** (`BONUS_EDITION`). La pénalité et le filtre des pièces fortes restent
+non appliqués : sans effet mesuré.
+
+### Chaussures portables et sandales noires d'intérieur (11/12/2026)
+
+Arbitré par la propriétaire : « si les chaussures du dressing ne sont pas adaptées il faut les remplacer par celles de la capsule » ;
+« les sandales, si noires, peuvent être compatibles avec une tenue de fêtes en intérieur ». Mesuré par `scripts/chaussures-portables.audit.ts`
+(avant / après, même exécution), sur un dressing de synthèse qui reproduit le cas signalé (cuissardes, sandales d'été, robe courte d'été) :
+
+- tenue du jour : quotidien, travail et rendez-vous passent de 0 à 20 tenues complètes sur 20 (ballerines, baskets de la capsule) ;
+  voyage, sport, cocooning inchangés ; dressing vide : pool identique pour les seize styles (DÉMONTRÉ) ;
+- édition fêtes : des sandales à talons noires du dressing entrent dans 2 looks sur 3 au réveillon et à la soirée de fêtes, jamais au
+  brunch ni dans la tenue du jour (DÉMONTRÉ).
+
+Reste ouvert, hors de ce changement (NON corrigé) : en soirée d'hiver, la capsule casual chic + minimaliste + glamour n'a pour chaussure
+habillée que des sandales à strass, écartées sous 15° : la tenue du jour « Soirée » part sans chaussures, même au dressing vide.
+
+### R-B22 bis — sandales à talons noires en soirée d'hiver (11/12/2026)
+
+Arbitré par la propriétaire : « les sandales peuvent se porter en hiver lors d'une soirée avec des collants », « collants si avec jupe,
+sinon pantalon », « si les sandales ne sont pas noires, n'applique pas la règle ». En soirée, pour une femme, sous 15° et hors pluie,
+des sandales à talons NOIRES restent possibles (dressing compris) : avec une robe ou une jupe, elles partent avec des collants ; avec un
+pantalon, sans. Tests : `sandalesAvecCollants.test.ts`. Mesuré (`chaussures-portables.audit.ts`) : un dressing avec des sandales noires
+les porte 20 fois sur 20 en soirée ; des sandales rouges ou à strass gris perle ne sont pas concernées.

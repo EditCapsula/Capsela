@@ -37,6 +37,8 @@ import { aUnMotif, MOTIFS } from "@/lib/motifs";
 import { placesRestantes } from "@/lib/premium";
 import { QUATRE_SAISONS } from "@/lib/saisons";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { cadreInitial, type Cadre } from "@/lib/recadrage";
+import RecadragePhoto from "@/components/RecadragePhoto";
 import { useCapsela } from "@/lib/store";
 import { visuelArticle } from "@/lib/visuelArticle";
 import type { CapsuleSeason, CategoryKey } from "@/lib/types";
@@ -201,7 +203,8 @@ export default function ImporterTenueScreen() {
       if (chemin) fichiers.current.objets.set(cle, chemin);
       // Un visuel confirmé puis remplacé redevient un fichier à supprimer.
       if (ancien && ancien !== chemin) purger([ancien]);
-      modifier(cle, { photoUrl: url });
+      // Une photo remplacée n'est plus un morceau de la photo d'origine : plus de cadre à reprendre.
+      modifier(cle, { photoUrl: url, cadre: undefined });
     } catch {
       setErreurAjout("La photo n'a pas pu être envoyée. Réessaie, ou ajoute la pièce sans photo.");
     } finally {
@@ -400,6 +403,35 @@ export default function ImporterTenueScreen() {
     });
   };
 
+  // RECADRER (11/12/2026, option A) : la personne redessine le cadre sur la photo d'origine ; le rectangle découpé remplace la photo de
+  // la carte (l'ancien fichier, recadrage ou détourage raté, est supprimé). Le détourage se relance à l'ajout, sur ce nouveau cadre.
+  const [recadrerCle, setRecadrerCle] = useState<number | null>(null);
+  const [recadrageEnvoi, setRecadrageEnvoi] = useState<number | null>(null);
+  const sourceRecadrage: File | string | null = fichierRef.current ?? apercu;
+  const appliquerRecadrage = async (cle: number, fichier: File, cadre: Cadre) => {
+    setRecadrerCle(null);
+    if (!userId) return;
+    setRecadrageEnvoi(cle);
+    try {
+      const url = await uploadDressingPhoto(userId, fichier);
+      const ancien = fichiers.current.objets.get(cle);
+      const chemin = dressingPhotoPath(url);
+      if (chemin) fichiers.current.objets.set(cle, chemin);
+      if (ancien && ancien !== chemin) purger([ancien]);
+      modifier(cle, { photoUrl: url, cadre });
+      // Un détourage raté sur l'ancien cadre ne vaut plus pour le nouveau.
+      setPlat((p) => {
+        const { [cle]: _ancien, ...reste } = p;
+        void _ancien;
+        return reste;
+      });
+    } catch {
+      setErreurAjout("Le recadrage n'a pas pu être envoyé. Réessaie.");
+    } finally {
+      setRecadrageEnvoi(null);
+    }
+  };
+
   const recommencer = () => {
     purger(tout());
     fichiers.current = { source: null, tenue: null, objets: new Map() };
@@ -559,6 +591,8 @@ export default function ImporterTenueScreen() {
               // Un article de ticket : sa fiche est toujours ouverte.
               const ouvert = parArticle || ouverte === b.cle;
               const etatPlat = plat[b.cle];
+              // Recadrer : une pièce lue sur la photo d'une tenue (pas un article de ticket, ni un visuel indicatif, ni une photo remplacée).
+              const peutRecadrer = !ticket && Boolean(b.photoUrl) && Boolean(b.cadre) && Boolean(sourceRecadrage);
               const peutAPlat = MISE_A_PLAT_DISPONIBLE && isSupabaseConfigured && Boolean(b.photoUrl) && !estPhotoMiseAPlat(b.photoUrl);
               // Le visuel indicatif d'un article de ticket (06/11/2026) : en cours, proposé, ou introuvable.
               const visuel = ticket && !b.photoUrl ? visuels[b.cle] : undefined;
@@ -620,6 +654,11 @@ export default function ImporterTenueScreen() {
                           Visuel indicatif
                         </span>
                       )}
+                      {recadrageEnvoi === b.cle && (
+                        <span className="absolute inset-0 flex items-center justify-center" style={{ background: "rgba(243,238,229,.7)" }} role="status" aria-label="Envoi du recadrage">
+                          <SpinnerCintre sombre />
+                        </span>
+                      )}
                       {photoCarteEnvoi === b.cle && (
                         <span className="absolute inset-0 flex items-center justify-center" style={{ background: "rgba(243,238,229,.7)" }} role="status" aria-label="Envoi de la photo">
                           <SpinnerCintre sombre />
@@ -657,6 +696,16 @@ export default function ImporterTenueScreen() {
                         manques.length > 0 && <span className="block text-[11.5px] font-semibold text-terracotta mt-[6px]">{phraseManque(manques)}</span>
                       )}
                       <div className="mt-auto pt-3 flex flex-col gap-2">
+                        {peutRecadrer && (
+                          <button
+                            type="button"
+                            disabled={enAjout || recadrageEnvoi === b.cle || etatPlat?.etat === "cours"}
+                            onClick={() => setRecadrerCle(b.cle)}
+                            className="h-[40px] px-3 rounded-full border border-border bg-cream text-ink text-[12.5px] font-semibold cursor-pointer disabled:cursor-default disabled:opacity-60"
+                          >
+                            Recadrer
+                          </button>
+                        )}
                         {peutAPlat && (
                           <button
                             type="button"
@@ -1025,6 +1074,19 @@ export default function ImporterTenueScreen() {
           Terminé
         </Button>
       </BottomSheet>
+      {(() => {
+        const b = recadrerCle == null ? undefined : brouillons.find((x) => x.cle === recadrerCle);
+        if (!b || !sourceRecadrage) return null;
+        return (
+          <RecadragePhoto
+            source={sourceRecadrage}
+            cadreDepart={cadreInitial(b.cadre)}
+            titre={b.nom}
+            onAnnuler={() => setRecadrerCle(null)}
+            onValider={(fichier, cadre) => void appliquerRecadrage(b.cle, fichier, cadre)}
+          />
+        );
+      })()}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { estDansLUnivers } from "./univers";
 import type { AccessoireType, CapsuleSeason, CategoryKey, DateContext, Item, OccasionKey, OutfitFailureReason, ShoeType, WorkMode } from "./types";
 import type { Weather } from "./data";
 import { BAS_CATS, CATLABEL, OCCASIONS, OCCASION_STYLE_PREFS, PREFS_ENTRETIEN, PREFS_SOIREE_HABILLEE, effectiveFormality, isBag, isRainy, isSunny, necessiteLeSoleil } from "./data";
-import { detectAccessoireType, detectSacType } from "./attributes";
+import { detectAccessoireType, detectSacType, estChaussettes } from "./attributes";
 import { BONUS_SILHOUETTE_RONDE_EN_PRODUCTION, bonusSilhouetteRonde, type Corpulence } from "./silhouetteRonde";
 import { BONUS_COUPES_PREFEREES_EN_PRODUCTION, bonusCoupesPreferees } from "./coupesPieces";
 import type { CoupePreferee } from "./preferencesSilhouette";
@@ -128,6 +128,90 @@ export function chaussuresPourLaChaleur<T extends Pick<Item, "cat" | "shoeType" 
   const legeres = pool.filter((i) => !estChaussureFermeeChaude(i));
   return legeres.some((i) => i.cat === "chaussures") ? legeres : pool;
 }
+/**
+ * R-S41 — LES ASSOCIATIONS DE CHAUSSETTES (11/12/2026), dans cet ordre ; la première qui s'applique décide, et les chaussettes viennent
+ * du pool (celles du style du profil). Pure, testée.
+ *   1. Sandales à talons ou mules, sous 15°, avec un pantalon (femme) : des chaussettes fines — en lurex ou à paillettes pour une soirée.
+ *   2. Une soirée de fêtes en intérieur (édition fêtes), mocassins ou derbies : paillettes (femme), jacquard d'hiver (homme).
+ *   3. Mocassins et pantalon court, cigarette ou chino : des chaussettes blanches ou écru — la cheville soulignée (preppy).
+ *   4. Mules ou sabots avec un pantalon large ou une jupe longue : des chaussettes côtelées en laine (bohème, casual chic).
+ *   5. Chaussettes originales (rayures, motifs graphiques : style créatif) avec mocassins, derbies, ballerines ou baskets.
+ *   6. Ballerines ou escarpins avec un pantalon (femme) : des chaussettes fines — en lurex ou à paillettes pour une soirée.
+ *   7. Bottines avec une jupe ou une robe : la laine côtelée qui dépasse de la tige (bohème, casual chic).
+ *   8. Bottines avec une jupe ou une robe : des chaussettes originales (créatif).
+ * Les associations 6 à 8 (11/12/2026, validées par la propriétaire : « ok ») couvrent les chaussures que portent réellement les
+ * capsules femme — la mesure du même jour montrait qu'aucune tenue femme n'entrait dans les associations 1 à 5 (docs/chaussettes.md).
+ * Les associations 3 à 8 ne sont pas systématiques (PROBA_CHAUSSETTES_STYLE) : elles signent un look sans se répéter à chaque tenue.
+ */
+export const PROBA_CHAUSSETTES_STYLE = 0.6;
+export function chaussettesAssociees(p: {
+  chaussure: Item;
+  tenue: readonly Item[];
+  pool: readonly Item[];
+  gender: "femme" | "homme" | null;
+  temp: number;
+  occasion: OccasionKey;
+  interieurFestif?: boolean;
+  alea?: () => number;
+  /** Mesure seulement (LeviersMesure.chaussettesSansAssociations) : les associations désactivées, par numéro. */
+  sauf?: readonly number[];
+}): Item | null {
+  const alea = p.alea ?? Math.random;
+  const active = (n: number) => !p.sauf?.includes(n);
+  const txt = (i: Item) => `${i.name ?? ""} ${i.subtype ?? ""}`.toLowerCase();
+  const type = p.chaussure.shoeType ?? "";
+  const pantalon = p.tenue.find((c) => c.cat === "pantalon" || c.cat === "jean");
+  const jupeOuRobe = p.tenue.find((c) => c.cat === "jupe" || c.cat === "robe");
+  const choisir = (re: RegExp, sauf?: RegExp) => {
+    const c = p.pool.filter((i) => re.test(txt(i)) && !(sauf && sauf.test(txt(i))));
+    return c.length ? c[Math.floor(alea() * c.length)] : null;
+  };
+  const soiree = p.occasion === "soiree" || p.occasion === "evenement_perso";
+  // 1. Les sandales ou mules d'hiver avec un pantalon.
+  if (p.gender === "femme" && p.temp < SEUIL_CHAUSSURES_D_ETE && (type === "Sandales à talons" || type === "Mules") && pantalon && !jupeOuRobe) {
+    const fines = soiree ? choisir(/lurex|paillett/) ?? choisir(/fine/) : choisir(/fine/, /lurex|paillett/);
+    if (fines) return fines;
+  }
+  // 2. La touche festive d'une soirée de fêtes.
+  if (p.interieurFestif && (type === "Mocassins" || type === "Derbies")) {
+    const festive = p.gender === "homme" ? choisir(/jacquard/) : choisir(/paillett|lurex/);
+    if (festive && alea() < 0.8) return festive;
+  }
+  // 3. Mocassins et pantalon court : la cheville soulignée.
+  if (type === "Mocassins" && pantalon && /cigarette|7\/8|court|cropped|chino|carotte/.test(txt(pantalon))) {
+    const claires = choisir(/blanc|écru|ecru/, /laine/);
+    if (claires && alea() < PROBA_CHAUSSETTES_STYLE) return claires;
+  }
+  // 4. Mules ou sabots, pantalon large ou jupe longue : la laine côtelée.
+  if ((type === "Mules" || /sabot/.test(txt(p.chaussure))) && ((pantalon && /large|wide|palazzo|flare/.test(txt(pantalon))) || (jupeOuRobe && (jupeOuRobe.longueur === "longue" || /longue|maxi/.test(txt(jupeOuRobe)))))) {
+    const laine = choisir(/laine/);
+    if (laine && alea() < PROBA_CHAUSSETTES_STYLE) return laine;
+  }
+  // 5. Le créatif : des chaussettes originales.
+  if (["Mocassins", "Derbies", "Ballerines", "Baskets"].includes(type) && (pantalon || jupeOuRobe)) {
+    const originales = choisir(/rayure|graphique/);
+    if (originales && alea() < PROBA_CHAUSSETTES_STYLE) return originales;
+  }
+  // 6. Ballerines ou escarpins avec un pantalon : la chaussette fine qui habille la cheville.
+  if (active(6) && p.gender === "femme" && (type === "Ballerines" || type === "Escarpins") && pantalon && !jupeOuRobe) {
+    const fines = soiree ? choisir(/lurex|paillett/) ?? choisir(/fine/) : choisir(/fine/, /lurex|paillett/);
+    if (fines && alea() < PROBA_CHAUSSETTES_STYLE) return fines;
+  }
+  // 7 et 8. Bottines et jupe ou robe : la chaussette se voit au-dessus de la tige.
+  if (type === "Bottines" && jupeOuRobe) {
+    const laine = active(7) ? choisir(/laine/) : null;
+    const originales = active(8) ? choisir(/rayure|graphique/) : null;
+    const choix = laine && originales ? (alea() < 0.5 ? laine : originales) : laine ?? originales;
+    if (choix && alea() < PROBA_CHAUSSETTES_STYLE) return choix;
+  }
+  return null;
+}
+
+/** Des sandales à talons noires (sandalesNoiresEnInterieurFestif) : le type, et la couleur déclarée ou le nom. Pure, testée. */
+export function estSandaleNoireAtalons(i: Pick<Item, "cat" | "shoeType" | "name" | "color">): boolean {
+  return i.cat === "chaussures" && i.shoeType === "Sandales à talons" && /\bnoir/i.test(`${i.color ?? ""} ${i.name ?? ""}`);
+}
+
 export function estChaussureDEte(i: Pick<Item, "cat" | "shoeType" | "name">): boolean {
   if (i.cat !== "chaussures") return false;
   if (i.shoeType) return CHAUSSURES_D_ETE.includes(i.shoeType);
@@ -518,6 +602,13 @@ export interface LeviersMesure {
   sansSandalesDeFeteEnAutomne?: boolean;
   /** Reproduit le comportement d'AVANT le 08/10/2026 : les sandales et espadrilles ne sont pas écartées sous 15° (R-B22). */
   sansFiltreChaussuresDEte?: boolean;
+  /** Reproduit le comportement d'AVANT le 11/12/2026 : aucune chaussette posée par les associations de style (R-S41). */
+  sansChaussettes?: boolean;
+  /** Reproduit le comportement sans les associations de chaussettes listées (numéros de chaussettesAssociees, R-S41). */
+  chaussettesSansAssociations?: readonly number[];
+  /** Reproduit le comportement d'AVANT le 11/12/2026 : en soirée, sous 15°, pas de sandales à talons noires, même avec des collants ou un pantalon (R-B22 bis). */
+  sansSandalesAvecCollants?: boolean;
+
   /** Reproduit le comportement d'AVANT le 14/10/2026 : en Voyage, ni les baskets ni les pièces les plus décontractées ne sont préférées (R-S19). */
   sansConfortVoyage?: boolean;
   /** Reproduit le comportement d'AVANT le 30/10/2026 : en Voyage, une combinaison est tirée comme une robe (R-S21). */
@@ -1109,7 +1200,14 @@ export function generateOutfit(
    */
   colorimetrie?: ColorimetrieMoteur | null,
   /** Soirée « habillée » (occasions.ts) : les règles de l'ancienne « Sortie festive » s'appliquent à ce tirage, à tout palier de formalité. */
-  soireeHabillee = false
+  soireeHabillee = false,
+  /**
+   * UNE FÊTE EN INTÉRIEUR (11/12/2026, ARBITRAGE ÉDITORIAL de la propriétaire : « les sandales, si noires, peuvent être compatibles avec
+   * une tenue de fêtes en intérieur comme les fêtes de fin d'année »). Passé par l'édition fêtes pour ses soirées (repas de Noël,
+   * réveillon, soirée de fêtes), jamais par la tenue du jour : des sandales à talons noires y échappent à la saison (même déclarée au
+   * dressing) et au seuil de 15° (R-B22). Limité à ce type et à cette couleur.
+   */
+  interieurFestif = false
 ): GeneratedOutfit {
   const colo = colorimetrie ?? null;
   // L'harmonisation de CETTE tenue, accords à la Wada compris sauf sous le levier de mesure (accordsCouleurs.ts).
@@ -1139,16 +1237,17 @@ export function generateOutfit(
   // tirage, quel que soit le pool reçu (capsule, valise, idées, suggestions) — aucun score ne la rattrape. Seule la pièce imposée par
   // l'appelant (pinnedId, la pièce que la personne a ouverte) reste tirable.
   const poolUnivers = poolBrut.filter((i) => i.id === pinnedId || estDansLUnivers(i, gender));
+  const sandaleNoireFestive = (i: Item): boolean => interieurFestif && estSandaleNoireAtalons(i);
   const pool = leviers?.saisonDeclareeRelachee
     ? poolUnivers
-    : poolUnivers.filter((i) => isCatalogId(i.id) || i.id === pinnedId || estDeSaison(i, contexteSaison));
+    : poolUnivers.filter((i) => isCatalogId(i.id) || i.id === pinnedId || estDeSaison(i, contexteSaison) || sandaleNoireFestive(i));
   const sandaleDeFete = (i: Item): boolean =>
     !leviers?.sansSandalesDeFeteEnAutomne &&
     automne &&
     (soireeHabilleeTirage || occasion === "evenement_perso") &&
     i.cat === "chaussures" &&
     i.shoeType === "Sandales à talons";
-  const seasonPool = pool.filter((i) => estDeSaison(i, contexteSaison) || sandaleDeFete(i));
+  const seasonPool = pool.filter((i) => estDeSaison(i, contexteSaison) || sandaleDeFete(i) || sandaleNoireFestive(i));
   const seasonBase = seasonPool.length >= 4 ? seasonPool : pool;
 
   // R-S15 — l'anti-répétition n'exclut plus jamais une pièce du pool en
@@ -1245,7 +1344,7 @@ export function generateOutfit(
     }
     // R-B22 (08/10/2026) — chaussures d'été jamais proposées sous 15°, dressing réel compris. Règle de catégorie dure, jamais relâchée.
     if (weather.temp < SEUIL_CHAUSSURES_D_ETE && !leviers?.sansFiltreChaussuresDEte) {
-      r = r.filter((i) => !estChaussureDEte(i));
+      r = r.filter((i) => !estChaussureDEte(i) || sandaleNoireFestive(i));
     }
     // R-B23 (14/10/2026) — pas de sac à dos en Soirée, Rendez-vous, Cérémonie, dressing réel compris. Jamais relâchée.
     if (OCCASIONS_SANS_SAC_A_DOS.includes(occasion)) {
@@ -2199,9 +2298,25 @@ export function generateOutfit(
   let basketsManquantes = false;
   // R-S35 : aucune paire chaude par grand froid, alors que le pool a des chaussures — signalé comme un manque, plus bas.
   let paireChaudeManquante = false;
+  /*
+   * R-B22 bis — DES SANDALES À TALONS EN SOIRÉE D'HIVER, AVEC DES COLLANTS (11/12/2026, ARBITRAGE ÉDITORIAL de la propriétaire : « les
+   * sandales peuvent se porter en hiver lors d'une soirée avec des collants », puis : « collants si avec jupe, sinon pantalon »). Sous
+   * 15°, en soirée, pour une femme : les sandales à talons NOIRES du pool (« si les sandales ne sont pas noires, n'applique pas la
+   * règle ») reviennent parmi les paires possibles, malgré R-B22 et la saison.
+   * Choisies avec une robe ou une jupe, elles partent avec des collants (ci-dessous ; R-B19 les réserve à ces pièces) ; avec un pantalon,
+   * sans. Jamais sous la pluie (R-B21).
+   */
+  const sandalesAvecCollants =
+    !leviers?.sansSandalesAvecCollants && gender === "femme" && occasion === "soiree" && weather.temp < SEUIL_CHAUSSURES_D_ETE && !isRainy(weather);
+  const robeOuJupe = () => chosen.some((c) => c.cat === "robe" || c.cat === "jupe");
   const sh = (() => {
     // Les baskets sont déjà exclues en amont si l'occasion est habillée (R-B6, hardCategoryFilter).
     let shoePool = poolFor(["chaussures"], true).filter((i) => i.cat === "chaussures");
+    if (sandalesAvecCollants) {
+      // Noires seulement (11/12/2026, précisé : « si les sandales ne sont pas noires, n'applique pas la règle »).
+      const sandales = poolUnivers.filter((i) => estSandaleNoireAtalons(i) && !shoePool.some((x) => x.id === i.id));
+      shoePool = [...shoePool, ...sandales];
+    }
     // R-S20 — par forte chaleur, pas de chaussures fermées et chaudes s'il reste une autre paire. Avant la préférence de l'occasion.
     if (!leviers?.sansChaussuresLegeresParLaChaleur) shoePool = chaussuresPourLaChaleur(shoePool, weather);
     // Les paires avant les préférences d'occasion (R-S35, 04/12/2026) : par grand froid, une bottine passe devant une préférence molle.
@@ -2271,6 +2386,16 @@ export function generateOutfit(
     return picked;
   })();
   if (sh) ids.push(sh.id);
+  // R-B22 bis — des sandales à talons sous 15° avec une robe ou une jupe : des collants (une seule paire, comme R-B19). Avec un pantalon, rien.
+  if (sh && sandalesAvecCollants && estSandaleNoireAtalons(sh) && robeOuJupe() && !chosen.some((c) => c.cat === "accessoire" && c.accessoireType === "Collants")) {
+    const tousCollants = pool.filter((i) => i.cat === "accessoire" && i.accessoireType === "Collants");
+    const aLaTemperature = tousCollants.filter((i) => (i.meteoMinTemp == null || weather.temp >= i.meteoMinTemp) && (i.meteoMaxTemp == null || weather.temp <= i.meteoMaxTemp));
+    const collant = rand(harmoniser(aLaTemperature.length ? aLaTemperature : tousCollants, chosen, false));
+    if (collant && !ids.includes(collant.id)) {
+      chosen.push(collant);
+      ids.push(collant.id);
+    }
+  }
   // Bijou/accessoire restent facultatifs (recette 19/08/2026, sac passé
   // essentiel le 22/08/2026 — cf. plus bas) : le contexte influence leur
   // probabilité sans jamais devenir une obligation (accessoryProbabilities
@@ -2329,7 +2454,9 @@ export function generateOutfit(
         // Cocooning seule : le Télétravail, autre contexte « maison », n'a pas été instruit (règle d'audit, point 7).
         (occasion !== "cocooning" || leviers?.echarpeEnCocooning || i.accessoireType !== "Écharpe") &&
         // R-S39 : la cravate a son propre tirage, ci-dessous — jamais l'accessoire facultatif d'une tenue quelconque.
-        i.accessoireType !== "Cravate"
+        i.accessoireType !== "Cravate" &&
+        // R-S41 : des chaussettes seulement dans une association de style, ci-dessous (le Sport garde les siennes, R-B11).
+        (occasion === "sport" || !estChaussettes(i))
     );
     // Foulard, écharpe : près du visage (candidatsCouleur ; sans colorimétrie, liste inchangée).
     const ac = rand(harmoniser(candidatsCouleur(accessoireBase, [], colo), chosen, false));
@@ -2349,6 +2476,18 @@ export function generateOutfit(
     if (cravates.length && Math.random() < probaCravate) {
       const cravate = rand(harmoniser(candidatsCouleur(cravates, [], colo), chosen, false));
       if (cravate) { chosen.push(cravate); ids.push(cravate.id); }
+    }
+  }
+
+  // R-S41 — DES CHAUSSETTES QUI APPORTENT QUELQUE CHOSE AU STYLE (11/12/2026, arbitré par la propriétaire : « il faut que ça apporte
+  // quelque chose au style » ; « pour le style créatif, on peut avoir des chaussettes originales »). Jamais au hasard : seulement dans
+  // l'une des cinq associations ci-dessous, avec les chaussettes que la capsule a retenues pour le style du profil (SelectionStrategy.
+  // chaussettes). Jamais au travail, en sport ni à la maison.
+  if (!leviers?.sansChaussettes && sh && !["travail_formel", "sport", "cocooning"].includes(occasion) && !estContexteMaison(occasion, workMode)) {
+    const paire = chaussettesAssociees({ chaussure: sh, tenue: chosen, pool: pool.filter((i) => estChaussettes(i) && !ids.includes(i.id)), gender, temp: weather.temp, occasion, interieurFestif, sauf: leviers?.chaussettesSansAssociations });
+    if (paire) {
+      chosen.push(paire);
+      ids.push(paire.id);
     }
   }
 
@@ -2466,11 +2605,12 @@ function attemptCoreOutfit(
   capsuleSeason?: CapsuleSeason | null,
   leviers?: LeviersMesure,
   colorimetrie?: ColorimetrieMoteur | null,
-  soireeHabillee = false
+  soireeHabillee = false,
+  interieurFestif = false
 ): GeneratedOutfit {
-  let result = generateOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, formalityOverride, undefined, capsuleSeason, leviers, colorimetrie, soireeHabillee);
+  let result = generateOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, formalityOverride, undefined, capsuleSeason, leviers, colorimetrie, soireeHabillee, interieurFestif);
   for (let attempt = 1; attempt < MAX_ATTEMPTS_PER_TIER && !hasCoreOutfit(result.ids, pool, leviers); attempt++) {
-    result = generateOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, formalityOverride, undefined, capsuleSeason, leviers, colorimetrie, soireeHabillee);
+    result = generateOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, formalityOverride, undefined, capsuleSeason, leviers, colorimetrie, soireeHabillee, interieurFestif);
   }
   return result;
 }
@@ -2503,7 +2643,9 @@ export function generateOutfitWithFallback(
   /** Colorimétrie du profil — cf. generateOutfit ; non renseignée, comportement d'origine. */
   colorimetrie?: ColorimetrieMoteur | null,
   /** Soirée « habillée » (palier 4, cf. soireeHabillee dans occasions.ts) : sans effet hors de l'occasion « soiree ». */
-  soireeHabillee = false
+  soireeHabillee = false,
+  /** Une fête en intérieur (édition fêtes, 11/12/2026) : des sandales à talons noires restent possibles l'hiver — cf. generateOutfit. */
+  interieurFestif = false
 ): GeneratedOutfitWithFallback {
   // R-S37 — UN PULL COMME HAUT PRINCIPAL PAR TEMPS FROID (04/12/2026, relevé à la recette homme Minimaliste + Casual chic d'hiver, puis
   // choisi par la propriétaire : « 1 ») : la capsule n'avait que des t-shirts et un sweat comme hauts, de formalité 1 ; les pulls (col
@@ -2516,7 +2658,7 @@ export function generateOutfitWithFallback(
   const requestedFormality = leviers?.plancher ?? (occasion !== "all" ? effectiveFormality(occasion, workMode, dateContext, soireeHabillee) : 0);
   const chain = leviers?.chaineDeRepli?.[requestedFormality] ?? FORMALITY_FALLBACK_CHAIN[requestedFormality] ?? [requestedFormality];
   for (const tier of chain) {
-    const result = attemptCoreOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, tier, capsuleSeason, leviers, colorimetrie, soireeHabillee);
+    const result = attemptCoreOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, tier, capsuleSeason, leviers, colorimetrie, soireeHabillee, interieurFestif);
     if (hasCoreOutfit(result.ids, pool, leviers)) {
       return { ...result, requestedFormality, resolvedFormality: tier, formalityDowngraded: tier !== requestedFormality, noCompleteOutfit: false };
     }
@@ -2549,7 +2691,7 @@ export function generateOutfitWithFallback(
   if (!hasStructuralOption) {
     reason = "missing_required_category";
   } else {
-    const probe = attemptCoreOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, 0, capsuleSeason, leviers, colorimetrie, soireeHabillee);
+    const probe = attemptCoreOutfit(pool, weather, occasion, workMode, dateContext, preferredHexes, gender, 0, capsuleSeason, leviers, colorimetrie, soireeHabillee, interieurFestif);
     reason = hasCoreOutfit(probe.ids, pool, leviers) ? "formality_gap" : "no_match";
   }
   return {

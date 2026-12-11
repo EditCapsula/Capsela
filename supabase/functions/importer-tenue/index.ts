@@ -205,7 +205,9 @@ Deno.serve(async (req) => {
       else if (!verif) r = rectangleDeRecadrage(planche.width, planche.height, objet.boite, MARGES_RECADRAGE[0]);
       rogne = recadrerPixels(planche.data, planche.width, planche.height, r);
       const url = await deposer(cheminObjet(chemin, i), { data: rogne.data, width: rogne.width, height: rogne.height, colorSpace: "srgb" } as ImageData);
-      if (url) rendus.push({ ...objet, photo_url: url });
+      // `cadre` (11/12/2026) : le rectangle réellement découpé, en fractions de la photo — point de départ de « Recadrer » dans l'app.
+      const cadre = { x: r.x / planche.width, y: r.y / planche.height, l: r.l / planche.width, h: r.h / planche.height };
+      if (url) rendus.push({ ...objet, photo_url: url, cadre });
     }
     return reponse({ ok: true, tenue_url: tenueUrl, objets: rendus });
   } catch (err) {

@@ -85,3 +85,16 @@ Le détourage d'un recadrage garde le SUJET PRINCIPAL du recadrage : une boîte 
 Demandé après le bilan des coûts d'un import (Photoroom représentait l'essentiel du coût, et une partie des pièces proposées n'est jamais gardée). `importer-tenue` ne détoure PLUS : il lit, vérifie et resserre chaque recadrage (`rectangleAffine`), et le dépose brut en `….oN.webp` (sans la marque « détourée »). Le détourage payant se lance à « Ajouter » / « Tout ajouter », uniquement pour les pièces ajoutées : `detourer-photo` avec `recadrer: true` détoure, rogne sur ce que le service a gardé (`rectangleOpaque`) et refuse un résultat qui n'est pas une pièce isolée (part gardée hors de 5–92 %, code `photo_refusee`). Les cartes sont détourées en parallèle ; une pièce dont le détourage échoue n'est pas ajoutée, elle reste dans la liste avec la cause (jamais un recadrage rectangulaire dans le dressing). Plafond `detourer-photo` : 50 par jour (10 avant). Le plafond d'import (50) ne porte plus que sur l'OpenAI.
 
 Conséquences, à connaître : (1) le second détourage « pièce coupée » (marge élargie) n'existe plus, la marge est choisie avant l'appel (large, resserrée par la vérification ; étroite si la vérification est en panne) ; (2) les cartes montrent un recadrage rectangulaire avant l'ajout, détourées seulement ensuite ; (3) le secret PHOTOROOM_API_KEY n'est plus requis par `importer-tenue`. NON DÉMONTRÉ : la qualité du détourage d'un recadrage déjà resserré n'est pas mesurée sur de vraies photos.
+
+## Recadrer soi-même (11/12/2026, demandé : « est-ce qu'on ne pourrait pas recadrer nous-mêmes les photos car ce n'est pas quali » ; option A)
+Signalé sur une vraie tenue : un collier porté sur un pull noir rendait un carré noir (le détourage isole le sujet principal du cadre,
+ici le pull), une jupe gardait les jambes. Chaque carte d'une pièce lue sur la photo a un bouton « Recadrer » :
+- l'éditeur (`RecadragePhoto.tsx`, plein écran, Échap ou Annuler ferme sans rien changer) montre la PHOTO D'ORIGINE avec le cadre de la
+  pièce ; on tire les coins, on glisse l'intérieur (`recadrage.ts`, pur et testé : cadre borné à la photo, jamais sous 4 % de côté) ;
+- « Valider le cadrage » découpe ce rectangle dans la photo d'origine (le fichier choisi sur l'appareil, sinon son URL), l'envoie et le met
+  à la place de la photo de la carte ; l'ancien fichier est supprimé ; une erreur de détourage de l'ancien cadre est effacée ;
+- le détourage se fait à l'ajout, sur ce nouveau cadre, comme pour toute pièce importée : aucun appel payant de plus tant que la pièce
+  n'est pas ajoutée.
+Point de départ : le rectangle réellement découpé par le serveur (`cadre`, rendu par `importer-tenue` depuis le 11/12/2026 — il faut
+redéployer la fonction), sinon la boîte lue par le modèle. Pas de « Recadrer » pour un article de ticket, un visuel indicatif ou une
+photo remplacée sur la carte. NON VÉRIFIÉ : le rendu dans l'app sur une vraie tenue (l'éditeur seul a été vu et manipulé en rendu réel).

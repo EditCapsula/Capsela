@@ -167,6 +167,8 @@ export const estMotifDiscret = (it: PieceLue): boolean => NOEL_DISCRET.test(text
 
 /** Une pièce forte (le brief, point 8) : ce qui brille, le pull de Noël à fond, ou une pièce déclarée « statement » au catalogue. */
 export function estPieceForte(it: PieceLue): boolean {
+  // Des chaussettes à paillettes ou en lurex (11/12/2026) : une touche, jamais la pièce forte de la tenue.
+  if (/chaussette|mi-bas/i.test(it.name ?? "")) return false;
   const t = texte(it);
   if (PAS_DE_FETE.test(t)) return false;
   return FESTIVE.test(t) || NOEL_A_FOND.test(t) || it.statement === true;
@@ -198,9 +200,35 @@ export function piecesDeFete(catalogue: readonly Item[], genre: "femme" | "homme
  * demandé : « je n'ai pas besoin de manteau dans ces tenues de fêtes ») — la page Tenue d'un évènement ne propose pas non plus de
  * pièce pour l'extérieur.
  */
-export function poolDeFete(poolDeBase: readonly Item[], fete: readonly Item[]): Item[] {
+export function poolDeFete(poolDeBase: readonly Item[], fete: readonly Item[], pull: ChoixPullNoel | null = null): Item[] {
   const ids = new Set(poolDeBase.map((p) => p.id));
-  return [...poolDeBase, ...fete.filter((p) => !ids.has(p.id))].filter((p) => p.cat !== "manteau");
+  return [...poolDeBase, ...fete.filter((p) => !ids.has(p.id))].filter((p) => p.cat !== "manteau" && pullPermis(p, pull));
+}
+
+/**
+ * UN PULL DE NOËL : une maille (catégorie pull) à motif de Noël, discret (jacquard, flocons, tartan, Fair Isle) ou à fond (rennes,
+ * sapin, bonhomme de neige). Pure, testée.
+ */
+export const estPullDeNoel = (it: PieceLue & { cat?: string }): boolean => it.cat === "pull" && (estPullDeNoelAFond(it) || estMotifDiscret(it));
+
+/**
+ * CE QUE LE CHOIX DU PULL INTERDIT DANS TOUT LE POOL (11/12/2026, signalé : « si je choisis pas de pull de Noël je ne dois pas en voir
+ * un ») — le dressing et la capsule compris, pas seulement les pièces de l'édition : « Sans pull de Noël » écarte tout pull de Noël,
+ * même discret ; « Oui, mais discret » écarte les pulls de Noël à fond. Sans réponse, rien n'est écarté. Pure, testée.
+ */
+export function pullPermis(it: PieceLue & { cat?: string }, pull: ChoixPullNoel | null): boolean {
+  if (pull === "sans") return !estPullDeNoel(it);
+  if (pull === "discret") return !(it.cat === "pull" && estPullDeNoelAFond(it));
+  return true;
+}
+
+/**
+ * L'AMBIANCE « ESPRIT DE NOËL » NE VAUT QUE POUR NOËL (11/12/2026, demandé : « la card Noël doit être grisée si je sélectionne un
+ * événement qui n'est pas Noël ») : le repas du 24 et le brunch du 25, pas le réveillon du Nouvel An ni une soirée de fêtes.
+ */
+export const OCCASIONS_DE_NOEL: readonly CleOccasionFete[] = ["repas_noel", "brunch"];
+export function ambiancePossible(ambiance: CleAmbiance, occasion: CleOccasionFete): boolean {
+  return ambiance !== "noel" || OCCASIONS_DE_NOEL.includes(occasion);
 }
 
 // ── La note ──────────────────────────────────────────────────────────────────
@@ -211,16 +239,24 @@ export const BONUS_AMBIANCE = 12;
 export const BONUS_PULL_A_FOND = 30;
 /** Une tenue avec un motif d'hiver discret, quand on l'a demandé discret. */
 export const BONUS_PULL_DISCRET = 15;
+/**
+ * Une tenue qui porte une pièce de fête, quand on n'a choisi ni ambiance ni pull (11/12/2026, arbitré : « active le bonus d'édition »).
+ * Mesuré le même jour (docs/edition-fetes.md, « Leviers du compositeur ») : au brunch, 23 → 39 looks sur 45 avec une pièce de
+ * l'édition ; femme casual chic 0 → 3 sur 3 aux quatre occasions ; aucun look de plus à plusieurs pièces fortes.
+ */
+export const BONUS_EDITION = 12;
 /** Par pièce forte au-delà de la première : « une seule pièce forte par tenue dans la majorité des cas ». */
 export const PENALITE_PIECE_FORTE = 25;
 
-export function noteDeFete(pieces: readonly PieceLue[], ambiance: CleAmbiance | null, pull: ChoixPullNoel | null): number {
+export function noteDeFete(pieces: readonly PieceLue[], ambiance: CleAmbiance | null, pull: ChoixPullNoel | null, reglages?: ReglagesFete): number {
   let n = 0;
+  const bonusEdition = reglages?.bonusEdition ?? BONUS_EDITION;
+  if (bonusEdition && !ambiance && !pull && pieces.some(estPieceDeFete)) n += bonusEdition;
   if (ambiance) n += Math.min(2, pieces.filter((p) => ambiancesDeLaPiece(p).includes(ambiance)).length) * BONUS_AMBIANCE;
   if (pull === "a_fond" && pieces.some(estPullDeNoelAFond)) n += BONUS_PULL_A_FOND;
   if (pull === "discret" && pieces.some(estMotifDiscret)) n += BONUS_PULL_DISCRET;
   const fortes = pieces.filter(estPieceForte).length;
-  if (fortes > 1) n -= (fortes - 1) * PENALITE_PIECE_FORTE;
+  if (fortes > 1) n -= (fortes - 1) * (reglages?.penalitePieceForte ?? PENALITE_PIECE_FORTE);
   return n;
 }
 
@@ -245,6 +281,20 @@ export interface ParametresFete {
   coupesPreferees?: readonly CoupePreferee[] | null;
   nombre?: number;
   tirages?: number;
+  /**
+   * LES LEVIERS À MESURER (11/12/2026, scripts/edition-fetes.audit.ts) : omis, la composition est celle d'origine (règle d'audit :
+   * un paramètre facultatif, jamais un second pipeline). Aucun écran ne les passe tant qu'un levier n'est pas arbitré.
+   */
+  reglages?: ReglagesFete;
+}
+
+export interface ReglagesFete {
+  /** Par pièce forte au-delà de la première (PENALITE_PIECE_FORTE par défaut). */
+  penalitePieceForte?: number;
+  /** Écarter les tenues à plus d'une pièce forte quand il en reste au moins `nombre` qui n'en ont qu'une. */
+  unePieceForte?: boolean;
+  /** Sans ambiance ni pull choisis : bonus d'une tenue qui porte au moins une pièce de fête (BONUS_EDITION par défaut, 0 : sans). */
+  bonusEdition?: number;
 }
 
 /** Tirages du moteur par composition : assez pour trois tenues distinctes à départager. */
@@ -265,7 +315,7 @@ export function composerTenuesDeFete(p: ParametresFete): TenueDeFete[] {
   const nombre = p.nombre ?? 3;
   const habillee = estHabillee(p.occasion, p.ambiance);
   const vues = new Set<string>();
-  const notees: TenueDeFete[] = [];
+  const notees: (TenueDeFete & { fortes: number })[] = [];
   for (let i = 0; i < (p.tirages ?? TIRAGES_FETE); i++) {
     const r = genererTenueHumeur({
       pool: p.pool,
@@ -279,6 +329,8 @@ export function composerTenuesDeFete(p: ParametresFete): TenueDeFete[] {
       coupesPreferees: p.coupesPreferees,
       humeurs: [],
       soireeHabillee: habillee,
+      // Une fête en intérieur (11/12/2026, arbitré) : des sandales à talons noires restent possibles l'hiver ; pas au brunch.
+      interieurFestif: p.occasion.occasion !== "quotidien",
     });
     if (r.noCompleteOutfit || !r.ids.length) continue;
     const k = cle(r.ids);
@@ -287,7 +339,15 @@ export function composerTenuesDeFete(p: ParametresFete): TenueDeFete[] {
     const pieces = r.ids.map((id) => p.pool.find((x) => x.id === id)).filter((x): x is Item => Boolean(x));
     if (!isCompleteOutfit(pieces)) continue;
     const { score } = computeLookScore(pieces, p.occasion.occasion, p.preferredHexes, p.morphology, new Set(), p.meteo, CONTEXTE.workMode, CONTEXTE.dateContext, p.pool, p.colorimetrie, undefined, undefined, p.coupesPreferees);
-    notees.push({ ids: r.ids, note: score + noteDeFete(pieces, p.ambiance, p.pull) });
+    notees.push({ ids: r.ids, note: score + noteDeFete(pieces, p.ambiance, p.pull, p.reglages), fortes: pieces.filter(estPieceForte).length });
   }
-  return notees.sort((a, b) => b.note - a.note).slice(0, nombre);
+  let retenues = notees;
+  if (p.reglages?.unePieceForte) {
+    const sobres = notees.filter((t) => t.fortes <= 1);
+    if (sobres.length >= nombre) retenues = sobres;
+  }
+  return retenues
+    .sort((a, b) => b.note - a.note)
+    .slice(0, nombre)
+    .map(({ ids, note }) => ({ ids, note }));
 }

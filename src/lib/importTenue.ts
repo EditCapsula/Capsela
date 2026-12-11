@@ -5,6 +5,7 @@ import { accessoireTypeFor } from "./attributes";
 import { ACCESSOIRE_TYPES, BIJOU_TYPES, CATS, SAC_TYPES, SHOE_TYPES, SUBTYPES } from "./data";
 import { seasonDepuisSaisons } from "./saisons";
 import type { AccessoireType, BijouType, CapsuleSeason, CategoryKey, Item, Manches, Matiere, Motif, SacType, ShoeType } from "./types";
+import type { Cadre } from "./recadrage";
 
 
 /*
@@ -29,6 +30,10 @@ export interface ObjetRepere {
   motif?: string;
   /** Saisons suggérées par la lecture de la photo (12/10/2026). */
   saisons?: string[];
+  /** La boîte lue par le modèle, en fractions de la photo d'origine (coin haut-gauche, largeur, hauteur). */
+  boite?: Cadre;
+  /** Le rectangle réellement découpé par le serveur (11/12/2026), resserré après vérification ; la boîte à défaut. */
+  cadre?: Cadre;
   photo_url: string;
 }
 
@@ -58,6 +63,8 @@ export interface BrouillonPiece {
   categorieAConfirmer?: boolean;
   /** La taille lue sur un ticket de caisse (« M », « 38 ») ; absente pour une photo. */
   taille?: string;
+  /** Le cadre de la pièce sur la photo d'origine (recadrage.ts) : point de départ de « Recadrer ». Absent pour un ticket. */
+  cadre?: Cadre;
 }
 
 /** Les modèles proposés pour une catégorie (même liste que « Ajouter une pièce »). */
@@ -89,6 +96,7 @@ export function brouillonsDepuis(objets: ObjetRepere[]): BrouillonPiece[] {
     photoUrl: o.photo_url,
     coche: true,
     marque: "",
+    cadre: o.cadre ?? o.boite,
   }));
 }
 

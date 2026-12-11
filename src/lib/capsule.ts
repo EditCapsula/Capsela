@@ -1,6 +1,6 @@
 import { estDansLUnivers, filtrerParUnivers } from "./univers";
 import { CATALOG, type CatalogItem } from "./catalog";
-import { chaussureHabillee, fermetureMaille, formalityOf, intensiteOf, isStatement, suggestOccasions, tonsOf } from "./attributes";
+import { chaussureHabillee, estChaussettes, fermetureMaille, formalityOf, intensiteOf, isStatement, suggestOccasions, tonsOf } from "./attributes";
 import { isSunny, necessiteLeSoleil, type Weather } from "./data";
 import { effetMorphologique } from "./garmentEffect";
 import { accordCoupe } from "./coupesPieces";
@@ -584,6 +584,12 @@ export type SelectionStrategy = {
    * une capsule dont les styles n'ont pas de cravate reste identique. Absent : comportement d'avant (audit cravates-homme).
    */
   cravate?: "garantie";
+  /**
+   * LES CHAUSSETTES DU STYLE (11/12/2026, demandé : « il faut que ça apporte quelque chose au style »). « du_style » : les chaussettes du
+   * catalogue qui relèvent strictement d'un style du profil et de la saison entrent dans la capsule, hors quota ; le moteur ne les pose que
+   * dans ses associations (logic.ts). Absent : comportement d'avant (audit chaussettes).
+   */
+  chaussettes?: "du_style";
 };
 /**
  * Depuis le 29/08/2026, la production ne consulte plus `morphoFit` au rang 3.
@@ -612,6 +618,7 @@ export const STRATEGIE_PRODUCTION: SelectionStrategy = {
   filetSaison: "respectee",
   // LA CRAVATE (09/12/2026), cf. SelectionStrategy.cravate — mesurée dans scripts/cravates-homme.audit.ts.
   cravate: "garantie",
+  chaussettes: "du_style",
   // LES COULEURS DE LA CAPSULE (15/11/2026), validé par la propriétaire après mesure (scripts/colorimetrie-capsule.audit.ts, run 46) :
   // couleur préférée d'abord, couleur de la saison colorimétrique ensuite, juste après la couverture des occasions. Femme, Noir /
   // Marine / Camel : couleurs préférées 31,4 → 39,7 %, saison 22,2 → 27,7 %, basiques 21,8 → 20,3, occasions impossibles 0 → 0.
@@ -1326,6 +1333,16 @@ export function computeDefaultCapsule(
         (it.meteoMaxTemp == null || capsuleTemp <= it.meteoMaxTemp)
     );
     if (cravates.length) out = [...out, pickBestMarginal(cravates, covered, profile.morphology, strategy, out, profile.preferencesSilhouette ?? null) || cravates[0]];
+  }
+
+  // Les chaussettes du style (11/12/2026, cf. SelectionStrategy.chaussettes) : hors quota, de la saison, d'un style du profil, jamais d'un autre.
+  if (strategy.chaussettes === "du_style" && styles.length) {
+    const deLaSaison = (it: CatalogItem) =>
+      it.capsuleSeasons?.length && seasonKey ? it.capsuleSeasons.includes(seasonKey) : it.season === bucket || it.season === "Toutes saisons";
+    const chaussettes = sourcePool.filter(
+      (it) => estChaussettes(it) && !excluded.has(it.id) && dansLUnivers(it) && styles.some((st) => styleFit(it, st)) && deLaSaison(it) && !out.some((o) => o.id === it.id)
+    );
+    out = [...out, ...chaussettes];
   }
 
   // Une paire habillée (chaussureHabillee) dans chaque capsule femme (01/11/2026, cf. SelectionStrategy.paireHabillee) : sans elle, une

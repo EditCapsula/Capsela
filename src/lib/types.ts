@@ -641,7 +641,7 @@ export interface AppState {
      * l'affiche à la place du jour, propose « Planifier cette tenue » et ne propose pas de manteau. `jour` : AAAA-MM-JJ, absent quand
      * l'évènement n'a pas de date fixe (soirée de fêtes, brunch).
      */
-    evenement?: { libelle: string; italique?: string; jour: string | null } | null;
+    evenement?: EvenementConsulte | null;
   } | null;
   /**
    * LES VALISES (27/09/2026, docs/valise.md) : plusieurs, gardées sur
@@ -741,3 +741,15 @@ export type Screen =
   | "fetes"
   // L'administration du catalogue (01/12/2026), ouverte depuis le Profil par un compte administrateur (migration 0070).
   | "adminCatalogue";
+
+/**
+ * L'évènement d'une tenue consultée (10/12/2026). `cle` (11/12/2026) : l'occasion de l'édition fêtes d'où vient la tenue — la page Tenue
+ * propose alors les occasions de l'édition, pas celles du quotidien (demandé : « depuis la page tenue du réveillon, je clique sur une
+ * autre occasion, je retombe sur les tenues du jour »).
+ */
+export interface EvenementConsulte {
+  libelle: string;
+  italique?: string;
+  jour: string | null;
+  cle?: string;
+}

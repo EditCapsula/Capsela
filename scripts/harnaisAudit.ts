@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 /**
  * HARNAIS D'AUDIT — construction des profils de test.
  *
@@ -91,4 +92,19 @@ export function assertCatalogueStyles(pool: CatalogItem[], styles: readonly Styl
         `Libellés présents : ${[...presents].sort().join(", ") || "(aucun)"}.`,
     );
   }
+}
+
+/**
+ * TOUT LE CATALOGUE, PAR PAGES DE 1 000 (11/12/2026) : l'API plafonne une requête à 1 000 lignes, et le catalogue en compte davantage —
+ * une seule requête perdait les dernières pièces sans le dire. Lignes brutes, gelées comprises, triées par id.
+ */
+export async function lireVestiaireComplet<T = Record<string, unknown>>(client: SupabaseClient): Promise<T[]> {
+  const lignes: T[] = [];
+  for (let debut = 0; ; debut += 1000) {
+    const { data, error } = await client.from("vestiaire_universel").select("*").order("id", { ascending: true }).range(debut, debut + 999);
+    if (error) throw new Error(error.message);
+    lignes.push(...((data ?? []) as T[]));
+    if (!data || data.length < 1000) break;
+  }
+  return lignes;
 }

@@ -455,6 +455,9 @@ export function rowToCatalogItem(row: VestiaireRow): CatalogItem | null {
  * encore jouée) ou si aucune ligne n'est exploitable — l'appelant doit alors
  * se replier sur le catalogue statique (cf. computeDefaultCapsule).
  */
+/** Le plafond de lignes d'une requête de l'API (PostgREST, max-rows de Supabase). */
+const TAILLE_PAGE = 1000;
+
 export async function fetchVestiaireUniversel(): Promise<CatalogItem[]> {
   if (!isSupabaseConfigured) return [];
   try {
@@ -462,9 +465,16 @@ export async function fetchVestiaireUniversel(): Promise<CatalogItem[]> {
     // (jamais supprimés, juste retirés du pool de sélection) sans toucher au
     // reste de la logique de filtrage (styles/saison_capsule restent
     // volontairement permissifs par défaut, cf. migration 0020).
-    const { data, error } = await getSupabase().from("vestiaire_universel").select("*").eq("frozen", false);
-    if (error || !data) return [];
-    return (data as VestiaireRow[])
+    // PAR PAGES DE 1 000 (11/12/2026, relevé à l'audit des chaussettes) : l'API renvoie 1 000 lignes au plus par requête. Le catalogue en
+    // compte davantage : une seule requête perdait les dernières pièces sans le dire. L'ordre par id rend les pages stables.
+    const data: VestiaireRow[] = [];
+    for (let debut = 0; ; debut += TAILLE_PAGE) {
+      const { data: page, error } = await getSupabase().from("vestiaire_universel").select("*").eq("frozen", false).order("id", { ascending: true }).range(debut, debut + TAILLE_PAGE - 1);
+      if (error || !page) return data.length ? data.map(rowToCatalogItem).filter((it): it is CatalogItem => it !== null) : [];
+      data.push(...(page as VestiaireRow[]));
+      if (page.length < TAILLE_PAGE) break;
+    }
+    return data
       .map(rowToCatalogItem)
       .filter((it): it is CatalogItem => it !== null);
   } catch {

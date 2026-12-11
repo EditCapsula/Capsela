@@ -17,10 +17,11 @@ import {
   type ChoixPullNoel,
   type CleAmbiance,
   type CleOccasionFete,
+  type ReglagesFete,
 } from "../src/lib/editionFetes";
 import type { CatalogItem } from "../src/lib/catalog";
 import type { CategoryKey, Item } from "../src/lib/types";
-import { STYLES_FEMME, STYLES_HOMME, assertCatalogueStyles, profilAudit } from "./harnaisAudit";
+import { STYLES_FEMME, STYLES_HOMME, assertCatalogueStyles, profilAudit, lireVestiaireComplet } from "./harnaisAudit";
 
 /*
  * AUDIT — L'ÉDITION FÊTES PAR STYLE (10/12/2026, editionFetes.ts). LECTURE SEULE. Catalogue réel (pièces non gelées, dont les 61 de
@@ -67,22 +68,26 @@ describe("édition fêtes par style", () => {
   it("mesure", async () => {
     if (!SUPABASE_URL || !SERVICE_ROLE_KEY) throw new Error("SUPABASE_URL et SB_SECRET_KEY sont requis.");
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-    const { data: rows, error } = await supabase.from("vestiaire_universel").select("*").order("id", { ascending: true }).returns<VestiaireRow[]>();
-    if (error) throw new Error(error.message);
-    // AVANT / APRÈS dans la même exécution (règle d'audit, point 3) : le seul levier est le complément de 12 pièces (1444–1455,
-    // docs/edition-fetes-catalogue-2.sql), lu même gelé pour le mesurer avant de le dégeler.
-    const lire = (avecComplement: boolean) =>
-      rows
-        .filter((r) => (r as VestiaireRow & { frozen?: boolean }).frozen !== true || (avecComplement && r.id >= 1444 && r.id <= 1455))
-        .map(rowToCatalogItem)
-        .filter((it): it is CatalogItem => Boolean(it));
-    const variantes = [["AVANT", lire(false)], ["APRÈS (complément 1444–1455)", lire(true)]] as const;
-    for (const [nomVariante, catalogue] of variantes) {
+    const rows = await lireVestiaireComplet<VestiaireRow>(supabase);
+    // LES LEVIERS DU COMPOSITEUR (11/12/2026), dans la même exécution, sur le même catalogue (pièces non gelées) : la composition
+    // d'origine (sans réglage), puis chaque levier seul et leur combinaison (règle d'audit, point 3). Seul le compositeur varie.
+    const catalogue = rows
+      .filter((r) => (r as VestiaireRow & { frozen?: boolean }).frozen !== true)
+      .map(rowToCatalogItem)
+      .filter((it): it is CatalogItem => Boolean(it));
+    const variantes: [string, ReglagesFete | undefined][] = [
+      // Le bonus d'édition est en service depuis le 11/12/2026 : « SANS BONUS » reproduit la composition d'avant.
+      ["SANS BONUS (avant le 11/12/2026)", { bonusEdition: 0 }],
+      ["EN SERVICE (bonus d'édition 12)", undefined],
+      ["PÉNALITÉ 60 par pièce forte en plus", { penalitePieceForte: 60 }],
+      ["UNE PIÈCE FORTE (filtre)", { unePieceForte: true }],
+    ];
+    for (const [nomVariante, reglages] of variantes) {
     console.log(`\n################ ${nomVariante} · ${catalogue.length} pièces`);
     assertCatalogueStyles(catalogue, STYLES_FEMME);
     const meteo = representativeWeatherFor("Hiver");
     const aleaOrigine = Math.random;
-    const edition = (it: Item) => it.id >= 100000 + 1383 && it.id <= 100000 + 1455;
+    const edition = (it: Item) => it.id >= 100000 + 1383 && it.id <= 100000 + 1456;
     const totaux = new Map<string, { n: number; looks: number; avecEdition: number; demande: number; fortes: number }>();
 
     for (const [genre, styles] of [["femme", STYLES_FEMME], ["homme", STYLES_HOMME]] as const) {
@@ -97,9 +102,9 @@ describe("édition fêtes par style", () => {
         CAS.forEach((c, ci) => {
           const o = OCCASIONS_FETES.find((x) => x.cle === c.occasion)!;
           const base = poolDePlanification({ items: [], capsule, occasion: o.occasion, dressingSeul: false, meteo, categories: CAT_KEYS, genre, workMode: "Présentiel" });
-          const pool = poolDeFete(base, piecesDeFete(catalogue, genre, [style], c.pull));
+          const pool = poolDeFete(base, piecesDeFete(catalogue, genre, [style], c.pull), c.pull);
           Math.random = graine(1000 + ci);
-          const tenues = composerTenuesDeFete({ pool, meteo, occasion: o, ambiance: c.ambiance, pull: c.pull, preferredHexes: [], gender: genre, morphology: null });
+          const tenues = composerTenuesDeFete({ pool, meteo, occasion: o, ambiance: c.ambiance, pull: c.pull, preferredHexes: [], gender: genre, morphology: null, reglages });
           Math.random = aleaOrigine;
           const pieces = tenues.map((t) => t.ids.map((id) => pool.find((x) => x.id === id)!).filter(Boolean));
           const avecEdition = pieces.filter((ps) => ps.some(edition)).length;
