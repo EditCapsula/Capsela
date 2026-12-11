@@ -103,7 +103,7 @@ describe("édition fêtes par style", () => {
         CAS.forEach((c, ci) => {
           const o = OCCASIONS_FETES.find((x) => x.cle === c.occasion)!;
           const base = poolDePlanification({ items: [], capsule, occasion: o.occasion, dressingSeul: false, meteo, categories: CAT_KEYS, genre, workMode: "Présentiel" });
-          const pool = poolDeFete(base, piecesDeFete(catalogue, genre, [style], c.pull));
+          const pool = poolDeFete(base, piecesDeFete(catalogue, genre, [style], c.pull), c.pull);
           Math.random = graine(1000 + ci);
           const tenues = composerTenuesDeFete({ pool, meteo, occasion: o, ambiance: c.ambiance, pull: c.pull, preferredHexes: [], gender: genre, morphology: null, reglages });
           Math.random = aleaOrigine;

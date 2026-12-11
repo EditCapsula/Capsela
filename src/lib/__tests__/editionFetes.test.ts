@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { representativeWeatherFor } from "../capsule";
 import {
+  ambiancePossible,
+  estPullDeNoel,
+  pullPermis,
   OCCASIONS_FETES,
   ambiancesDeLaPiece,
   composerTenuesDeFete,
@@ -133,5 +136,28 @@ describe("les choix gardés", () => {
     expect(lireChoix(null)).toEqual({ occasion: "repas_noel", ambiance: null, pull: null });
     expect(lireChoix({ occasion: "brunch", ambiance: "noel", pull: "a_fond" })).toEqual({ occasion: "brunch", ambiance: "noel", pull: "a_fond" });
     expect(lireChoix({ occasion: "x", ambiance: 3, pull: "oui" })).toEqual({ occasion: "repas_noel", ambiance: null, pull: null });
+  });
+});
+
+describe("le pull de Noël et l'ambiance de Noël (11/12/2026)", () => {
+  const pull = (name: string) => ({ name, subtype: "Pull col rond", material: "Laine", cat: "pull" });
+  it("« Sans pull de Noël » écarte tout pull de Noël, même discret ; « discret » écarte ceux à fond", () => {
+    const flocons = pull("Pull jacquard à flocons marine");
+    const rennes = pull("Pull de Noël à rennes rouge");
+    const uni = pull("Pull col roulé en cachemire noir");
+    const jupe = { name: "Jupe plissée en tartan", subtype: "Jupe", material: "Laine", cat: "jupe" };
+    expect(estPullDeNoel(flocons)).toBe(true);
+    expect(estPullDeNoel(jupe)).toBe(false);
+    expect([flocons, rennes, uni, jupe].filter((p) => pullPermis(p, "sans")).map((p) => p.name)).toEqual([uni.name, jupe.name]);
+    expect([flocons, rennes, uni].filter((p) => pullPermis(p, "discret")).map((p) => p.name)).toEqual([flocons.name, uni.name]);
+    expect([flocons, rennes, uni].every((p) => pullPermis(p, null) && pullPermis(p, "a_fond"))).toBe(true);
+  });
+
+  it("l'Esprit de Noël ne vaut que pour le repas de Noël et le brunch", () => {
+    expect(ambiancePossible("noel", "repas_noel")).toBe(true);
+    expect(ambiancePossible("noel", "brunch")).toBe(true);
+    expect(ambiancePossible("noel", "nouvel_an")).toBe(false);
+    expect(ambiancePossible("noel", "soiree_fetes")).toBe(false);
+    expect(ambiancePossible("festive", "nouvel_an")).toBe(true);
   });
 });

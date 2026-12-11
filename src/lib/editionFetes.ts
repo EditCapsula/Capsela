@@ -198,9 +198,35 @@ export function piecesDeFete(catalogue: readonly Item[], genre: "femme" | "homme
  * demandé : « je n'ai pas besoin de manteau dans ces tenues de fêtes ») — la page Tenue d'un évènement ne propose pas non plus de
  * pièce pour l'extérieur.
  */
-export function poolDeFete(poolDeBase: readonly Item[], fete: readonly Item[]): Item[] {
+export function poolDeFete(poolDeBase: readonly Item[], fete: readonly Item[], pull: ChoixPullNoel | null = null): Item[] {
   const ids = new Set(poolDeBase.map((p) => p.id));
-  return [...poolDeBase, ...fete.filter((p) => !ids.has(p.id))].filter((p) => p.cat !== "manteau");
+  return [...poolDeBase, ...fete.filter((p) => !ids.has(p.id))].filter((p) => p.cat !== "manteau" && pullPermis(p, pull));
+}
+
+/**
+ * UN PULL DE NOËL : une maille (catégorie pull) à motif de Noël, discret (jacquard, flocons, tartan, Fair Isle) ou à fond (rennes,
+ * sapin, bonhomme de neige). Pure, testée.
+ */
+export const estPullDeNoel = (it: PieceLue & { cat?: string }): boolean => it.cat === "pull" && (estPullDeNoelAFond(it) || estMotifDiscret(it));
+
+/**
+ * CE QUE LE CHOIX DU PULL INTERDIT DANS TOUT LE POOL (11/12/2026, signalé : « si je choisis pas de pull de Noël je ne dois pas en voir
+ * un ») — le dressing et la capsule compris, pas seulement les pièces de l'édition : « Sans pull de Noël » écarte tout pull de Noël,
+ * même discret ; « Oui, mais discret » écarte les pulls de Noël à fond. Sans réponse, rien n'est écarté. Pure, testée.
+ */
+export function pullPermis(it: PieceLue & { cat?: string }, pull: ChoixPullNoel | null): boolean {
+  if (pull === "sans") return !estPullDeNoel(it);
+  if (pull === "discret") return !(it.cat === "pull" && estPullDeNoelAFond(it));
+  return true;
+}
+
+/**
+ * L'AMBIANCE « ESPRIT DE NOËL » NE VAUT QUE POUR NOËL (11/12/2026, demandé : « la card Noël doit être grisée si je sélectionne un
+ * événement qui n'est pas Noël ») : le repas du 24 et le brunch du 25, pas le réveillon du Nouvel An ni une soirée de fêtes.
+ */
+export const OCCASIONS_DE_NOEL: readonly CleOccasionFete[] = ["repas_noel", "brunch"];
+export function ambiancePossible(ambiance: CleAmbiance, occasion: CleOccasionFete): boolean {
+  return ambiance !== "noel" || OCCASIONS_DE_NOEL.includes(occasion);
 }
 
 // ── La note ──────────────────────────────────────────────────────────────────

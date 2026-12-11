@@ -12,6 +12,7 @@ import { colorimetrieMoteur } from "@/lib/colorimetrieMoteur";
 import { CATS } from "@/lib/data";
 import {
   AMBIANCES_FETES,
+  ambiancePossible,
   CHOIX_PULL_NOEL,
   OCCASIONS_FETES,
   composerTenuesDeFete,
@@ -61,10 +62,13 @@ export default function FetesScreen() {
 
   const pool = useMemo(() => {
     const base = poolDePlanification({ items: state.items, capsule: defaultCapsule, occasion: occasion.occasion, dressingSeul: false, meteo, categories: CAT_KEYS, genre, workMode: "Présentiel" });
-    return poolDeFete(base, piecesDeFete(vestiairePool, genre, profile.styles ?? [], choix.pull));
+    return poolDeFete(base, piecesDeFete(vestiairePool, genre, profile.styles ?? [], choix.pull), choix.pull);
   }, [state.items, defaultCapsule, vestiairePool, meteo, genre, profile.styles, occasion.occasion, choix.pull]);
 
-  const cle = [clePieces(pool.map((p) => p.id)).join(","), genre, profile.morphology, occasion.cle, choix.ambiance, choix.pull].join("#");
+  // L'ambiance retenue pour composer : « Esprit de Noël » ne vaut que pour Noël (ambiancePossible) ; gardée sur l'appareil, elle revient
+  // si l'on repasse au repas de Noël ou au brunch.
+  const ambiance = choix.ambiance && ambiancePossible(choix.ambiance, occasion.cle) ? choix.ambiance : null;
+  const cle = [clePieces(pool.map((p) => p.id)).join(","), genre, profile.morphology, occasion.cle, ambiance, choix.pull].join("#");
   const [tenues, setTenues] = useState<{ cle: string; liste: TenueDeFete[] } | null>(() => (memoire.has(cle) ? { cle, liste: memoire.get(cle)! } : null));
   useEffect(() => {
     // Laisser l'écran se peindre avant de lancer le moteur (ou de rendre ce qui est déjà calculé pour cette combinaison).
@@ -75,7 +79,7 @@ export default function FetesScreen() {
           pool,
           meteo,
           occasion,
-          ambiance: choix.ambiance,
+          ambiance,
           pull: choix.pull,
           preferredHexes: paletteHexes(profile),
           gender: genre,
@@ -139,16 +143,20 @@ export default function FetesScreen() {
         </div>
         <div role="group" aria-label={t("L'ambiance")} className="grid grid-cols-3 gap-2 mt-3 items-stretch">
           {AMBIANCES_FETES.map((a) => {
-            const on = choix.ambiance === a.cle;
+            const possible = ambiancePossible(a.cle as CleAmbiance, occasion.cle);
+            const on = possible && ambiance === a.cle;
             return (
               <button
                 key={a.cle}
                 type="button"
                 aria-pressed={on}
+                aria-disabled={!possible}
+                disabled={!possible}
+                title={possible ? undefined : t("Pour le repas de Noël et le brunch")}
                 onClick={() => choisir({ ambiance: on ? null : (a.cle as CleAmbiance) })}
                 // Alignées (10/12/2026, demandé : « aligne tous les éléments ») : le titre de chaque carte en haut, à la même hauteur, quelle
                 // que soit la longueur du texte.
-                className={"flex flex-col justify-start text-left rounded-[16px] border px-3 py-[10px] cursor-pointer " + (on ? "border-terracotta-deep bg-terracotta-deep text-on-terracotta" : "border-border bg-card text-ink")}
+                className={"flex flex-col justify-start text-left rounded-[16px] border px-3 py-[10px] cursor-pointer " + (on ? "border-terracotta-deep bg-terracotta-deep text-on-terracotta" : "border-border bg-card text-ink") + (possible ? "" : " opacity-40 cursor-not-allowed")}
               >
                 <span className="block t-titre-vignette">{t(a.titre)}</span>
                 <span className="block text-[11.5px] leading-[1.35] mt-1" style={{ color: on ? "rgba(253,245,241,.85)" : "var(--color-muted)" }}>
