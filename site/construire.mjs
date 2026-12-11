@@ -438,6 +438,34 @@ function avance(t) {
   </section>`;
 }
 
+/**
+ * L'ŒIL DE CAPSELA EN EXEMPLE (11/12/2026, brief « site vitrine », 6) : une photo de tenue et l'avis que l'app a rendu sur elle, repris
+ * mot pour mot (textes.mjs, premium.oeil), DANS UN TÉLÉPHONE (demandé le même jour : « il faut que tu mettes l'avis dans un téléphone ») :
+ * l'écran de l'app recomposé en HTML (titre, photo, verdict, « Ce qui fonctionne »), traduisible et net à toutes les tailles. L'écran
+ * défile au doigt, à la molette ou au clavier.
+ */
+const ecranOeil = (o, e) => `<div class="telephone telephone-oeil" data-pour="${e.pour}">
+        <div class="ecran-oeil" tabindex="0" role="region" aria-label="${echapper(o.ecranAria)}">
+          <p class="ecran-titre">${titre(o.ecranTitre)}</p>
+          <span class="ecran-premium">✦ Premium</span>
+          <img class="ecran-photo" src="/medias/${e.photo}" alt="${echapper(e.photoAlt)}" loading="lazy" width="800" height="1032">
+          <div class="ecran-carte">
+            <p class="ecran-sur">✦ ${echapper(o.verdictSur)}</p>
+            <p class="ecran-verdict">${titre(e.verdict)}</p>
+            <ul class="ecran-tags" role="list">${e.tags.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul>
+            <p class="ecran-resume">${echapper(e.resume)}</p>
+          </div>
+          <p class="ecran-sur ecran-fonctionne">✦ ${echapper(o.fonctionne)}</p>
+          <ul class="ecran-atouts" role="list">${e.atouts.map((a) => `<li><strong>${echapper(a.titre)}</strong><span>${echapper(a.texte)}</span></li>`).join("")}</ul>
+        </div>
+      </div>`;
+
+// Un exemple par genre (11/12/2026 : l'avis homme, style Classique chic, Pexels 6207053) : le choix Femme / Homme du site montre le sien.
+const oeilDeCapsela = (o) => `<div class="oeil">
+      <div class="oeil-tete"><p class="sur">${echapper(o.sur)}</p><h3 class="titre titre-moyen">${titre(o.titre)}</h3><p class="texte">${echapper(o.texte)}</p>${o.exemples.map((e) => `<p class="oeil-mention" data-pour="${e.pour}">${echapper(e.mention)}</p>`).join("")}</div>
+      ${o.exemples.map((e) => ecranOeil(o, e)).join("\n      ")}
+    </div>`;
+
 function premium(t) {
   const p = t.premium;
   return `<section id="premium" class="premium">
@@ -457,6 +485,7 @@ function premium(t) {
         </div>
       </article>
     </div>
+    ${oeilDeCapsela(p.oeil)}
     <p class="prix-paiement">${echapper(p.paiement)}</p>
     ${appels(t, { classe: "appels-centre", iphone: false })}
   </section>`;

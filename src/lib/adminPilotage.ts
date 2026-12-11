@@ -197,3 +197,80 @@ export function lireSuivi(jours = 30): Promise<Lecture<Suivi>> {
     };
   });
 }
+
+/*
+ * LES ERREURS PARTAGÉES (11/12/2026, demandé : « afficher une alerte si jamais plusieurs utilisateurs ont un même message d'erreur, par
+ * exemple pas assez de crédit pour détourer une pièce »). Les fonctions serveur notent chaque erreur rendue à l'app (migration 0075,
+ * journalErreurs.ts) ; admin_erreurs_groupees les regroupe par fonction et code. Une ALERTE : la même erreur de service reçue par au
+ * moins SEUIL_ALERTE comptes distincts. Les erreurs d'usage (limite atteinte, photo illisible, accès Premium) sont comptées, jamais
+ * en alerte : plusieurs personnes peuvent les recevoir sans que rien ne soit en panne.
+ */
+export interface GroupeErreurs {
+  fonction: string;
+  code: string;
+  occurrences: number;
+  comptes: number;
+  premiere: string;
+  derniere: string;
+}
+
+export const SEUIL_ALERTE = 2;
+
+/** Les codes qui disent une limite ou une saisie de la personne, pas une panne du service. */
+export const CODES_USAGE: ReadonlySet<string> = new Set([
+  "quota_atteint", "limite", "trop", "photo_invalide", "photo_refusee", "premium_requis", "non_premium", "non_authentifie", "interdit",
+  "champs", "entree", "vide", "introuvable", "methode", "origine", "http_401", "http_403", "http_405",
+]);
+
+/** Les erreurs à signaler : service (pas d'usage), reçues par au moins `seuil` comptes. Pure, testée. */
+export function alertesErreurs(groupes: readonly GroupeErreurs[], seuil = SEUIL_ALERTE): GroupeErreurs[] {
+  return groupes.filter((g) => g.comptes >= seuil && !CODES_USAGE.has(g.code));
+}
+
+const FONCTIONS: Record<string, string> = {
+  "detourer-photo": "Détourage d'une photo",
+  "importer-tenue": "Import d'une tenue",
+  "stylist-advice": "L'œil de Capsela",
+  "analyze-dressing-photo": "Analyse d'une photo du dressing",
+  "conseils-valise": "Conseils de valise",
+  "lire-evenement": "Lecture d'un événement",
+  "lire-ticket": "Lecture d'un ticket",
+  "visuel-article": "Visuel d'un article",
+};
+const ERREURS: Record<string, string> = {
+  credits_epuises: "Crédits du fournisseur épuisés",
+  non_configure: "Service non configuré (clé absente)",
+  fournisseur_indisponible: "Fournisseur indisponible",
+  resultat_invalide: "Réponse du fournisseur inexploitable",
+  lecture_indisponible: "Lecture par l'IA indisponible",
+  indisponible: "Service indisponible",
+  configuration: "Configuration du serveur incomplète",
+  config: "Configuration du serveur incomplète",
+  quota_atteint: "Limite quotidienne atteinte",
+  limite: "Limite atteinte",
+  photo_invalide: "Photo illisible ou trop lourde",
+  photo_refusee: "Photo refusée par le fournisseur",
+  premium_requis: "Réservé à Premium",
+  non_premium: "Réservé à Premium",
+};
+
+/** Le nom lisible d'une fonction ; son identifiant s'il n'est pas connu. Pure, testée. */
+export function libelleFonction(fonction: string): string {
+  return FONCTIONS[fonction] ?? fonction;
+}
+
+/** Le sens d'un code d'erreur, en clair ; le code lui-même s'il n'est pas connu (« Erreur 502 » pour un statut). Pure, testée. */
+export function libelleErreur(code: string): string {
+  if (ERREURS[code]) return ERREURS[code];
+  const http = /^http_(\d{3})$/.exec(code);
+  return http ? `Erreur ${http[1]}` : code;
+}
+
+export function lireErreursGroupees(heures = 24): Promise<Lecture<GroupeErreurs[]>> {
+  return appeler("admin_erreurs_groupees", { p_heures: heures }, (d) =>
+    (Array.isArray(d) ? d : []).map((g) => {
+      const o = (g ?? {}) as Partial<GroupeErreurs>;
+      return { fonction: String(o.fonction ?? ""), code: String(o.code ?? ""), occurrences: nombre(o.occurrences), comptes: nombre(o.comptes), premiere: String(o.premiere ?? ""), derniere: String(o.derniere ?? "") };
+    })
+  );
+}

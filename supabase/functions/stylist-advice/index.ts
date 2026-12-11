@@ -22,6 +22,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import type { LecteurPremium } from "../_shared/premium.ts";
 import { limiteDepuisEnv } from "../_shared/protection.ts";
 import { DELAI_PAR_DEFAUT_MS, LIMITE_AVIS_MENSUELLE, MODELE_PAR_DEFAUT, traiterDemandeAvis, traiterLectureQuota, type DependancesAvis, type PieceDressing } from "../_shared/avisStyliste.ts";
+import { avecJournalErreurs } from "../_shared/journalErreurs.ts";
 
 function reponse(statut: number, corps: unknown): Response {
   return new Response(JSON.stringify(corps), {
@@ -30,7 +31,7 @@ function reponse(statut: number, corps: unknown): Response {
   });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(avecJournalErreurs("stylist-advice", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reponse(405, { ok: false, code: "configuration" });
 
@@ -128,4 +129,4 @@ Deno.serve(async (req) => {
   }
   const resultat = await traiterDemandeAvis(req.headers.get("Authorization"), corps, deps);
   return reponse(resultat.statut, resultat.corps);
-});
+}));

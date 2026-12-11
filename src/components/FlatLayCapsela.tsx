@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { margesDe, objectBounds, ratioHero, type Marges } from "@/lib/catalogMarges";
 import { mesureConnue, mesurerImage, ratioPiece, type MesureImage } from "@/lib/margesMesurees";
 import { resolveHeroImage } from "@/lib/catalogImages";
-import { composerFlatLay, hauteurDuContexte, type ContexteFlatLay } from "@/lib/flatLay";
+import { composerFlatLay, estCoucheVisible, hauteurDuContexte, type ContexteFlatLay } from "@/lib/flatLay";
 import { choisirTemplate } from "@/lib/flatLayTemplates";
 import type { CategoryKey, Item } from "@/lib/types";
 import { fermetureMaille } from "@/lib/attributes";
@@ -192,7 +192,7 @@ export function FlatLayCapsela({
           const b = objectBounds(img.url);
           const mesure = img.url ? mesures.get(img.url) : undefined;
           const ratio = mesure ? ratioPiece(mesure) : b ? (b.width * (ratioHero(img.url) ?? 1)) / b.height : img.kind === "placeholder" ? 1 : 0.8;
-          return { id: it.id, cat: catDePlanche(it), ratio, accessoireType: it.accessoireType, photoBrute: img.kind === "photo" };
+          return { id: it.id, cat: catDePlanche(it), ratio, accessoireType: it.accessoireType, photoBrute: img.kind === "photo", coucheVisible: estCoucheVisible(it) };
         }),
         graine,
         { contexte: context, template, piecesEnPlus: images.filter((e) => e.ajout).length, hauteurZone: HAUTEUR, afficherCouche }

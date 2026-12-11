@@ -30,6 +30,7 @@ import {
 } from "../_shared/detourage.ts";
 import { authentifier, consommerQuota, estAppelantAdmin, jetonDepuisEntete, limiteDepuisEnv, urlPhotoAutorisee } from "../_shared/protection.ts";
 import { decoderImage, imageDataVersPng, imageDataVersWebp } from "../_shared/webp.ts";
+import { avecJournalErreurs } from "../_shared/journalErreurs.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -61,7 +62,7 @@ const base64 = (octets: Uint8Array) => {
   return btoa(bin);
 };
 
-Deno.serve(async (req) => {
+Deno.serve(avecJournalErreurs("importer-tenue", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   const cleOpenai = Deno.env.get("OPENAI_API_KEY");
@@ -214,4 +215,4 @@ Deno.serve(async (req) => {
     console.error("[importer-tenue] erreur inattendue :", err);
     return echec("fournisseur_indisponible");
   }
-});
+}));

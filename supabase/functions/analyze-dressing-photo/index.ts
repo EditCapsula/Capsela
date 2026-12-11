@@ -64,6 +64,7 @@ import {
   SUBTYPES,
   type CategoryKey,
 } from "../_shared/enumsPiece.ts";
+import { avecJournalErreurs } from "../_shared/journalErreurs.ts";
 
 // Plafond d'analyses par compte et par jour (01/10/2026) : une analyse est un
 // appel OpenAI vision payant. Modifiable par le secret
@@ -103,7 +104,7 @@ const SAISONS = ["Printemps", "Été", "Automne", "Hiver"] as const;
 /** Ce que montre la photo : l'article seul, porté par une personne, ou plusieurs articles (une tenue entière). */
 const CADRAGES = ["seule", "portee", "plusieurs"] as const;
 
-Deno.serve(async (req) => {
+Deno.serve(avecJournalErreurs("analyze-dressing-photo", async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -185,7 +186,7 @@ Deno.serve(async (req) => {
     // "rien à suggérer", jamais comme un blocage de l'ajout.
     return jsonOk({});
   }
-});
+}));
 
 function buildPrompt(): string {
   const subtypesJson = JSON.stringify(SUBTYPES);

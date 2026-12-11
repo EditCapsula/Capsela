@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHEVAUCHEMENT_MAX, CONTEXTES, LARGEUR_ACCESSOIRE_MIN, LARGEUR_HERO_MAX, LIMITE_INCLINAISON, MASQUE_MAX, PART_VISUELLE, PROPORTION_PIECE, attribuerRoles, composerFlatLay as composerProduction, echelleVisuelle, generateur, type PieceFlatLay, type PlacementFlatLay } from "../flatLay";
+import { CHEVAUCHEMENT_MAX, CONTEXTES, LARGEUR_ACCESSOIRE_MIN, LARGEUR_HERO_MAX, LIMITE_INCLINAISON, MASQUE_MAX, PART_VISUELLE, PROPORTION_PIECE, attribuerRoles, composerFlatLay as composerProduction, echelleVisuelle, estCoucheVisible, generateur, type PieceFlatLay, type PlacementFlatLay } from "../flatLay";
 import type { CategoryKey } from "../types";
 
 /**
@@ -933,6 +933,23 @@ describe("Capsule › Composer : le haut choisi sous un pull est dessiné (05/11
     expect(avec.masquees).not.toContain(1);
     const sans = composerFlatLay(tenue, "x", { contexte: "look-detail" });
     expect(sans.pieces.some((q) => q.id === 1)).toBe(false);
+  });
+});
+
+describe("une chemise sous un pull est posée (11/12/2026)", () => {
+  const T = (id: number, cat: CategoryKey, ratio: number, coucheVisible?: boolean) => ({ id, cat, ratio, coucheVisible });
+  it("la chemise reste dans la planche, le t-shirt garde la règle du 05/11/2026", () => {
+    const avecChemise = composerFlatLay([T(10, "pull", 0.9), T(1, "haut", 0.8, true), T(2, "pantalon", 0.41), T(3, "chaussures", 1.36), T(4, "sac", 1.1)], "x", { contexte: "look-detail" });
+    expect(avecChemise.pieces.some((q) => q.id === 1)).toBe(true);
+    expect(avecChemise.masquees).not.toContain(1);
+    const avecTshirt = composerFlatLay([T(10, "pull", 0.9), T(1, "haut", 0.94), T(2, "pantalon", 0.41), T(3, "chaussures", 1.36)], "x", { contexte: "look-detail" });
+    expect(avecTshirt.pieces.some((q) => q.id === 1)).toBe(false);
+  });
+  it("estCoucheVisible : chemise et chemisier, au sous-type ou au nom ; pas un t-shirt", () => {
+    expect(estCoucheVisible({ subtype: "Chemise", name: "Chemise blanche à col italien" })).toBe(true);
+    expect(estCoucheVisible({ name: "Chemisier en soie" })).toBe(true);
+    expect(estCoucheVisible({ subtype: "T-shirt", name: "T-shirt blanc" })).toBe(false);
+    expect(estCoucheVisible({ name: "Robe chemise" })).toBe(false);
   });
 });
 

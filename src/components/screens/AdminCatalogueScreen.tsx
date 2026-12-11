@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import AdminTextes from "@/components/AdminTextes";
 import { SuiviTechnique, Utilisateurs, VueEnsemble } from "@/components/admin/AdminPilotage";
+import { Partenaires } from "@/components/admin/AdminPartenaires";
 import { identifiantAbrege, lireComptes, type CompteResume } from "@/lib/adminPilotage";
 import AppHeader from "@/components/AppHeader";
 import BottomSheet from "@/components/BottomSheet";
@@ -67,10 +68,12 @@ import {
  * Seuls les modules réellement branchés sur des données sont listés : les autres
  * (intelligence mode, affiliation, fonctionnalités) viendront avec leurs données, jamais en coquille vide.
  */
-type Module = "ensemble" | "pieces" | "utilisateurs" | "textes" | "versions" | "suivi";
+type Module = "ensemble" | "pieces" | "partenaires" | "utilisateurs" | "textes" | "versions" | "suivi";
 const MODULES: { id: Module; groupe: string; titre: string; description: string }[] = [
   { id: "ensemble", groupe: "Pilotage", titre: "Vue d'ensemble", description: "Comptes, activité, Premium, usage et catalogue, en chiffres réels." },
   { id: "pieces", groupe: "Catalogue", titre: "Pièces", description: "Chercher une pièce, modifier ses attributs, son image et son lien partenaire." },
+  // 11/12/2026, demandé : « j'aimerais voir les pièces des partenaires et où elles s'affichent » (AdminPartenaires.tsx).
+  { id: "partenaires", groupe: "Catalogue", titre: "Pièces partenaires", description: "Les pièces des marques partenaires, leur stock, et les capsules et écrans où elles apparaissent." },
   { id: "utilisateurs", groupe: "Utilisateurs", titre: "Comptes", description: "Les comptes, leur abonnement et leur usage — sans donnée personnelle." },
   { id: "textes", groupe: "Contenus", titre: "Textes et aide", description: "Astuces de chargement et questions du centre d'aide, en français et en anglais." },
   { id: "versions", groupe: "Application", titre: "Versions", description: "La version publiée sur chaque store : elle déclenche l'avis de mise à jour." },
@@ -657,6 +660,8 @@ export default function AdminCatalogueScreen() {
                 <VueEnsemble />
               ) : affiche === "pieces" ? (
                 <Pieces initiale={pieceOuverte} />
+              ) : affiche === "partenaires" ? (
+                <Partenaires onOuvrir={(id) => void lireArticle(id).then((a) => a && ouvrir("pieces", a))} />
               ) : affiche === "utilisateurs" ? (
                 <Utilisateurs ouvrir={compteOuvert} />
               ) : affiche === "textes" ? (

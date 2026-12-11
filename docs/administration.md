@@ -61,3 +61,16 @@ Les valeurs proposées sont celles que le moteur lit déjà (`adminCatalogueVale
 - **Repli** : avant la migration, hors ligne au premier lancement, ou quand aucune ligne d'un type n'est affichée, l'app montre les textes écrits dans son code.
 - **Variable** : `{generations}` est remplacé par la limite gratuite d'« Autre tenue » (`GENERATIONS_GRATUITES_PAR_JOUR`), pour que la réponse suive la règle du code.
 - **Anglais** : une astuce peut recevoir sa version anglaise. Le centre d'aide reste en français.
+
+## Pièces partenaires (11/12/2026)
+
+Demandé : « dans l'administration j'aimerais voir les pièces des partenaires et où elles s'affichent ». Module « Pièces partenaires »
+(groupe Catalogue, `src/components/admin/AdminPartenaires.tsx`, logique pure et testée dans `src/lib/adminPartenaires.ts`) :
+
+- les écrans de l'app qui montrent un lien partenaire (tenue du jour, fiche d'une suggestion de la capsule, « Suggestion Capsela » au
+  remplacement d'une pièce, fiche d'une pièce et « Des tenues avec cette pièce », édition des fêtes), toujours avec « Lien partenaire »
+  et seulement tant que la pièce est en stock ;
+- par marque (déduite du lien Awin, `marquesPartenaires.ts`) : chaque pièce, son état (en stock, épuisée, gelée) et les capsules de
+  référence où elle entre — celles que l'app compose pour un profil d'un seul style, sans couleurs, colorimétrie ni silhouette, à la
+  météo type de chaque saison (`computeDefaultCapsule`, stratégie de production). Une pièce s'ouvre dans le module Pièces.
+- Aucune donnée d'affichage ni de clic : l'app n'en enregistre pas, l'écran le dit.

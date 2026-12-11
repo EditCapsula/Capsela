@@ -16,9 +16,14 @@ import {
   lireRepartitions,
   lireStatistiques,
   lireSuivi,
+  lireErreursGroupees,
+  alertesErreurs,
+  libelleErreur,
+  libelleFonction,
   pourcentage,
   type CompteResume,
   type FicheCompte,
+  type GroupeErreurs,
   type Lecture,
   type Repartitions,
   type SemaineInscriptions,
@@ -441,6 +446,73 @@ const NOMS_FONCTIONS: Record<string, string> = {
   "lire-evenement": "Lecture d'événement",
 };
 
+const heure = (iso: string) => (iso ? new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
+
+/**
+ * LES ERREURS PARTAGÉES (11/12/2026, demandé : « afficher une alerte si jamais plusieurs utilisateurs ont un même message d'erreur »).
+ * En tête du Suivi technique : l'alerte (une même erreur de service reçue par au moins deux comptes en 24 h), puis toutes les erreurs
+ * des 24 dernières heures, regroupées. Avant la migration 0075, le module le dit et n'affiche rien d'autre.
+ */
+function ErreursPartagees() {
+  const [lecture, setLecture] = useState<Lecture<GroupeErreurs[]> | null>(null);
+  useEffect(() => {
+    let annule = false;
+    void lireErreursGroupees(24).then((r) => !annule && setLecture(r));
+    return () => {
+      annule = true;
+    };
+  }, []);
+  if (!lecture) return null;
+  if (lecture.etat === "migration")
+    return (
+      <Card className="mt-[16px] px-4 py-[14px]">
+        <div className="t-titre-carte text-ink">Alertes d&apos;erreurs : migration à exécuter</div>
+        <p className="text-[13px] text-muted-3 leading-[1.5] mt-[6px]">
+          Le journal des erreurs des fonctions (migration 0075) n&apos;est pas encore dans la base : aucune alerte ne peut être calculée.
+        </p>
+      </Card>
+    );
+  if (lecture.etat === "erreur") return null;
+  const groupes = lecture.donnees;
+  const alertes = alertesErreurs(groupes);
+  return (
+    <>
+      {alertes.length > 0 ? (
+        <div role="alert" className="mt-[16px] rounded-[18px] bg-terracotta-deep text-cream px-4 py-[14px]">
+          <div className="t-titre-carte">
+            {alertes.length === 1 ? "Une erreur touche plusieurs comptes" : `${alertes.length} erreurs touchent plusieurs comptes`}
+          </div>
+          <ul className="mt-[8px] flex flex-col gap-[8px]">
+            {alertes.map((g) => (
+              <li key={`${g.fonction}:${g.code}`} className="text-[13px] leading-[1.45]">
+                <strong className="font-semibold">{libelleErreur(g.code)}</strong> · {libelleFonction(g.fonction)}
+                <span className="block opacity-85 text-[12px]">
+                  {chiffre(g.comptes)} comptes, {chiffre(g.occurrences)} fois en 24 h · dernière le {heure(g.derniere)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="text-[12.5px] text-muted-3 mt-[16px]">Aucune erreur partagée par plusieurs comptes ces dernières 24 heures.</p>
+      )}
+      {groupes.length > 0 && (
+        <Section titre="Erreurs rendues à l'app (24 h)">
+          <Card className="overflow-hidden">
+            {groupes.map((g) => (
+              <LigneFiche
+                key={`${g.fonction}:${g.code}`}
+                libelle={`${libelleFonction(g.fonction)} · ${libelleErreur(g.code)} (${chiffre(g.occurrences)} fois)`}
+                valeur={`${chiffre(g.comptes)} compte${g.comptes > 1 ? "s" : ""}`}
+              />
+            ))}
+          </Card>
+        </Section>
+      )}
+    </>
+  );
+}
+
 export function SuiviTechnique() {
   const [jours, setJours] = useState(30);
   const [suivi, setSuivi] = useState<Lecture<Suivi> | null>(null);
@@ -470,6 +542,7 @@ export function SuiviTechnique() {
           </button>
         ))}
       </div>
+      <ErreursPartagees />
       {suivi?.etat !== "ok" ? (
         <EtatLecture lecture={suivi} />
       ) : (

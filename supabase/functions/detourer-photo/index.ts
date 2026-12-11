@@ -49,6 +49,7 @@ import {
 } from "../_shared/protection.ts";
 import { FRACTION_GARDEE_MAX, FRACTION_GARDEE_MIN, analyserDecoupe, rectangleOpaque, recadrerPixels } from "../_shared/analyseTenue.ts";
 import { decoderPng, imageDataVersWebp, toWebp } from "../_shared/webp.ts";
+import { avecJournalErreurs } from "../_shared/journalErreurs.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -71,7 +72,7 @@ const STATUT_PAR_CODE: Record<CodeErreurDetourage | "quota_atteint", number> = {
 };
 const echec = (code: CodeErreurDetourage | "quota_atteint") => reponse({ ok: false, code }, STATUT_PAR_CODE[code]);
 
-Deno.serve(async (req) => {
+Deno.serve(avecJournalErreurs("detourer-photo", async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   // Sans clé de fournisseur, rien n'est consommé ni appelé : le détourage n'est simplement pas branché.
@@ -197,4 +198,4 @@ Deno.serve(async (req) => {
     console.error("[detourer-photo] erreur inattendue :", err);
     return echec("fournisseur_indisponible");
   }
-});
+}));
