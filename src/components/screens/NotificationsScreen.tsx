@@ -84,6 +84,11 @@ export default function NotificationsScreen() {
         return actions.goPlanifier();
       case "profil":
         return actions.goProfile();
+      // La politique de confidentialité mise à jour (10/12/2026) : l'écran légal, document ouvert.
+      case "legal":
+        actions.goLegal();
+        if (id) actions.openLegalDoc(id);
+        return;
       default:
         return actions.goHome();
     }
@@ -159,7 +164,7 @@ export default function NotificationsScreen() {
               <li key={n.cle} className="border-b border-divider last:border-b-0">
                 <button type="button" onClick={() => ouvrir(n)} className="w-full flex items-start gap-3 px-4 py-[14px] text-left cursor-pointer active:bg-warm-bg" style={{ minHeight: 64 }}>
                   <span aria-hidden="true" className="w-9 h-9 flex-shrink-0 rounded-full bg-warm-bg text-terracotta flex items-center justify-center">
-                    {ICONES[n.categorie === "valise" ? "valise" : n.type === "alerte_meteo" ? "meteo" : n.type === "profil_a_completer" ? "profil" : n.type === "look_sauvegarde" ? "look" : n.type === "piece_remplacee_plan" ? "remplacement" : n.type === "mise_a_jour" ? "miseAJour" : "cintre"]}
+                    {ICONES[n.categorie === "valise" ? "valise" : n.type === "alerte_meteo" ? "meteo" : n.type === "profil_a_completer" || n.type === "politique_confidentialite" ? "profil" : n.type === "look_sauvegarde" ? "look" : n.type === "piece_remplacee_plan" ? "remplacement" : n.type === "mise_a_jour" ? "miseAJour" : "cintre"]}
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="flex items-baseline justify-between gap-3">
