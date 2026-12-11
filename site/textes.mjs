@@ -307,6 +307,25 @@ export const TEXTES = {
         { nom: "Annuel", prix: "54,99 €", periode: "par an", note: "Soit 4,58 € par mois" },
       ],
       paiement: "Abonnement par Google Play, géré depuis ton compte Google Play.",
+      // L'ŒIL DE CAPSELA EN EXEMPLE (11/12/2026) : un avis RENDU PAR L'APP sur la photo Pexels 5900416, analysée par la propriétaire depuis
+      // son compte Premium (capture du 11/12/2026, onglet « Atouts »). Textes repris mot pour mot ; profil d'analyse : style Preppy.
+      oeil: {
+        sur: "L'œil de Capsela · Premium",
+        titre: "Un regard *sur ta tenue.*",
+        texte: "Photographie ta tenue : Capsela te dit ce qui fonctionne, ce que tu pourrais ajuster et quoi essayer.",
+        photoAlt: "Une femme en béret noir, veste en tweed noire portée sur les épaules, chemise blanche à col brodé, pantalon noir à pinces et escarpins",
+        verdictSur: "Le verdict",
+        verdict: "Très *réussi*",
+        tags: ["Palette harmonieuse", "Allure preppy", "Silhouette structurée"],
+        resume: "Ta tenue fonctionne très bien : le duo noir et blanc crée une allure nette et chic, avec une touche preppy très maîtrisée. L'ensemble est structuré et élégant, sans effort visible.",
+        fonctionne: "Ce qui fonctionne",
+        atouts: [
+          { titre: "Couleurs", texte: "Le contraste noir/blanc donne un rendu net et très lisible." },
+          { titre: "Structure", texte: "La veste et le pantalon dessinent une silhouette structurée et chic." },
+          { titre: "Style", texte: "Le béret et les escarpins ajoutent une touche preppy raffinée." },
+        ],
+        mention: "Exemple d'avis rendu par l'app sur cette photo, pour un profil de style Preppy. Photo : Pexels.",
+      },
     },
     faq: {
       titre: "Tes *questions.*",
@@ -612,6 +631,23 @@ export const TEXTES = {
         { nom: "Yearly", prix: "€54.99", periode: "per year", note: "That's €4.58 a month" },
       ],
       paiement: "Subscription through Google Play, managed from your Google Play account.",
+      oeil: {
+        sur: "L'œil de Capsela · Premium",
+        titre: "A fresh eye *on your outfit.*",
+        texte: "Take a photo of your outfit: Capsela tells you what works, what you could adjust and what to try.",
+        photoAlt: "A woman in a black beret, a black tweed jacket over her shoulders, a white shirt with an embroidered collar, black pleated trousers and pumps",
+        verdictSur: "The verdict",
+        verdict: "Really *well done*",
+        tags: ["Harmonious palette", "Preppy look", "Structured silhouette"],
+        resume: "Your outfit works really well: the black and white duo creates a neat, chic look, with a well-judged preppy touch. The whole outfit is structured and elegant, with no visible effort.",
+        fonctionne: "What works",
+        atouts: [
+          { titre: "Colours", texte: "The black/white contrast gives a crisp, very readable result." },
+          { titre: "Structure", texte: "The jacket and trousers draw a structured, chic silhouette." },
+          { titre: "Style", texte: "The beret and pumps add a refined preppy touch." },
+        ],
+        mention: "Example of feedback given by the app on this photo, for a Preppy style profile (translated from French). Photo: Pexels.",
+      },
     },
     faq: {
       titre: "Your *questions.*",

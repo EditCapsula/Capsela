@@ -61,6 +61,7 @@ recommande Capsela — le premier écran les présente comme des exemples). Tél
 | `medias/elle-soiree-pexels.webp` | Pexels 14935632, https://www.pexels.com/photo/woman-in-long-evening-dress-and-black-blazer-standing-on-sidewalk-14935632/ (recadrée en 2:3 ; remplace le 10/12/2026 une photo avec un verre à la main, loi Évin) |
 | `medias/lui-soiree-pexels.webp` | Pexels 19308516, https://www.pexels.com/photo/man-in-suit-walking-on-sidewalk-19308516/ (remplace le 10/12/2026 une photo avec un verre à la main, loi Évin) |
 | `medias/lui-chemise-pexels.webp` | « Mode, smartphone, prendre des photos », https://www.pexels.com/fr-fr/photo/mode-smartphone-prendre-des-photos-prendre-des-cliches-7621039/ (téléchargée le 11/12/2026, réduite en 900 × 1350) |
+| `medias/oeil-exemple-femme.webp` | Pexels 5900416, https://www.pexels.com/fr-fr/photo/femme-en-hijab-noir-debout-sur-un-sol-en-beton-gris-5900416/ (titre Pexels sans rapport avec l'image ; recadrée sur la tenue le 11/12/2026) |
 | `medias/lui-mur.webp` | « Individu élégant appuyé contre un mur urbain », https://www.pexels.com/fr-fr/photo/individu-elegant-appuye-contre-un-mur-urbain-41378480/ |
 
 ## Mesure d'audience
@@ -121,9 +122,9 @@ La chemise à carreaux de la photo Pexels 7621039 : `lui-chemise-pexels.webp` (l
 ajoutée au catalogue pour elle, visuel généré puis validé contre la photo par la propriétaire, détouré), puis la planche `vesteHomme`
 composée par le moteur de l'app avec le pantalon à pinces (128), les chelsea boots (702) et le manteau camel (370). Aucun visuel ne manque.
 
-## L'œil de Capsela dans Premium : contenu à fournir
+## L'œil de Capsela dans Premium (11/12/2026)
 
-La section Premium n'illustre pas encore L'œil de Capsela : aucun avis réel n'est disponible (la table `avis_styliste` est vide au
-04/10/2026, et les exemples de `docs/avis-de-styliste.md` sont illustratifs). À fournir pour l'ajouter : une photo de tenue portée,
-avec l'accord de la personne photographiée pour un usage sur le site, et la capture de l'avis que l'app a rendu sur CETTE photo
-(verdict, points forts, suggestions), sans retouche du texte.
+Un avis réellement rendu par l'app : la propriétaire a analysé la photo Pexels 5900416 depuis son compte Premium (profil de style
+Preppy) et a fourni la capture. Verdict, étiquettes, résumé et « Ce qui fonctionne » sont repris mot pour mot (`premium.oeil`,
+`site/textes.mjs`) ; la version anglaise est une traduction, signalée comme telle. Pour changer d'exemple : une nouvelle photo, sa
+capture d'avis, et les textes recopiés tels quels.
