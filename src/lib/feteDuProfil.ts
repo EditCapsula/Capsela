@@ -35,7 +35,22 @@ export function poolDeFeteDuProfil(c: ContexteFete, occasion: OccasionFete, pull
 export const ambianceRetenue = (choix: ChoixFetes, occasion: OccasionFete) =>
   choix.ambiance && ambiancePossible(choix.ambiance, occasion.cle) ? choix.ambiance : null;
 
+/**
+ * LES CHAUSSURES DE LA CAPSULE EN RENFORT (11/12/2026, signalé : « pas de tenue pour brunch », reproduit sur le dressing du compte) :
+ * les chaussures du dressing remplacent celles de la capsule (composeWardrobePool). Un dressing dont aucune paire ne va avec l'occasion
+ * — des cuissardes, qui ne se portent qu'avec un bas court (R-S32), des sandales d'été, des chaussures de soirée pour un brunch —
+ * laissait le moteur sans chaussures, et toutes ses tenues étaient écartées comme incomplètes. Sans tenue complète, les chaussures de la
+ * capsule rejoignent le pool, et l'on recompose une fois. Sans effet quand des tenues sortent déjà.
+ */
 export function composerFeteDuProfil(c: ContexteFete, pool: Item[], occasion: OccasionFete, choix: ChoixFetes): TenueDeFete[] {
+  const tenues = composerAvec(c, pool, occasion, choix);
+  if (tenues.length) return tenues;
+  const ids = new Set(pool.map((p) => p.id));
+  const renfort = c.capsule.filter((p) => p.cat === "chaussures" && !ids.has(p.id));
+  return renfort.length ? composerAvec(c, [...pool, ...renfort], occasion, choix) : tenues;
+}
+
+function composerAvec(c: ContexteFete, pool: Item[], occasion: OccasionFete, choix: ChoixFetes): TenueDeFete[] {
   const genre = genreFete(c.profile);
   return composerTenuesDeFete({
     pool,

@@ -80,7 +80,9 @@ export default function FetesScreen() {
 
   const enCours = tenues?.cle !== cle;
   const liste = !tenues || enCours ? [] : tenues.liste;
-  const resoudre = (ids: number[]): Item[] => ids.map((id) => pool.find((p) => p.id === id)).filter((p): p is Item => Boolean(p));
+  // La capsule aussi : ses chaussures peuvent venir en renfort quand celles du dressing ne vont pas avec l'occasion (feteDuProfil.ts).
+  const resoudre = (ids: number[]): Item[] =>
+    ids.map((id) => pool.find((p) => p.id === id) ?? defaultCapsule.find((p) => p.id === id)).filter((p): p is Item => Boolean(p));
   const duDressing = (p: Item) => state.items.some((x) => x.id === p.id);
   const sansStyle = !(profile.styles ?? []).length;
 
