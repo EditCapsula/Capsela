@@ -139,5 +139,5 @@ Arbitré par la propriétaire : « si les chaussures du dressing ne sont pas ada
 - édition fêtes : des sandales à talons noires du dressing entrent dans 2 looks sur 3 au réveillon et à la soirée de fêtes, jamais au
   brunch ni dans la tenue du jour (DÉMONTRÉ).
 
-Reste ouvert, hors de ce changement (NON corrigé) : en soirée, l'été de la capsule casual chic + minimaliste + glamour n'a pour chaussure
+Reste ouvert, hors de ce changement (NON corrigé) : en soirée d'hiver, la capsule casual chic + minimaliste + glamour n'a pour chaussure
 habillée que des sandales à strass, écartées sous 15° : la tenue du jour « Soirée » part sans chaussures, même au dressing vide.
