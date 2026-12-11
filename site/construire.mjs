@@ -579,6 +579,8 @@ const ICONES_FONCTIONS = [
   icone('<path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5l8 8a1.5 1.5 0 0 1 0 2.1l-6.4 6.4a1.5 1.5 0 0 1-2.1 0l-8.5-8.5Z"/><circle cx="8" cy="8" r="1.4"/>'),
 ];
 
+const ICONE_APPEL = icone('<path d="M4 6.5h16v11H4z"/><path d="m4 7 8 6 8-6"/>');
+
 /** La page « Pour les marques » (vouvoiement) : un exemple visuel, le fonctionnement confirmé, le pilote, et la prise de contact. */
 function pageMarques(t, autre) {
   const m = t.marques;
@@ -624,7 +626,7 @@ function pageMarques(t, autre) {
     <h2 class="titre centre">${titre(m.fonctionnement.titre)}</h2>
     <ul class="fonctions" role="list">
       ${m.fonctionnement.items.map((x, i) => `<li><span class="fonction-icone" aria-hidden="true">${ICONES_FONCTIONS[i] ?? ""}</span><h3>${echapper(x.titre)}</h3><p>${echapper(x.texte)}</p></li>`).join("\n      ")}
-      <li class="fonction-appel"><h3>${echapper(m.fonctionnement.appel.titre)}</h3><p>${echapper(m.fonctionnement.appel.texte)}</p><a class="bouton fonction-appel-bouton" href="#contact">${echapper(m.cta)}${FLECHE}</a></li>
+      <li class="fonction-appel"><span class="fonction-icone" aria-hidden="true">${ICONE_APPEL}</span><h3>${echapper(m.fonctionnement.appel.titre)}</h3><p>${echapper(m.fonctionnement.appel.texte)}</p><a class="bouton fonction-appel-bouton" href="#contact">${echapper(m.cta)}${FLECHE}</a></li>
     </ul>
   </section>
 
