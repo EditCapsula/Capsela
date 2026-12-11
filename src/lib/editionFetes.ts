@@ -214,13 +214,14 @@ export const BONUS_PULL_DISCRET = 15;
 /** Par pièce forte au-delà de la première : « une seule pièce forte par tenue dans la majorité des cas ». */
 export const PENALITE_PIECE_FORTE = 25;
 
-export function noteDeFete(pieces: readonly PieceLue[], ambiance: CleAmbiance | null, pull: ChoixPullNoel | null): number {
+export function noteDeFete(pieces: readonly PieceLue[], ambiance: CleAmbiance | null, pull: ChoixPullNoel | null, reglages?: ReglagesFete): number {
   let n = 0;
+  if (reglages?.bonusEdition && !ambiance && !pull && pieces.some(estPieceDeFete)) n += reglages.bonusEdition;
   if (ambiance) n += Math.min(2, pieces.filter((p) => ambiancesDeLaPiece(p).includes(ambiance)).length) * BONUS_AMBIANCE;
   if (pull === "a_fond" && pieces.some(estPullDeNoelAFond)) n += BONUS_PULL_A_FOND;
   if (pull === "discret" && pieces.some(estMotifDiscret)) n += BONUS_PULL_DISCRET;
   const fortes = pieces.filter(estPieceForte).length;
-  if (fortes > 1) n -= (fortes - 1) * PENALITE_PIECE_FORTE;
+  if (fortes > 1) n -= (fortes - 1) * (reglages?.penalitePieceForte ?? PENALITE_PIECE_FORTE);
   return n;
 }
 
@@ -245,6 +246,20 @@ export interface ParametresFete {
   coupesPreferees?: readonly CoupePreferee[] | null;
   nombre?: number;
   tirages?: number;
+  /**
+   * LES LEVIERS À MESURER (11/12/2026, scripts/edition-fetes.audit.ts) : omis, la composition est celle d'origine (règle d'audit :
+   * un paramètre facultatif, jamais un second pipeline). Aucun écran ne les passe tant qu'un levier n'est pas arbitré.
+   */
+  reglages?: ReglagesFete;
+}
+
+export interface ReglagesFete {
+  /** Par pièce forte au-delà de la première (PENALITE_PIECE_FORTE par défaut). */
+  penalitePieceForte?: number;
+  /** Écarter les tenues à plus d'une pièce forte quand il en reste au moins `nombre` qui n'en ont qu'une. */
+  unePieceForte?: boolean;
+  /** Sans ambiance ni pull choisis : bonus d'une tenue qui porte au moins une pièce de fête. */
+  bonusEdition?: number;
 }
 
 /** Tirages du moteur par composition : assez pour trois tenues distinctes à départager. */
@@ -265,7 +280,7 @@ export function composerTenuesDeFete(p: ParametresFete): TenueDeFete[] {
   const nombre = p.nombre ?? 3;
   const habillee = estHabillee(p.occasion, p.ambiance);
   const vues = new Set<string>();
-  const notees: TenueDeFete[] = [];
+  const notees: (TenueDeFete & { fortes: number })[] = [];
   for (let i = 0; i < (p.tirages ?? TIRAGES_FETE); i++) {
     const r = genererTenueHumeur({
       pool: p.pool,
@@ -287,7 +302,15 @@ export function composerTenuesDeFete(p: ParametresFete): TenueDeFete[] {
     const pieces = r.ids.map((id) => p.pool.find((x) => x.id === id)).filter((x): x is Item => Boolean(x));
     if (!isCompleteOutfit(pieces)) continue;
     const { score } = computeLookScore(pieces, p.occasion.occasion, p.preferredHexes, p.morphology, new Set(), p.meteo, CONTEXTE.workMode, CONTEXTE.dateContext, p.pool, p.colorimetrie, undefined, undefined, p.coupesPreferees);
-    notees.push({ ids: r.ids, note: score + noteDeFete(pieces, p.ambiance, p.pull) });
+    notees.push({ ids: r.ids, note: score + noteDeFete(pieces, p.ambiance, p.pull, p.reglages), fortes: pieces.filter(estPieceForte).length });
   }
-  return notees.sort((a, b) => b.note - a.note).slice(0, nombre);
+  let retenues = notees;
+  if (p.reglages?.unePieceForte) {
+    const sobres = notees.filter((t) => t.fortes <= 1);
+    if (sobres.length >= nombre) retenues = sobres;
+  }
+  return retenues
+    .sort((a, b) => b.note - a.note)
+    .slice(0, nombre)
+    .map(({ ids, note }) => ({ ids, note }));
 }

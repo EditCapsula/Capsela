@@ -108,3 +108,19 @@ DÉMONTRÉ dans ce scénario :
 - homme minimaliste : toujours aucun look du soir. Les derbies n'entrent ni dans sa capsule ni dans les pièces de fête (aucune ambiance) ;
   ajoutées de force au pool, elles donnent 3 looks sur 3 au repas de Noël ;
 - effet de bord : femme romantique, brunch + pull à fond, 2 → 0 looks avec le pull demandé.
+
+### Leviers du compositeur : mesure du 11/12/2026
+
+Mêmes conditions (catalogue non gelé, 980 pièces, dressing vide, capsule d'hiver, graines fixées), même exécution ; seul le compositeur
+varie, par `reglages` (facultatif : omis, la composition est celle d'origine).
+
+| Levier | Effet mesuré |
+| --- | --- |
+| Pénalité 60 (au lieu de 25) par pièce forte en plus | presque aucun : looks à plus d'une pièce forte inchangés le soir ; brunch + pull à fond 2 → 0, repas + pull à fond 7 → 4 |
+| Écarter les tenues à plus d'une pièce forte | même effet que la pénalité : le soir, il ne reste presque jamais trois tenues sobres parmi les tirages |
+| Bonus de 12 quand une tenue porte une pièce de fête (sans ambiance ni pull choisis) | brunch 23 → 39 looks avec une pièce de l'édition, soirée 37 → 42, repas 40 → 44, réveillon 42 → 45 ; femme casual chic 0 → 3 sur 3 aux quatre occasions ; homme et femme streetwear au brunch → 3 sur 3 ; aucun look de plus à plusieurs pièces fortes |
+
+DÉMONTRÉ dans ce scénario : le bonus d'édition corrige l'ouverture de la page sans effet de bord mesuré ; la pénalité et le filtre ne
+corrigent pas les pièces fortes du créatif et du streetwear, parce que presque toutes leurs tenues candidates en portent plusieurs
+(pièces `statement` de leur capsule) : c'est le pool, pas la sélection.
+NON DÉMONTRÉ : pourquoi l'homme créatif n'a aucune pièce de l'édition au brunch, même avec le bonus.
