@@ -256,7 +256,9 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .section-tete .texte { margin-inline: auto; }
 .etapes { list-style: none; max-width: 1040px; margin: 36px auto 0; padding: 0; display: grid; gap: 14px; counter-reset: etape; }
 .etape { display: grid; grid-template-columns: 118px 1fr; gap: 16px; align-items: center; }
-@media (min-width: 760px) { .etapes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .etape { grid-template-columns: 1fr; align-items: start; } }
+/* align-content: start (11/12/2026, demandé : « aligne bien les éléments ») : une étape à texte plus long ne décale plus le numéro et le
+   titre des autres ; visuels, numéros et titres sont sur les mêmes lignes d'une étape à l'autre. */
+@media (min-width: 760px) { .etapes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .etape { grid-template-columns: 1fr; align-items: start; align-content: start; } }
 .etape-visuel { aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; background: var(--carte); border: 1px solid var(--filet); }
 /* La photo de l'étape 1 (09/12/2026, fournie par la propriétaire) : la veste au cintre, à droite de l'image, reste dans le cadre. */
 .etape-photo { width: 100%; height: 100%; object-fit: cover; object-position: 72% 40%; }
