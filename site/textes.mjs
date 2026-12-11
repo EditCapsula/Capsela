@@ -97,8 +97,8 @@ export const TEXTES = {
     langue: "fr",
     titrePage: "Capsela | Ta tenue du jour, composée avec ton dressing",
     description:
-      "Capsela est une application de mode qui compose chaque jour des idées de tenues à partir de ton dressing, en fonction de la météo, de ta morphologie et de ton style. Télécharge l'application sur Google Play. Bientôt disponible sur Apple.",
-    nav: { tenue: "Tenue du jour", dressing: "Le dressing", style: "Mon style", agenda: "Agenda", premium: "Premium", marques: "Pour les marques", telecharger: "Télécharger", menu: "Menu", connexion: "Se connecter", connexionAria: "Se connecter à Capsela depuis le navigateur, sans télécharger l'app" },
+      "Capsela est une application de mode qui compose chaque jour des idées de tenues à partir de ton dressing, en fonction de la météo, de ta morphologie et de ton style. Commence dans ton navigateur, ou télécharge l'application sur Google Play.",
+    nav: { tenue: "Tenue du jour", dressing: "Le dressing", style: "Mon style", agenda: "Agenda", premium: "Premium", marques: "Pour les marques", telecharger: "Télécharger", commencer: "Commencer", googlePlay: "Google Play", proposer: "Proposer ma marque", menu: "Menu", connexion: "Se connecter", connexionAria: "Se connecter à Capsela depuis le navigateur, si tu as déjà un compte" },
     autreLangue: { libelle: "EN", lien: "/en/", aria: "English version" },
     genre: { femme: "Femme", homme: "Homme", aria: "Voir les exemples pour une femme ou pour un homme" },
     defiler: "Fais défiler",
@@ -109,12 +109,17 @@ export const TEXTES = {
       comparateur: { porte: "Tenue portée", pieces: "Détails des pièces", aria: "Glisser pour passer de la tenue portée au détail de ses pièces" },
       scenes: {
         // 09/12/2026 : deux vraies photos Pexels (site/README.md) ; « Voir les pièces » montre les pièces du catalogue qui leur correspondent.
-        femme: { sur: "Mi-saison · 16 °C", titre: "Un samedi après-midi", photo: "elle-vichy.webp", cadrage: "center 100%", alt: "Une tenue portée : blazer croisé vichy vert, débardeur blanc, jean large bleu clair, sandales bleu clair à petit talon et petit sac beige" },
-        homme: { sur: "Mi-saison · 14 °C", titre: "Un déjeuner en ville", photo: "lui-mur.webp", alt: "Une tenue portée : blazer ample anthracite, chemise rayée, pantalon barrel marron, mocassins noirs et grande pochette en cuir bordeaux" },
+        femme: { sur: "Mi-saison · 16 °C", titre: "Un samedi après-midi", photo: "elle-vichy.webp", cadrage: "center 100%", cadrageMobile: "50% 100%", alt: "Une tenue portée : blazer croisé vichy vert, débardeur blanc, jean large bleu clair, sandales bleu clair à petit talon et petit sac beige" },
+        homme: { sur: "Mi-saison · 14 °C", titre: "Un déjeuner en ville", photo: "lui-mur.webp", cadrageMobile: "72% 78%", alt: "Une tenue portée : blazer ample anthracite, chemise rayée, pantalon barrel marron, mocassins noirs et grande pochette en cuir bordeaux" },
       },
       titre: "Qu'est-ce que tu portes\n*aujourd'hui ?*",
       texte: "Chaque matin, Capsela compose une tenue à partir de ton dressing, ton style, selon la météo et ce que tu as prévu.",
       googlePlay: "Télécharger sur Google Play",
+      // LES DESTINATIONS PAR PLATEFORME (11/12/2026, brief « site vitrine », 1) : l'app web (app.capsela.app, « Commencer » pour une
+      // nouvelle personne) en premier sur iPhone et iPad, Google Play en premier sur Android, les deux sur ordinateur (construire.mjs, appels).
+      // 11/12/2026, demandé : « Remplace “Commencer dans mon navigateur” par “commencer” ».
+      web: "Commencer",
+      webLien: "Ou commencer dans ton navigateur",
       voirTenue: "Voir une tenue du jour",
       iphone: "Version iPhone bientôt disponible",
       plateformes: [
@@ -157,14 +162,24 @@ export const TEXTES = {
     dressing: {
       sur: "Mon dressing",
       titre: "Ton pull préféré.\n*De nouvelles façons de le porter.*",
-      texte: "Photographie tes pièces pour créer ton dressing digital. Capsela les organise et les associe entre elles pour composer de nouvelles tenues. Visualise l'ensemble de ton dressing, redécouvre tes vêtements et exploite toutes les possibilités de tes pièces. Pas besoin de tout photographier dès le départ : ta Capsule complète tes tenues au fil de tes envies.",
-      etapesAria: "Un pull corail, de la photo à la tenue",
-      etapes: [
-        { titre: "Tu le photographies", texte: "Une photo suffit.", alt: "Une femme tient devant elle un pull ajouré corail, un téléphone posé sur un trépied à côté" },
-        { titre: "Capsela le détoure", texte: "Le fond disparaît, le pull rejoint ton dressing.", alt: "Le même pull corail, détouré, tel qu'il apparaît dans le dressing" },
-        { titre: "Tu le retrouves dans ta tenue", texte: "Avec un pantalon à pinces, des bottines et un cabas.", alt: "Le pull corail dans une tenue : pantalon beige à pinces, bottines et cabas cognac" },
-      ],
-      nomVeste: "Pull ajouré corail",
+      // Raccourci le 11/12/2026 (brief « site vitrine », 3) : les deux informations utiles, une photo suffit, le dressing s'enrichit au fil du temps.
+      texte: "Une photo suffit pour commencer : Capsela détoure ta pièce et l'associe à tes autres vêtements. Ajoute le reste de ton dressing à ton rythme.",
+      // LA MÊME PIÈCE EN TROIS TEMPS, POUR CHAQUE GENRE (11/12/2026) : le pull corail pour une femme ; pour un homme, la chemise à carreaux
+      // de la photo Pexels 7621039 (pièce 1470), détourée dans p-chemise-carreaux, puis associée par le moteur de l'app (planche « vesteHomme »).
+      etapesAria: { femme: "Un pull corail, de la photo à la tenue", homme: "Une chemise à carreaux, de la photo à la tenue" },
+      etapes: {
+        femme: [
+          { titre: "Tu le photographies", texte: "Une photo suffit.", alt: "Une femme tient devant elle un pull ajouré corail, un téléphone posé sur un trépied à côté" },
+          { titre: "Capsela le détoure", texte: "Le fond disparaît, le pull rejoint ton dressing.", alt: "Le même pull corail, détouré, tel qu'il apparaît dans le dressing" },
+          { titre: "Tu le retrouves dans ta tenue", texte: "Avec un pantalon à pinces, des bottines et un cabas.", alt: "Le pull corail dans une tenue : pantalon beige à pinces, bottines et cabas cognac" },
+        ],
+        homme: [
+          { titre: "Tu la photographies", texte: "Une photo suffit.", alt: "Un homme photographie avec son téléphone une chemise à carreaux bleue suspendue à un cintre" },
+          { titre: "Capsela la détoure", texte: "Le fond disparaît, la chemise rejoint ton dressing.", alt: "La même chemise à carreaux bleue, détourée, telle qu'elle apparaît dans le dressing" },
+          { titre: "Tu la retrouves dans ta tenue", texte: "Avec un pantalon à pinces, des chelsea boots et un manteau camel.", alt: "La chemise à carreaux bleue dans une tenue : pantalon beige à pinces, chelsea boots marron et manteau long camel" },
+        ],
+      },
+      nomVeste: { femme: "Pull ajouré corail", homme: "Chemise à carreaux bleue" },
       dansDressing: "Dans ton dressing",
     },
     capsule: {
@@ -303,7 +318,7 @@ export const TEXTES = {
         { q: "Comment fonctionnent les liens partenaires ?", r: "Certaines pièces suggérées mènent au site d'une marque partenaire, avec la mention « Lien partenaire ». Si tu achètes après l'avoir suivi, Capsela peut percevoir une commission, sans surcoût pour toi ; l'achat se fait chez la marque. Une pièce partenaire n'est jamais proposée plus souvent qu'une autre." },
         { q: "L'application est-elle gratuite ?", r: "Oui, sans limite de temps. La version gratuite garde jusqu'à 30 pièces et 2 valises, et génère 2 tenues par jour." },
         { q: "Comment fonctionne Capsela Premium ?", r: "Premium lève ces limites : dressing, tenues et valises sans limite, et donne accès à L'œil de Capsela, un avis sur la photo de ta tenue. 4,99 € par mois sans engagement, ou 54,99 € par an, par Google Play." },
-        { q: "L'application est-elle disponible sur iPhone ?", r: "Pas encore : la version iPhone arrive bientôt sur l'App Store. Capsela est disponible sur Android, via Google Play." },
+        { q: "L'application est-elle disponible sur iPhone ?", r: "L'application iPhone arrive bientôt sur l'App Store. En attendant, tu peux commencer dès maintenant dans le navigateur de ton iPhone ou de ton iPad, sur app.capsela.app, avec « Commencer ». Sur Android, Capsela est disponible sur Google Play." },
         { q: "Comment sont utilisées mes données ?", r: "Tes photos et tes réponses servent à faire fonctionner ton dressing, ta capsule et tes tenues. La colorimétrie ne demande jamais de photo de toi. Le détail est dans la politique de confidentialité." },
         { q: "Puis-je supprimer mon compte ?", r: "Oui, à tout moment, depuis les réglages de ton compte dans l'app, ou par e-mail. Tes données sont alors supprimées." },
       ],
@@ -311,7 +326,8 @@ export const TEXTES = {
     final: { titre: "Ta prochaine tenue\n*t'attend.*" },
     consentement: {
       titre: "Mesure d'audience",
-      texte: "Nous aimerions mesurer la fréquentation du site pour l'améliorer. Ces statistiques sont établies par Google Analytics. Tu peux refuser : le site fonctionne exactement pareil.",
+      // Plus court le 11/12/2026 (brief « site vitrine », 2) : le bandeau tient en peu de lignes sur téléphone.
+      texte: "Nous aimerions mesurer la fréquentation du site avec Google Analytics. Si tu refuses, le site fonctionne pareil.",
       refuser: "Refuser",
       accepter: "Accepter",
       enSavoirPlus: "En savoir plus",
@@ -360,15 +376,17 @@ export const TEXTES = {
           { titre: "Vos pièces dans le catalogue", texte: "Capsela intègre vos produits à son catalogue : photo détourée, nom, marque, catégorie, couleur et lien vers votre fiche produit." },
           { titre: "Des recommandations neutres", texte: "Une pièce partenaire n'est pas proposée plus souvent qu'une autre : elle apparaît quand elle convient au style, à la saison, à l'occasion et à la météo de la personne." },
           { titre: "Le stock relu chaque matin", texte: "Votre flux produit est relu chaque jour : une pièce épuisée n'affiche plus de lien, et le retrouve dès son retour en stock." },
-          { titre: "Clics et ventes suivis", texte: "Les liens passent par la plateforme d'affiliation Awin, qui mesure les clics et attribue les ventes." },
+          // AWIN, LES MODALITÉS RÉELLES DU PILOTE (11/12/2026, brief « site vitrine », 4) : les liens de l'app passent par Awin (CGU, « Liens
+          // partenaires »), et le stock est relu dans le flux produit Awin du partenaire (docs/stock-affiliation.md). Plus d'« ou votre programme existant ».
+          { titre: "Clics et ventes suivis", texte: "Les liens passent par votre programme sur la plateforme d'affiliation Awin, qui mesure les clics et attribue les ventes." },
           { titre: "Signalé comme partenaire", texte: "Chaque lien porte la mention « Lien partenaire », et la commission est expliquée dans les conditions d'utilisation." },
         ],
       },
       pilote: {
         titre: "Un partenariat\n*pilote.*",
         texte: "Capsela ouvre ses premiers partenariats de marque. Nous définirons ensemble :",
-        points: ["La sélection des pièces et le format de votre flux produit", "La commission et la plateforme d'affiliation (Awin, ou votre programme existant)", "La durée du pilote et le bilan partagé à son terme"],
-        aFournir: "Pour démarrer, nous vous demanderons un accès à votre programme d'affiliation et un flux produit avec photos, prix et disponibilité.",
+        points: ["La sélection des pièces présentées", "La commission, dans votre programme d'affiliation sur Awin", "La durée du pilote et le bilan partagé à son terme"],
+        aFournir: "Pour démarrer : votre programme d'affiliation sur Awin, et son flux produit (photos, prix, disponibilité), que Capsela relit chaque matin.",
       },
       contact: {
         titre: "Proposer\n*votre marque.*",
@@ -379,6 +397,12 @@ export const TEXTES = {
         objet: "Proposition de marque",
         corps: "Bonjour,\n\nNous souhaitons proposer notre marque à Capsela.\n\nMarque : {marque}\nSite : {site}\nE-mail : {email}\n",
         repli: "Ou écrivez-nous directement :",
+        // L'ENVOI DIRECT (11/12/2026, brief « site vitrine », 4) : la fonction demande-marque confirme la réception (site.js).
+        envoi: "Envoi en cours…",
+        recu: "Votre demande a bien été reçue",
+        recuTexte: "Nous revenons vers vous par e-mail.",
+        echec: "L'envoi n'a pas abouti. Vos informations sont conservées : réessayez, ou écrivez-nous directement.",
+        piege: "Ne pas remplir ce champ",
       },
     },
   },
@@ -386,8 +410,8 @@ export const TEXTES = {
     langue: "en",
     titrePage: "Capsela | Today's outfit, built from your wardrobe",
     description:
-      "Capsela is a fashion app that creates daily outfit ideas from your digital wardrobe, tailored to the weather, your body shape and personal style. Download it on Google Play. Coming soon to Apple.",
-    nav: { tenue: "Today's outfit", dressing: "The wardrobe", style: "My style", agenda: "Plans", premium: "Premium", marques: "For brands", telecharger: "Download", menu: "Menu", connexion: "Log in", connexionAria: "Log in to Capsela in your browser, without downloading the app" },
+      "Capsela is a fashion app that creates daily outfit ideas from your digital wardrobe, tailored to the weather, your body shape and personal style. Start in your browser, or get the app on Google Play.",
+    nav: { tenue: "Today's outfit", dressing: "The wardrobe", style: "My style", agenda: "Plans", premium: "Premium", marques: "For brands", telecharger: "Download", commencer: "Get started", googlePlay: "Google Play", proposer: "Propose my brand", menu: "Menu", connexion: "Log in", connexionAria: "Log in to Capsela in your browser, if you already have an account" },
     autreLangue: { libelle: "FR", lien: "/", aria: "Version française" },
     genre: { femme: "Women", homme: "Men", aria: "Show the examples for women or for men" },
     defiler: "Swipe",
@@ -395,12 +419,14 @@ export const TEXTES = {
       sur: "Your digital wardrobe",
       comparateur: { porte: "Worn outfit", pieces: "Piece details", aria: "Slide to go from the worn outfit to the details of its pieces" },
       scenes: {
-        femme: { sur: "Mid-season · 16 °C", titre: "A Saturday afternoon", photo: "elle-vichy.webp", cadrage: "center 100%", alt: "An outfit, worn: green gingham double-breasted blazer, white tank top, light-blue wide jeans, light-blue kitten-heel sandals and a small beige bag" },
-        homme: { sur: "Mid-season · 14 °C", titre: "Lunch in town", photo: "lui-mur.webp", alt: "An outfit, worn: relaxed charcoal blazer, striped shirt, brown barrel trousers, black loafers and a large burgundy leather pouch" },
+        femme: { sur: "Mid-season · 16 °C", titre: "A Saturday afternoon", photo: "elle-vichy.webp", cadrage: "center 100%", cadrageMobile: "50% 100%", alt: "An outfit, worn: green gingham double-breasted blazer, white tank top, light-blue wide jeans, light-blue kitten-heel sandals and a small beige bag" },
+        homme: { sur: "Mid-season · 14 °C", titre: "Lunch in town", photo: "lui-mur.webp", cadrageMobile: "72% 78%", alt: "An outfit, worn: relaxed charcoal blazer, striped shirt, brown barrel trousers, black loafers and a large burgundy leather pouch" },
       },
       titre: "What are you wearing\n*today?*",
       texte: "Every morning, Capsela builds an outfit from your wardrobe and your style, around the weather and what you have planned.",
       googlePlay: "Get it on Google Play",
+      web: "Get started",
+      webLien: "Or start in your browser",
       voirTenue: "See an outfit of the day",
       iphone: "iPhone version coming soon",
       plateformes: [
@@ -443,14 +469,21 @@ export const TEXTES = {
     dressing: {
       sur: "My wardrobe",
       titre: "Your favourite jumper.\n*New ways to wear it.*",
-      texte: "Photograph your pieces to build your digital wardrobe. Capsela organises them and pairs them with each other to create new outfits. See your whole wardrobe at a glance, rediscover your clothes and make the most of every piece. No need to photograph everything from the start: your Capsule completes your outfits as you go.",
-      etapesAria: "A coral jumper, from photo to outfit",
-      etapes: [
-        { titre: "You take a photo", texte: "One photo is enough.", alt: "A woman holds up a coral openwork jumper, a phone on a tripod beside her" },
-        { titre: "Capsela cuts it out", texte: "The background disappears, the jumper joins your wardrobe.", alt: "The same coral jumper, cut out, as it appears in the wardrobe" },
-        { titre: "You find it in your outfit", texte: "With pleated trousers, ankle boots and a tote.", alt: "The coral jumper in an outfit: beige pleated trousers, cognac ankle boots and tote" },
-      ],
-      nomVeste: "Coral openwork jumper",
+      texte: "One photo is enough to start: Capsela cuts out your piece and pairs it with the rest of your clothes. Add the rest of your wardrobe at your own pace.",
+      etapesAria: { femme: "A coral jumper, from photo to outfit", homme: "A check shirt, from photo to outfit" },
+      etapes: {
+        femme: [
+          { titre: "You take a photo", texte: "One photo is enough.", alt: "A woman holds up a coral openwork jumper, a phone on a tripod beside her" },
+          { titre: "Capsela cuts it out", texte: "The background disappears, the jumper joins your wardrobe.", alt: "The same coral jumper, cut out, as it appears in the wardrobe" },
+          { titre: "You find it in your outfit", texte: "With pleated trousers, ankle boots and a tote.", alt: "The coral jumper in an outfit: beige pleated trousers, cognac ankle boots and tote" },
+        ],
+        homme: [
+          { titre: "You take a photo", texte: "One photo is enough.", alt: "A man photographs with his phone a blue check shirt hanging on a hanger" },
+          { titre: "Capsela cuts it out", texte: "The background disappears, the shirt joins your wardrobe.", alt: "The same blue check shirt, cut out, as it appears in the wardrobe" },
+          { titre: "You find it in your outfit", texte: "With pleated trousers, Chelsea boots and a camel coat.", alt: "The blue check shirt in an outfit: beige pleated trousers, brown Chelsea boots and long camel coat" },
+        ],
+      },
+      nomVeste: { femme: "Coral openwork jumper", homme: "Blue check shirt" },
       dansDressing: "In your wardrobe",
     },
     capsule: {
@@ -589,7 +622,7 @@ export const TEXTES = {
         { q: "How do partner links work?", r: "Some suggested pieces lead to a partner brand's website, labelled “Partner link”. If you buy after following one, Capsela may earn a commission, at no extra cost to you; you buy from the brand. A partner piece is never suggested more often than any other." },
         { q: "Is the app free?", r: "Yes, with no time limit. The free version keeps up to 30 pieces and 2 suitcases, and generates 2 outfits a day." },
         { q: "How does Capsela Premium work?", r: "Premium lifts those limits: unlimited wardrobe, outfits and suitcases, plus L'œil de Capsela, feedback on a photo of your outfit. €4.99 a month with no commitment, or €54.99 a year, through Google Play." },
-        { q: "Is the app available on iPhone?", r: "Not yet: the iPhone version is coming soon to the App Store. Capsela is available on Android, through Google Play." },
+        { q: "Is the app available on iPhone?", r: "The iPhone app is coming soon to the App Store. In the meantime, you can start right now in your iPhone or iPad browser at app.capsela.app, with “Get started”. On Android, Capsela is available on Google Play." },
         { q: "How is my data used?", r: "Your photos and answers are used to run your wardrobe, your capsule and your outfits. Your colour season never requires a photo of you. The details are in the privacy policy (in French)." },
         { q: "Can I delete my account?", r: "Yes, at any time, from your account settings in the app, or by email. Your data is then deleted." },
       ],
@@ -597,7 +630,7 @@ export const TEXTES = {
     final: { titre: "Your next outfit\n*is waiting.*" },
     consentement: {
       titre: "Audience measurement",
-      texte: "We would like to measure visits to this site to improve it. These statistics are produced by Google Analytics. You can refuse: the site works exactly the same.",
+      texte: "We would like to measure visits to this site with Google Analytics. If you refuse, the site works just the same.",
       refuser: "Refuse",
       accepter: "Accept",
       enSavoirPlus: "Learn more (in French)",
@@ -646,15 +679,15 @@ export const TEXTES = {
           { titre: "Your pieces in the catalogue", texte: "Capsela adds your products to its catalogue: cut-out photo, name, brand, category, colour and a link to your product page." },
           { titre: "Neutral recommendations", texte: "A partner piece is not suggested more often than any other: it appears when it suits the person's style, season, occasion and weather." },
           { titre: "Stock checked every morning", texte: "Your product feed is read daily: an out-of-stock piece loses its link, and gets it back as soon as it is restocked." },
-          { titre: "Clicks and sales tracked", texte: "Links go through the Awin affiliate platform, which measures clicks and attributes sales." },
+          { titre: "Clicks and sales tracked", texte: "Links go through your programme on the Awin affiliate platform, which measures clicks and attributes sales." },
           { titre: "Labelled as a partner", texte: "Every link carries the “Partner link” label, and the commission is explained in the terms of use." },
         ],
       },
       pilote: {
         titre: "A pilot\n*partnership.*",
         texte: "Capsela is opening its first brand partnerships. Together, we will define:",
-        points: ["The selection of pieces and your product feed format", "The commission and affiliate platform (Awin, or your existing programme)", "The length of the pilot and a shared review at its end"],
-        aFournir: "To get started, we will ask for access to your affiliate programme and a product feed with photos, prices and availability.",
+        points: ["The selection of pieces featured", "The commission, within your affiliate programme on Awin", "The length of the pilot and a shared review at its end"],
+        aFournir: "To get started: your affiliate programme on Awin, and its product feed (photos, prices, availability), which Capsela reads every morning.",
       },
       contact: {
         titre: "Propose\n*your brand.*",
@@ -665,6 +698,11 @@ export const TEXTES = {
         objet: "Brand proposal",
         corps: "Hello,\n\nWe would like to propose our brand to Capsela.\n\nBrand: {marque}\nWebsite: {site}\nEmail: {email}\n",
         repli: "Or write to us directly:",
+        envoi: "Sending…",
+        recu: "Your request has been received",
+        recuTexte: "We will get back to you by email.",
+        echec: "Sending failed. Your details have been kept: please try again, or write to us directly.",
+        piege: "Leave this field empty",
       },
     },
   },

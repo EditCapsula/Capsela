@@ -16,6 +16,10 @@
   --creme: #fbf6ee; --carte: #fffcf8; --encre: #302520; --encre-douce: #3d322c; --terracotta: #4e2a32; --hero: #f3e6ea;
   --sur-terracotta: #fdf5f1; --sable: #d9cbb6; --filet: #e8ddd6; --muted: #6c625b; --or: #d9b2bf;
   --prune: #502634; --prune-fonce: #3d1c27; --beige: #ebe2d8; --peche: #f2c7b5;
+  /* LE TERRACOTTA DE LA CHARTE (11/12/2026, brief « site vitrine », 6) : celui des textes de l'app (#8d5944, audit d'accessibilité du
+     25/11/2026, 5,2:1 sous l'ivoire), réservé aux légendes qui relient une pièce à sa tenue. Le prune reste au premier écran, l'ivoire
+     aux actions sur fond sombre. */
+  --terracotta-charte: #8d5944;
   --serif: "Chiffres", "Bodoni Moda", Georgia, serif; --sans: Manrope, system-ui, sans-serif;
   --bord: clamp(16px, 5vw, 72px); --large: 1200px;
   /* La hauteur réelle de l'en-tête (site.js la mesure) : une ancre ne glisse jamais un titre sous lui. */
@@ -58,6 +62,30 @@ a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px 
 /* La version iPhone : un statut, pas un bouton — rien ne laisse croire qu'elle se télécharge. */
 .statut-iphone { margin: 18px 0 0; font-size: 11.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
 
+/*
+ * LES APPELS PAR PLATEFORME (11/12/2026, brief « site vitrine », 1) : <html data-plateforme> (script en ligne de l'en-tête) choisit.
+ * Par défaut (ordinateur, plateforme inconnue, sans script) : les deux destinations, l'app web en bouton plein, Google Play en contour.
+ */
+.appels-boutons { margin-top: 0; }
+.appels { margin-top: 28px; }
+.appels-centre { display: flex; flex-direction: column; align-items: center; }
+.appels-centre .appels-boutons { justify-content: center; }
+.appel-store { border: 1.5px solid var(--prune); color: var(--prune); }
+.appel-store:hover { background: rgba(80, 38, 52, .06); }
+.appel-web-lien { display: none !important; }
+.appel-iphone { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+html[data-plateforme="ios"] .appel-store { display: none; }
+html[data-plateforme="android"] .appel-web:not(.appel-web-lien) { display: none; }
+html[data-plateforme="android"] .appel-web-lien { display: inline-flex !important; }
+html[data-plateforme="android"] .appel-store { order: -1; background: var(--prune); color: var(--sur-terracotta); border-color: var(--prune); }
+html[data-plateforme="android"] .appel-iphone { display: none; }
+/* Sur le prune du premier écran : boutons ivoire. */
+.appels-sombre .appel-web, html[data-plateforme="android"] .appels-sombre .appel-store { background: var(--sur-terracotta); color: #4c292e; border-color: var(--sur-terracotta); }
+.appels-sombre .appel-web:hover { background: #fff; }
+.appels-sombre .appel-store { border-color: rgba(253, 245, 241, .75); color: var(--sur-terracotta); }
+.appels-sombre .appel-web-lien { color: var(--sur-terracotta); }
+.appels-sombre .appel-iphone { color: var(--sur-terracotta); opacity: .85; }
+
 /* En-tête : le logo au centre, comme l'en-tête de l'app */
 .entete { position: sticky; top: 0; z-index: 150; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px 16px; padding: 12px var(--bord); background: rgba(251, 246, 238, .96); backdrop-filter: blur(10px); border-bottom: 1px solid var(--filet); }
 /* Le logo agrandi (09/12/2026, demandé : « grossis le logo sur le site ») : 30 → 40 px sur ordinateur, 26 → 32 px sur téléphone. */
@@ -67,9 +95,16 @@ a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px 
 .entete-logo { grid-column: 2; }
 .entete-actions { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 16px; font-size: 13px; font-weight: 600; }
 .lien-marques { display: none; font-size: 15px; font-weight: 500; letter-spacing: .01em; text-decoration: underline !important; text-underline-offset: 7px; }
-/* Le bouton de l'en-tête, seulement quand celui du premier écran n'est plus visible (site.js) : pas deux boutons l'un sur l'autre. */
-.cta-hero-suivi .entete-telecharger { display: none; }
-.cta-hero-suivi:not(.cta-hero-visible) .entete-telecharger { display: inline-flex; }
+/* Les boutons de l'en-tête, seulement quand les appels du premier écran ne sont plus visibles (site.js) : pas deux fois les mêmes boutons. */
+.entete-telecharger { display: inline-flex; gap: 8px; }
+.cta-hero-suivi .entete-telecharger, .cta-hero-suivi .entete-proposer { display: none; }
+.cta-hero-suivi:not(.cta-hero-visible) .entete-telecharger, .cta-hero-suivi:not(.cta-hero-visible) .entete-proposer { display: inline-flex; }
+.entete-telecharger .appel-store { border: 1px solid var(--prune); color: var(--prune); }
+@media (max-width: 420px) {
+  .entete-telecharger .bouton-petit { padding: 9px 11px; }
+  /* Écran étroit d'une plateforme indéterminée : un seul bouton dans l'en-tête (l'app web) ; les deux restent dans la page. */
+  html:not([data-plateforme="android"]) .entete-telecharger .appel-store { display: none; }
+}
 .langue { color: var(--muted); letter-spacing: .08em; padding: 6px 2px; }
 /* « Se connecter » (09/12/2026) : un lien texte discret vers l'app web, visible sur ordinateur dans l'en-tête, dans le menu sur téléphone. */
 .lien-connexion { display: none; font-size: 15px; color: var(--muted); }
@@ -108,30 +143,25 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 /* La marge gauche du texte suit celle de l'en-tête (--bord), au lieu de 112 px à 1440 (10/12/2026, signalé : « les marges dans le Hero
    sont trop importantes »). */
 @media (min-width: 960px) { .hero-texte { padding: 56px clamp(32px, 4vw, 64px) 56px var(--bord); max-width: 680px; justify-self: start; } }
-.hero .sur, .hero .titre, .hero .texte, .hero-gratuit { color: var(--sur-terracotta); }
+.hero .sur, .hero .titre, .hero .texte { color: var(--sur-terracotta); }
 .hero .titre em { color: var(--peche); }
 .hero .texte { font-size: 16.5px; }
-.hero .boutons { margin-top: 22px; }
-.hero-cta { background: var(--sur-terracotta); color: #4c292e; }
-.hero-cta:hover { background: #fff; }
-.hero-gratuit { margin: 14px 0 0; font-size: 14.5px; line-height: 1.6; }
+.hero .appels { margin-top: 22px; }
 .hero-panneau { position: relative; background: var(--beige); overflow: hidden; min-height: 78vh; }
 @media (min-width: 960px) { .hero-panneau { min-height: 0; } }
 .hero-panneau .onglets-genre { position: absolute; top: 16px; right: 16px; z-index: 5; background: rgba(253, 248, 241, .94); }
 /* LE CURSEUR AVANT / APRÈS (10/12/2026) : la photo à gauche de la poignée, la planche à droite, découpées selon --pos. --pos est
    déclarée (@property) pour que le passage d'un bout à l'autre par les libellés glisse au lieu de sauter. */
-@property --pos { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
-.hero-look { position: absolute; inset: 0; margin: 0; --pos: 50%; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
-.hero-look.glisse-doux { transition: --pos .7s cubic-bezier(.65, 0, .35, 1); }
-.hero-look.intro { transition: --pos 1.4s cubic-bezier(.65, 0, .35, 1); }
+@property --pos { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
+.hero-look { position: absolute; inset: 0; margin: 0; --pos: 100%; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
 /* La photo portée bord à bord : recadrée en haut et en bas seulement, la tenue reste entière. */
-.vue-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; clip-path: inset(0 calc(100% - var(--pos)) 0 0); pointer-events: none; -webkit-user-drag: none; }
+.vue-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--cadrage, center 35%); clip-path: inset(0 calc(100% - var(--pos)) 0 0); pointer-events: none; -webkit-user-drag: none; }
 .vue-planche { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 70px 9% 130px; background: var(--beige); clip-path: inset(0 0 0 var(--pos)); pointer-events: none; }
 /* La planche tient dans la zone libre, en largeur ET en hauteur (requête de conteneur) : aucune pièce sous la légende. */
 .vue-planche { container-type: size; }
 .vue-planche .planche { width: min(100%, 560px, calc(100cqh * 100 / var(--h, 126))); }
 .comparateur-poignee { position: absolute; top: 0; bottom: 0; left: var(--pos); z-index: 3; width: 2px; margin-left: -1px; background: rgba(255, 250, 240, .92); box-shadow: 0 0 10px rgba(30, 18, 22, .18); pointer-events: none; }
-.comparateur-pastille { position: absolute; top: 46%; left: 50%; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #fffaf0; color: var(--prune); box-shadow: 0 6px 18px rgba(30, 18, 22, .22); transition: transform .2s ease; }
+.comparateur-pastille { position: absolute; top: 46%; left: 50%; translate: var(--decalage, 0px) 0; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #fffaf0; color: var(--prune); box-shadow: 0 6px 18px rgba(30, 18, 22, .22); transition: transform .2s ease; }
 .hero-look.glisse .comparateur-pastille { transform: scale(1.08); }
 /* Le curseur clavier : invisible, mais focalisable et lu ; son focus se voit sur la pastille. */
 .comparateur-curseur { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
@@ -140,8 +170,34 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .comparateur-libelles button { min-height: 40px; padding: 8px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--sur-terracotta); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .comparateur-libelles button[aria-pressed="true"] { background: #fffaf0; color: var(--prune); }
 .comparateur-libelles button:focus-visible { outline: 2px solid #fffaf0; outline-offset: 2px; }
+/*
+ * LE PREMIER ÉCRAN SUR TÉLÉPHONE (11/12/2026, brief « site vitrine », 2) : à 390 × 844, l'action principale ET la tenue dans le premier
+ * écran. Le texte se resserre, le panneau prend une hauteur fixe et la photo est cadrée sur la tenue (--cadrage-mobile, textes.mjs),
+ * pas sur le décor au-dessus.
+ */
+@media (max-width: 759px) {
+  .hero-texte { padding: 18px var(--bord) 20px; }
+  .hero .sur { margin-bottom: 8px; }
+  .hero .titre-hero { font-size: clamp(26px, 7.6vw, 34px); margin-bottom: 10px; }
+  .hero .texte { font-size: 15px; line-height: 1.45; }
+  .hero .appels { margin-top: 16px; }
+  .hero .appels-boutons { gap: 10px 18px; }
+  .hero .appels .bouton { padding: 13px 22px; }
+  .hero .appel-iphone { margin-top: 8px; font-size: 13px; }
+  /* L'image a sa hauteur, la légende et ses commandes passent DESSOUS (et non plus sur la photo, où elles cachaient les chaussures). */
+  .hero-panneau { min-height: 0; height: auto; --h-image: clamp(360px, 52svh, 480px); }
+  .hero-look { position: relative; inset: auto; padding-top: var(--h-image); }
+  .vue-photo, .vue-planche { bottom: auto; height: var(--h-image); }
+  .comparateur-poignee { bottom: auto; height: var(--h-image); }
+  .vue-photo { object-position: var(--cadrage-mobile, var(--cadrage, center 35%)); }
+  .hero-look .hero-look-pied { position: static; padding: 14px var(--bord) 18px; background: var(--prune-fonce); flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .hero-look-titre { font-size: 21px; }
+  .hero-look-sur { font-size: 11px; }
+  .vue-planche { padding: 60px 5% 14px; }
+  .hero-panneau .onglets-genre { top: 12px; right: 12px; }
+}
 /* Téléphone : la légende passe sur deux lignes ; la planche s'arrête au-dessus d'elle, pour qu'aucune pièce ne passe dessous. */
-@media (max-width: 520px) { .hero-look .hero-look-pied { flex-direction: column; align-items: flex-start; } .comparateur-libelles button { font-size: 13px; padding: 8px 12px; } .vue-planche { padding: 64px 4% 168px; } }
+@media (max-width: 520px) { .comparateur-libelles button { font-size: 13px; padding: 8px 12px; } }
 .planche-ordi { display: none; }
 @media (min-width: 960px) { .planche-ordi { display: block; } .planche-mobile { display: none; } }
 .hero-look-pied { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; padding: 90px var(--bord) 22px; background: linear-gradient(to bottom, rgba(30, 18, 22, 0), rgba(30, 18, 22, .72)); color: var(--sur-terracotta); }
@@ -156,7 +212,7 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .pl { position: absolute; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(29, 26, 22, .12)); }
 /* Les légendes posées sur une planche : en HTML, nettes à toutes les tailles, sous la pièce qu'elles nomment. */
 .etiquette { position: absolute; z-index: 100; transform: translate(-50%, -40%); white-space: nowrap; padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; background: var(--carte); color: var(--encre-douce); border: 1px solid var(--filet); }
-.etiquette-suggeree, .etiquette-partenaire { background: var(--terracotta); color: var(--sur-terracotta); border-color: var(--terracotta); }
+.etiquette-suggeree, .etiquette-partenaire { background: var(--terracotta-charte); color: var(--sur-terracotta); border-color: var(--terracotta-charte); }
 @media (min-width: 640px) { .etiquette { font-size: 11px; padding: 5px 12px; } }
 
 /* La capsule : la sélection que Capsela propose, juste après l'accueil */
@@ -200,10 +256,14 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .section-tete .texte { margin-inline: auto; }
 .etapes { list-style: none; max-width: 1040px; margin: 36px auto 0; padding: 0; display: grid; gap: 14px; counter-reset: etape; }
 .etape { display: grid; grid-template-columns: 118px 1fr; gap: 16px; align-items: center; }
-@media (min-width: 760px) { .etapes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .etape { grid-template-columns: 1fr; align-items: start; } }
+/* align-content: start (11/12/2026, demandé : « aligne bien les éléments ») : une étape à texte plus long ne décale plus le numéro et le
+   titre des autres ; visuels, numéros et titres sont sur les mêmes lignes d'une étape à l'autre. */
+@media (min-width: 760px) { .etapes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .etape { grid-template-columns: 1fr; align-items: start; align-content: start; } }
 .etape-visuel { aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; background: var(--carte); border: 1px solid var(--filet); }
 /* La photo de l'étape 1 (09/12/2026, fournie par la propriétaire) : la veste au cintre, à droite de l'image, reste dans le cadre. */
 .etape-photo { width: 100%; height: 100%; object-fit: cover; object-position: 72% 40%; }
+/* La photo de l'homme (11/12/2026) : la chemise à gauche et le téléphone qui la photographie, dans le même cadre. */
+.etape-photo-homme { object-position: 38% 55%; }
 .carte-piece { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 14%; }
 .carte-piece img { width: 100%; flex: 1; min-height: 0; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(29, 26, 22, .12)); }
 .carte-piece-nom { margin-top: 8px; font-size: 13px; font-weight: 600; text-align: center; }
@@ -222,10 +282,10 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .compo-pieces img, .compo-cadre img { position: absolute; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(29, 26, 22, .12)); }
 .compo-pull { left: 0; top: 0; width: 66%; height: 52%; object-position: left top; }
 .compo-pantalon { right: 0; bottom: 0; width: 56%; height: 74%; object-position: right bottom; }
-.compo-cadre { position: relative; width: 100%; aspect-ratio: 1; border: 1.5px solid var(--terracotta); border-radius: 22px; background: var(--carte); }
+.compo-cadre { position: relative; width: 100%; aspect-ratio: 1; border: 1.5px solid var(--terracotta-charte); border-radius: 22px; background: var(--carte); }
 .compo-cadre img { inset: 14%; width: 72%; height: 72%; }
 .compo-legende { white-space: nowrap; padding: 4px 12px; border-radius: 999px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; background: var(--carte); color: var(--encre-douce); border: 1px solid var(--filet); }
-.compo-legende-partenaire { background: var(--terracotta); color: var(--sur-terracotta); border-color: var(--terracotta); }
+.compo-legende-partenaire { background: var(--terracotta-charte); color: var(--sur-terracotta); border-color: var(--terracotta-charte); }
 @media (min-width: 640px) { .compo-legende { font-size: 11px; } }
 .partenaire-explication { margin: 16px 0 20px; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
 .mention-affilie { display: inline-block; margin-right: 8px; padding: 2px 10px; border-radius: 999px; background: var(--filet); color: var(--encre-douce); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; vertical-align: 1px; }
@@ -424,6 +484,16 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .formulaire-marque .bouton { justify-self: center; margin-top: 8px; border: 0; cursor: pointer; font-family: inherit; }
 .bouton:focus-visible, button:focus-visible { outline: 2px solid var(--encre); outline-offset: 3px; }
 .contact-repli { margin: 22px 0 0; font-size: 14px; color: var(--muted); }
+/* L'ENVOI DIRECT (11/12/2026) : le champ piège reste hors de vue (robots), l'échec garde les champs, la réception remplace le formulaire. */
+.champ-piege { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.formulaire-marque { position: relative; }
+.formulaire-marque[hidden], .formulaire-recu[hidden] { display: none; }
+.formulaire-marque .bouton[aria-busy="true"] { opacity: .7; cursor: progress; }
+.formulaire-echec { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--carte); border: 1px solid var(--terracotta-charte); color: var(--encre); font-size: 14.5px; }
+.formulaire-recu { max-width: 520px; margin: 28px auto 0; padding: 22px; border-radius: 22px; background: var(--carte); border: 1px solid var(--filet); }
+.formulaire-recu:focus { outline: none; }
+.formulaire-recu p { margin: 0; color: var(--encre-douce); }
+.formulaire-recu .formulaire-recu-titre { margin-bottom: 6px; font-family: var(--serif); font-size: 26px; color: var(--encre); font-variation-settings: "opsz" 11; }
 .contact-repli a { color: var(--terracotta); }
 
 /* Le bandeau de mesure d'audience (09/12/2026) : celui de l'app, deux boutons de même taille. */
@@ -437,6 +507,16 @@ html[data-genre="homme"] [data-pour="femme"] { display: none !important; }
 .bandeau-refuser { background: var(--creme); color: var(--encre); border: 1px solid var(--filet); }
 .bandeau-accepter { background: var(--terracotta); color: var(--sur-terracotta); border: 1px solid var(--terracotta); }
 .pied-cookies { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+/* Téléphone (11/12/2026, brief « site vitrine », 2) : un bandeau compact, le titre sur la ligne du texte, les deux boutons côte à côte et
+   de même taille ; « Accepter » et « Refuser » restent aussi accessibles l'un que l'autre. */
+@media (max-width: 560px) {
+  .bandeau-consentement { left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 8px); padding: 10px 12px; border-radius: 18px; font-size: 12px; line-height: 1.4; }
+  .bandeau-titre { display: inline; font-size: 12.5px; }
+  .bandeau-titre::after { content: " · "; font-weight: 400; }
+  .bandeau-texte { display: inline; margin: 0; font-size: 12px; line-height: 1.4; }
+  .bandeau-boutons { margin-top: 8px; gap: 8px; }
+  .bandeau-boutons button { min-height: 44px; font-size: 11.5px; }
+}
 
 /* Pages légales */
 .legal { max-width: 760px; margin: 0 auto; padding: 48px 16px 80px; }
