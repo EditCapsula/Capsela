@@ -156,6 +156,9 @@ export function chaussettesAssociees(p: {
   /** Mesure seulement (LeviersMesure.chaussettesSansAssociations) : les associations désactivées, par numéro. */
   sauf?: readonly number[];
 }): Item | null {
+  // JAMAIS AVEC DES COLLANTS (12/12/2026, signalé : une jupe, des collants et des chaussettes à rayures dans un look des fêtes) : les
+  // collants couvrent déjà la jambe et le pied, une paire de chaussettes par-dessus n'est pas proposée.
+  if (p.tenue.some((c) => c.cat === "accessoire" && (c.accessoireType === "Collants" || /collant/i.test(c.name ?? "")))) return null;
   const alea = p.alea ?? Math.random;
   const active = (n: number) => !p.sauf?.includes(n);
   const txt = (i: Item) => `${i.name ?? ""} ${i.subtype ?? ""}`.toLowerCase();

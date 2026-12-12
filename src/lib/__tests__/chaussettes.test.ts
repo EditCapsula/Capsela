@@ -34,6 +34,13 @@ describe("R-S41 — les associations de chaussettes", () => {
     expect(estChaussettes(p(3, "accessoire", "Collants opaques", { accessoireType: "Collants" }))).toBe(false);
   });
 
+  it("jamais avec des collants (12/12/2026) : ni en soirée de fêtes, ni avec des bottines et une jupe", () => {
+    const collants = p(30, "accessoire", "Collants opaques noirs", { accessoireType: "Collants" });
+    expect(asso(soulier("Mocassins"), [JUPE, collants], { festif: true, occasion: "soiree" })).toBeNull();
+    expect(asso(soulier("Bottines"), [JUPE, collants])).toBeNull();
+    expect(asso(soulier("Bottines"), [JUPE])).not.toBeNull();
+  });
+
   it("1. sandales à talons l'hiver avec un pantalon : des chaussettes fines, en lurex le soir ; jamais avec une jupe ni à 18°", () => {
     expect(asso(soulier("Sandales à talons"), [PANTALON])).toBe("Chaussettes fines noires");
     expect(asso(soulier("Sandales à talons"), [PANTALON], { occasion: "soiree" })).toBe("Chaussettes fines en lurex");
