@@ -36,6 +36,11 @@ Expérience éditoriale temporaire de fin d'année (brief de la propriétaire du
   En bordeaux, En vert, puis (ajoutés au rendu) En blanc, En bleu, En camel, En gris, En robe, En jupe, En combinaison, En pantalon ;
   sinon l'ambiance (Chic, Festif, Esprit de Noël). Deux looks ne portent pas le même nom ; en dernier recours,
   un numéro.
+- **La réponse au pull se voit** (12/12/2026, signalé : « Oui, à fond ! » sans pull de Noël dans les looks) : la moitié des tirages ne
+  garde, parmi les pulls, que ceux qui répondent (à fond, ou motif discret), et les looks qui portent ce pull passent devant. Mesuré
+  dans la même exécution (8 styles femme × repas de Noël et brunch × 5 répétitions, pool avec six pulls unis en concurrence) : looks
+  avec le pull voulu, « à fond » 78–82 % → 88–92 %, « discret » 46–56 % → 60–71 %. Les autres sont des robes, ou des jupes avec un
+  haut, posés seulement quand il manque des looks avec le pull. Leviers de mesure : `sansPoolDuPull`, `sansTriDuPull`.
 - **Pas de pull de Noël hors Noël** (11/12/2026) : le Nouvel An et la soirée de fêtes écartent tout pull de Noël ; en dehors de
   l'édition, l'occasion « Soirée » de la tenue du jour et de Planifier aussi, sauf le 24 et le 25 décembre (`sansPullDeNoelHorsNoel`).
 - **« Oui, à fond ! »** (11/12/2026, demandé : « retire oui à fond si aucun pull de Noël ») n'est proposé que s'il existe un vrai pull

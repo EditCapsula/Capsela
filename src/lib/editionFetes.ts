@@ -383,6 +383,10 @@ export interface ReglagesFete {
   unePieceForte?: boolean;
   /** Sans ambiance ni pull choisis : bonus d'une tenue qui porte au moins une pièce de fête (BONUS_EDITION par défaut, 0 : sans). */
   bonusEdition?: number;
+  /** Mesure seulement : le comportement d'avant le 12/12/2026, tous les tirages sur le pool entier (la réponse au pull n'est qu'un bonus). */
+  sansPoolDuPull?: boolean;
+  /** Mesure seulement : les looks qui portent le pull voulu ne passent pas devant les autres (comportement d'avant le 12/12/2026). */
+  sansTriDuPull?: boolean;
 }
 
 /** Tirages du moteur par composition : assez pour trois tenues distinctes à départager. */
@@ -404,9 +408,17 @@ export function composerTenuesDeFete(p: ParametresFete): TenueDeFete[] {
   const habillee = estHabillee(p.occasion, p.ambiance);
   const vues = new Set<string>();
   const notees: (TenueDeFete & { fortes: number })[] = [];
-  for (let i = 0; i < (p.tirages ?? TIRAGES_FETE); i++) {
+  // LA RÉPONSE AU PULL DE NOËL SE VOIT DANS LES LOOKS (12/12/2026, signalé : « Oui, à fond ! » choisi, aucun pull de Noël dans les looks).
+  // Le bonus seul ne suffisait pas : le moteur tirait le plus souvent un autre pull du dressing. Pour « à fond » (ou « discret »), les
+  // premiers tirages ne gardent, PARMI LES PULLS, que ceux qui répondent ; le moteur reste seul juge de tout le reste. Les tirages
+  // suivants reprennent le pool entier, pour compléter quand ces pulls ne suffisent pas.
+  const pullVoulu = p.pull === "a_fond" ? estPullDeNoelAFond : p.pull === "discret" ? estMotifDiscret : null;
+  const poolDuPull = pullVoulu && !p.reglages?.sansPoolDuPull ? p.pool.filter((x) => x.cat !== "pull" || pullVoulu(x)) : null;
+  const avecPull = poolDuPull && poolDuPull.some((x) => x.cat === "pull") ? poolDuPull : null;
+  const tirages = p.tirages ?? TIRAGES_FETE;
+  for (let i = 0; i < tirages; i++) {
     const r = genererTenueHumeur({
-      pool: p.pool,
+      pool: avecPull && i < tirages / 2 ? avecPull : p.pool,
       weather: p.meteo,
       occasion: p.occasion.occasion,
       ...CONTEXTE,
@@ -434,8 +446,11 @@ export function composerTenuesDeFete(p: ParametresFete): TenueDeFete[] {
     const sobres = notees.filter((t) => t.fortes <= 1);
     if (sobres.length >= nombre) retenues = sobres;
   }
+  // Puis les looks qui portent le pull voulu passent DEVANT les autres, quelle que soit leur note : la réponse a été donnée, elle se voit
+  // d'abord ; un look sans ce pull ne complète que s'il en manque.
+  const porte = (ids: readonly number[]) => (pullVoulu && !p.reglages?.sansTriDuPull && ids.some((id) => { const x = p.pool.find((q) => q.id === id); return !!x && x.cat === "pull" && pullVoulu(x); }) ? 1 : 0);
   return retenues
-    .sort((a, b) => b.note - a.note)
+    .sort((a, b) => porte(b.ids) - porte(a.ids) || b.note - a.note)
     .slice(0, nombre)
     .map(({ ids, note }) => ({ ids, note }));
 }

@@ -219,3 +219,18 @@ describe("le nom d'un look (11/12/2026) : son caractère, lu sur ses pièces", (
   });
 });
 
+describe("la réponse au pull de Noël se voit dans les looks (12/12/2026)", () => {
+  it("« Oui, à fond ! » : le premier look porte le pull de Noël quand le moteur peut l'utiliser", () => {
+    const pool = [
+      p(1, "pull", "Pull de Noël à rennes", { color: "Rouge", hex: "#933B33" }),
+      p(2, "pull", "Pull col rond uni", { color: "Noir" }),
+      p(3, "pull", "Pull fin en cachemire", { color: "Noir" }),
+      p(4, "pantalon", "Pantalon droit", { color: "Noir" }),
+      p(5, "chaussures", "Bottines en cuir", { color: "Noir", shoeType: "Bottines" as ShoeType }),
+    ];
+    const looks = composerTenuesDeFete({ pool, meteo: hiver, occasion: occ("brunch"), ambiance: "noel", pull: "a_fond", preferredHexes: [], gender: "femme", morphology: null, colorimetrie: null, coupesPreferees: null });
+    expect(looks.length).toBeGreaterThan(0);
+    expect(looks[0].ids).toContain(1);
+  });
+});
+

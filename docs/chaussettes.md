@@ -49,3 +49,8 @@ associations 6 à 8 seule en plus, les huit. Tenues avec chaussettes sur 1920 :
 - **DÉMONTRÉ** (printemps) : rien ne change côté femme — les chaussettes femme sont surtout d'automne et d'hiver ;
   l'écart printemps vient du tirage aléatoire des tenues homme.
 - Écart antérieur, sans lien : au printemps, la créative femme n'obtient aucune tenue complète.
+
+## Jamais avec des collants (12/12/2026)
+
+Signalé : un look des fêtes avec une jupe, des collants et des chaussettes à rayures. Les collants arrivent avant les chaussettes (R-B19,
+par le froid) ; `chaussettesAssociees` ne propose plus de chaussettes quand la tenue en porte déjà : la jambe et le pied sont couverts.
