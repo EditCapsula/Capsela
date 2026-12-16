@@ -1,5 +1,6 @@
 "use client";
 
+import { sansPullDeNoelHorsNoel } from "@/lib/editionFetes";
 import { masquerMenuActions } from "@/lib/menuActions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { contexteCapsule, currentSeasonKey, estDeSaison } from "@/lib/capsule";
@@ -219,9 +220,13 @@ function PanneauDressing() {
    */
   const composerTenue = (occasion: OccasionKey) => {
     const vide = items.length === 0;
-    const pool = vide
-      ? defaultCapsule
-      : composeWardrobePool(items, defaultCapsule, CATS.map(([k]) => k), { completerPourOccasion: occasion, saison: weather, exclureHorsOccasion: true, pieceAdaptee: true, genre: profile.gender, chaussuresPortables: true });
+    // Pas de pull de Noël au quotidien, sauf le 24 et le 25 décembre (16/12/2026, editionFetes.ts).
+    const pool = sansPullDeNoelHorsNoel(
+      vide
+        ? defaultCapsule
+        : composeWardrobePool(items, defaultCapsule, CATS.map(([k]) => k), { completerPourOccasion: occasion, saison: weather, exclureHorsOccasion: true, pieceAdaptee: true, genre: profile.gender, chaussuresPortables: true }),
+      new Date()
+    );
     if (pool.length === 0) return null;
     // Tirage stable (12/10/2026) : même dressing, mêmes tenues d'inspiration à chaque rechargement (graine = occasion + pool).
     const r = avecTirageDeterministe(graineIdees(occasion.length, occasion, pool), () =>

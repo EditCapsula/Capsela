@@ -300,13 +300,16 @@ export function nomsDesLooks(looks: readonly (readonly Item[])[], ambiance: CleA
 export const estJourDeNoel = (date: Date): boolean => date.getMonth() === 11 && (date.getDate() === 24 || date.getDate() === 25);
 
 /**
- * PAS DE PULL DE NOËL EN SOIRÉE HORS NOËL (11/12/2026, demandé : « pour les soirées du quotidien, sauf pour le réveillon de Noël et le
- * brunch de Noël, ne pousse pas de pull de Noël », capture d'une tenue du jour « Pour ta soirée » avec un pull jacquard à flocons). Pour
- * l'occasion « soirée », hors du 24 et du 25 décembre, tout pull de Noël — discret ou à fond, du dressing comme de la capsule — sort du
- * pool : le moteur n'en voit pas. Les autres occasions ne changent pas (l'arbitrage ne vaut que pour la soirée). Pure, testée.
+ * PAS DE PULL DE NOËL AU QUOTIDIEN HORS NOËL. Arbitré d'abord pour la soirée seule (11/12/2026, demandé : « pour les soirées du
+ * quotidien, sauf pour le réveillon de Noël et le brunch de Noël, ne pousse pas de pull de Noël »), étendu à TOUTES les occasions le
+ * 16/12/2026 (demandé : « hormis pour les fêtes de Noël ne pousse pas de pull de Noël dans les tenues du quotidien »). Hors du 24 et
+ * du 25 décembre, tout pull de Noël — discret ou à fond, du dressing comme de la capsule — sort du pool des tenues du quotidien (tenue
+ * du jour, Autre tenue, Planifier, idées du Dressing, Composer de la Capsule, style exploré) : le moteur n'en voit pas. L'Édition fêtes
+ * compose ses looks à part (composerTenuesDeFete) et n'est pas concernée ; la valise non plus (un séjour n'est pas une tenue du
+ * quotidien). Pure, testée.
  */
-export function sansPullDeNoelHorsNoel<T extends Item>(pool: readonly T[], occasion: OccasionKey | null | undefined, date: Date): T[] {
-  if (occasion !== "soiree" || estJourDeNoel(date)) return [...pool];
+export function sansPullDeNoelHorsNoel<T extends Item>(pool: readonly T[], date: Date): T[] {
+  if (estJourDeNoel(date)) return [...pool];
   return pool.filter((p) => !estPullDeNoel(p));
 }
 
