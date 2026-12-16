@@ -94,8 +94,30 @@ const charger = (): Promise<Plugin> => (plugin ??= import("@revenuecat/purchases
  * Configure RevenueCat pour la personne connectée (une fois), ou change d'utilisatrice. Rend false si les achats ne sont pas
  * proposés ici ou si la configuration échoue.
  */
+/**
+ * LE DIAGNOSTIC DES ACHATS (16/12/2026, test du build Android 149 : « Les formules ne sont pas disponibles », et aucune cliente créée
+ * dans RevenueCat). La dernière raison pour laquelle les formules n'ont pas été lues, en clair et sans donnée personnelle : l'écran
+ * Premium ne la montre qu'aux comptes administrateurs, sous le message habituel.
+ */
+let diagnostic: string | null = null;
+export const diagnosticAchats = (): string | null => diagnostic;
+const messageDe = (e: unknown): string => {
+  if (e && typeof e === "object") {
+    const o = e as { code?: unknown; message?: unknown; errorMessage?: unknown; underlyingErrorMessage?: unknown };
+    return [o.code, o.message ?? o.errorMessage, o.underlyingErrorMessage].filter((x) => x != null && x !== "").join(" · ") || String(e);
+  }
+  return String(e);
+};
+
 export async function configurerAchats(userId: string): Promise<boolean> {
-  if (!achatsIntegresIci() || !userId) return false;
+  if (!achatsIntegresIci()) {
+    diagnostic = `Achats non proposés ici (plateforme ${Capacitor.getPlatform()}, clé Android ${CLE_ANDROID ? "présente" : "absente"}).`;
+    return false;
+  }
+  if (!userId) {
+    diagnostic = "Aucun compte connecté.";
+    return false;
+  }
   try {
     const P = await charger();
     if (utilisateurConfigure === null) {
@@ -106,7 +128,8 @@ export async function configurerAchats(userId: string): Promise<boolean> {
       utilisateurConfigure = userId;
     }
     return true;
-  } catch {
+  } catch (e) {
+    diagnostic = `Configuration de RevenueCat impossible (clé ${(magasinIci() === "google" ? CLE_ANDROID : CLE_IOS).slice(0, 8)}…) : ${messageDe(e)}`;
     return false;
   }
 }
@@ -138,7 +161,14 @@ export function avecDelai<T>(promesse: Promise<T>, ms: number, secours: T): Prom
 
 /** Les formules de l'offre courante, ou null si elles ne sont pas lisibles (store injoignable, offre absente, délai dépassé). */
 export async function chargerFormules(userId: string): Promise<FormuleStore[] | null> {
-  return avecDelai(lireFormules(userId), DELAI_FORMULES_MS, null);
+  let arrive = false;
+  const r = await avecDelai(
+    lireFormules(userId).then((v) => ((arrive = true), v)),
+    DELAI_FORMULES_MS,
+    null
+  );
+  if (!arrive && r === null) diagnostic = `Pas de réponse de RevenueCat en ${DELAI_FORMULES_MS / 1000} s.`;
+  return r;
 }
 
 async function lireFormules(userId: string): Promise<FormuleStore[] | null> {
@@ -146,9 +176,18 @@ async function lireFormules(userId: string): Promise<FormuleStore[] | null> {
   try {
     const P = await charger();
     const offres = await P.getOfferings();
-    const formules = formulesDeLOffre(offres.current?.availablePackages ?? []);
-    return formules.length ? formules : null;
-  } catch {
+    const paquets = offres.current?.availablePackages ?? [];
+    const formules = formulesDeLOffre(paquets);
+    if (formules.length) {
+      diagnostic = null;
+      return formules;
+    }
+    diagnostic = !offres.current
+      ? `Aucune offre courante reçue (offres : ${Object.keys(offres.all ?? {}).join(", ") || "aucune"}).`
+      : `Offre « ${offres.current.identifier} » reçue avec ${paquets.length} paquet(s) utilisable(s)${paquets.length ? ` (${paquets.map((p) => p.packageType).join(", ")})` : " : le store n'a renvoyé aucun produit"}.`;
+    return null;
+  } catch (e) {
+    diagnostic = `Lecture des offres impossible : ${messageDe(e)}`;
     return null;
   }
 }

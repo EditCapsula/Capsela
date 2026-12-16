@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
+import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
+import { estAdministrateur } from "@/lib/adminCatalogue";
 import { useAuth } from "@/lib/auth";
 import AppHeader from "@/components/AppHeader";
 import { useCapsela } from "@/lib/store";
@@ -461,6 +462,15 @@ function PremiumStore() {
   // Les formules lues pour une demande (personne, essai) : une autre demande en cours se lit « chargement ».
   const cle = `${userId ?? ""}|${essai}`;
   const [lues, setLues] = useState<{ cle: string; formules: FormuleStore[] | null } | null>(null);
+  // Le diagnostic des achats (16/12/2026, achats.ts) : visible des seuls comptes administrateurs.
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    let annule = false;
+    void estAdministrateur().then((ok) => !annule && setAdmin(ok));
+    return () => {
+      annule = true;
+    };
+  }, [userId]);
   const formules: FormuleStore[] | null | "chargement" = !userId ? null : lues?.cle === cle ? lues.formules : "chargement";
   const [duree, setDuree] = useState<FormuleStore["duree"]>("annuel");
   const [occupe, setOccupe] = useState<"achat" | "restauration" | null>(null);
@@ -530,6 +540,7 @@ function PremiumStore() {
                 <button type="button" className="text-terracotta underline cursor-pointer" onClick={() => setEssai((n) => n + 1)}>
                   Réessayer
                 </button>
+                {admin && diagnosticAchats() && <span className="block mt-[6px] text-[11px] text-muted break-words">Détail (administration) : {diagnosticAchats()}</span>}
               </div>
             ) : (
               <div role="radiogroup" aria-label="Formule d'abonnement" className="flex flex-col gap-2 mt-[10px]">
