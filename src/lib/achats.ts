@@ -88,6 +88,7 @@ type Module = typeof import("@revenuecat/purchases-capacitor");
 type Plugin = Module["Purchases"];
 let module_: Promise<Module> | null = null;
 let utilisateurConfigure: string | null = null;
+let configurationEnCours: Promise<unknown> | null = null;
 
 /**
  * LE PLUGIN N'EST JAMAIS LA VALEUR D'UNE PROMESSE (16/12/2026, build Android 151 : « Pas de réponse de RevenueCat en 10 s », et aucune
@@ -133,8 +134,15 @@ export async function configurerAchats(userId: string): Promise<boolean> {
     etape = "chargement du module";
     const P = (await chargerModule()).Purchases;
     etape = "configuration";
+    // Une seule configuration, même si deux appels arrivent ensemble (Premium lit les formules et le droit à l'ouverture).
+    if (configurationEnCours) await configurationEnCours.catch(() => undefined);
     if (utilisateurConfigure === null) {
-      await P.configure({ apiKey: magasinIci() === "google" ? CLE_ANDROID : CLE_IOS, appUserID: userId });
+      configurationEnCours = P.configure({ apiKey: magasinIci() === "google" ? CLE_ANDROID : CLE_IOS, appUserID: userId });
+      try {
+        await configurationEnCours;
+      } finally {
+        configurationEnCours = null;
+      }
       utilisateurConfigure = userId;
     } else if (utilisateurConfigure !== userId) {
       await P.logIn({ appUserID: userId });

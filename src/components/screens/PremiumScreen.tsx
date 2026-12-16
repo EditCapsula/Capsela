@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
+import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, droitPremiumStore, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
 import { estAdministrateur } from "@/lib/adminCatalogue";
 import { useAuth } from "@/lib/auth";
 import AppHeader from "@/components/AppHeader";
@@ -495,10 +495,25 @@ function PremiumStore() {
   // administrateur voit les formules, le bouton S'abonner et le diagnostic même quand il est déjà Premium ; les autres comptes
   // Premium ne voient que leur abonnement actif, comme avant.
   const voirFormules = !dejaPremium || admin;
+  // LE BOUTON APRÈS L'ACHAT (16/12/2026, demandé après l'achat test du build 152 : « il faudrait que le bouton change », option
+  // « Abonnement actif ») : dès que le store confirme un abonnement (achat ou restauration ici, ou droit lu chez RevenueCat), le bouton
+  // devient « Abonnement actif », grisé ; de même pour un compte Premium qui n'est pas administrateur. Un administrateur Premium par
+  // accès manuel garde « S'abonner », pour tester l'achat.
+  const [abonneStore, setAbonneStore] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    let annule = false;
+    void droitPremiumStore(userId).then((ok) => !annule && ok === true && setAbonneStore(true));
+    return () => {
+      annule = true;
+    };
+  }, [userId]);
+  const abonnementActif = abonneStore || (dejaPremium && !admin);
 
   const conclure = (r: Awaited<ReturnType<typeof acheter>>, apres: "achat" | "restauration") => {
     if (r === "premium") {
       actions.premiumConfirmeParLeStore();
+      setAbonneStore(true);
       setMessage(apres === "achat" ? "Bienvenue dans Capsela Premium." : "Ton abonnement Premium est restauré.");
     } else if (r === "sans_droit") {
       setMessage(apres === "achat" ? motsDuStore().nonConfirme : motsDuStore().aucunAbonnement);
@@ -611,7 +626,11 @@ function PremiumStore() {
             {message}
           </div>
         )}
-        {voirFormules && (
+        {abonnementActif ? (
+          <Button variante="principal" disabled>
+            Abonnement actif
+          </Button>
+        ) : voirFormules && (
           <Button
             variante="principal"
             disabled={!choisie || occupe !== null || !userId}
