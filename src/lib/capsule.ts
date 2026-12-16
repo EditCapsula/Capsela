@@ -1437,3 +1437,58 @@ function respecterBudget(pieces: CatalogItem[], liberables: Set<number>): Catalo
   }
   return courant;
 }
+
+/**
+ * POURQUOI UNE PIÈCE N'ENTRE PAS DANS UNE CAPSULE DE RÉFÉRENCE (12/12/2026, demandé dans l'administration : « pourquoi j'ai des pièces
+ * qui ne sont dans aucune capsule ? »). Rejoue, pour un profil d'un seul style, les filtres de computeDefaultCapsule ci-dessus, dans leur
+ * ordre et avec leurs seuils de relâchement, et rend le premier qui écarte la pièce ; si elle les passe tous, elle a été battue dans sa
+ * famille et la raison cite les pièces retenues. À TENIR EN PHASE avec computeDefaultCapsule : un test vérifie qu'une pièce dite
+ * « dans la capsule » y est, et qu'une pièce écartée n'y est pas.
+ */
+export type RaisonHorsCapsule =
+  | { type: "dans_la_capsule" }
+  | { type: "univers" }
+  | { type: "soleil" }
+  | { type: "maille_ete" }
+  | { type: "saison"; attendue: Season }
+  | { type: "temperature"; temperature: number; min?: number; max?: number }
+  | { type: "style" }
+  | { type: "battue"; famille: string; retenues: CatalogItem[] };
+
+export function raisonHorsCapsule(piece: CatalogItem, profile: Profile, saison: CapsuleSeason, sourcePool: CatalogItem[]): RaisonHorsCapsule {
+  const capsule = computeDefaultCapsule(profile, representativeWeatherFor(saison), [], saison, sourcePool);
+  if (capsule.some((it) => it.id === piece.id)) return { type: "dans_la_capsule" };
+  const meteo = representativeWeatherFor(saison);
+  let base = sourcePool.filter((it) => !estPieceDeValise(it));
+  if (!isSunny(meteo)) {
+    if (necessiteLeSoleil(piece)) return { type: "soleil" };
+    base = base.filter((it) => !necessiteLeSoleil(it));
+  }
+  if (!estDansLUnivers(piece, profile.gender)) return { type: "univers" };
+  base = filtrerParUnivers(base, profile.gender);
+  if (saison === "Été") {
+    if (fermetureMaille(piece) === "fermée") return { type: "maille_ete" };
+    base = base.filter((it) => fermetureMaille(it) !== "fermée");
+  }
+  const bucket = capsuleSeasonBucket(saison);
+  const dansLaSaison = (it: CatalogItem) => it.season === bucket || it.season === "Toutes saisons";
+  const seasonFit = base.filter(dansLaSaison);
+  if (seasonFit.length >= 16) {
+    if (!dansLaSaison(piece)) return { type: "saison", attendue: bucket };
+    base = seasonFit;
+  }
+  const t = REPRESENTATIVE_TEMP[saison];
+  const dansLaTemperature = (it: CatalogItem) => (it.meteoMinTemp == null || t >= it.meteoMinTemp) && (it.meteoMaxTemp == null || t <= it.meteoMaxTemp);
+  const tempFit = base.filter(dansLaTemperature);
+  if (tempFit.length >= 16) {
+    if (!dansLaTemperature(piece)) return { type: "temperature", temperature: t, min: piece.meteoMinTemp ?? undefined, max: piece.meteoMaxTemp ?? undefined };
+    base = tempFit;
+  }
+  const libelles = (profile.styles ?? []).map((id) => STYLE_ID_TO_CATALOG_LABEL[id as StyleId]).filter(Boolean);
+  const curated = libelles.length ? base.filter((it) => libelles.some((st) => styleFit(it, st))) : base;
+  if (curated.length >= 18 && !libelles.some((st) => styleFit(piece, st))) return { type: "style" };
+  const groupe = CAPSULE_GROUPS.find((g) => g.cats.includes(piece.cat));
+  // Les pièces de sport (formalité 0) forment un bloc à part, qui ne concourt pas avec les autres : elles ne l'ont pas battue.
+  const memeFamille = (it: CatalogItem) => (groupe ? groupe.cats.includes(it.cat) : it.cat === piece.cat) && formalityOf(it) !== 0;
+  return { type: "battue", famille: groupe?.name ?? piece.cat, retenues: capsule.filter(memeFamille) };
+}
