@@ -490,6 +490,10 @@ function PremiumStore() {
   const liste = Array.isArray(formules) ? formules : [];
   const choisie = liste.find((f) => f.duree === duree) ?? liste[0] ?? null;
   const dejaPremium = etatPremium === "premium";
+  // LES FORMULES POUR L'ADMINISTRATION (16/12/2026, demandé : tester l'achat Google sans retirer son propre accès Premium). Un compte
+  // administrateur voit les formules, le bouton S'abonner et le diagnostic même quand il est déjà Premium ; les autres comptes
+  // Premium ne voient que leur abonnement actif, comme avant.
+  const voirFormules = !dejaPremium || admin;
 
   const conclure = (r: Awaited<ReturnType<typeof acheter>>, apres: "achat" | "restauration") => {
     if (r === "premium") {
@@ -521,11 +525,12 @@ function PremiumStore() {
         </div>
         <ListeAvantages />
 
-        {dejaPremium ? (
+        {dejaPremium && (
           <div className="mt-[22px] rounded-tuile bg-warm-bg px-[14px] py-[13px] text-[13px] text-ink leading-[1.45]" role="status">
             {motsDuStore().actif}
           </div>
-        ) : (
+        )}
+        {voirFormules && (
           <>
             <div className="mt-[22px]">
               <span className="t-surtitre text-muted">Choisis ta formule</span>
@@ -605,7 +610,7 @@ function PremiumStore() {
             {message}
           </div>
         )}
-        {!dejaPremium && (
+        {voirFormules && (
           <Button
             variante="principal"
             disabled={!choisie || occupe !== null || !userId}
