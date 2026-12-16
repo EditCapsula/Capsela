@@ -288,7 +288,7 @@ export async function marquerCompteTest(id: string, test: boolean): Promise<{ ok
   if (!isSupabaseConfigured) return { ok: false, erreur: "Supabase n'est pas configuré (mode démo)." };
   try {
     const table = getSupabase().from("comptes_test");
-    const { error } = test ? await table.upsert({ user_id: id }) : await table.delete().eq("user_id", id);
+    const { error } = test ? await table.upsert({ user_id: id }, { onConflict: "user_id", ignoreDuplicates: true }) : await table.delete().eq("user_id", id);
     if (error) return { ok: false, erreur: estFonctionAbsente(error) || /comptes_test/.test(error.message) ? "Migration 0076 à exécuter." : error.message };
     return { ok: true };
   } catch {
