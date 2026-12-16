@@ -84,11 +84,22 @@ export function droitActif(info: { entitlements?: { active?: Record<string, unkn
   return Boolean(info?.entitlements?.active?.[DROIT_PREMIUM]);
 }
 
-type Plugin = (typeof import("@revenuecat/purchases-capacitor"))["Purchases"];
-let plugin: Promise<Plugin> | null = null;
+type Module = typeof import("@revenuecat/purchases-capacitor");
+type Plugin = Module["Purchases"];
+let module_: Promise<Module> | null = null;
 let utilisateurConfigure: string | null = null;
 
-const charger = (): Promise<Plugin> => (plugin ??= import("@revenuecat/purchases-capacitor").then((m) => m.Purchases));
+/**
+ * LE PLUGIN N'EST JAMAIS LA VALEUR D'UNE PROMESSE (16/12/2026, build Android 151 : « Pas de réponse de RevenueCat en 10 s », et aucune
+ * cliente dans RevenueCat). Un plugin Capacitor est un Proxy qui répond à TOUT nom de propriété par une méthode native, `then` compris :
+ * une promesse résolue avec lui (`import(...).then((m) => m.Purchases)`, puis `await`) le prend pour une promesse, appelle sa
+ * « méthode » native `then`, qui ne rappelle jamais — l'attente ne finit pas, `configure` n'est jamais appelé. La promesse garde donc
+ * le MODULE (un objet ordinaire), et le plugin se lit dessus, sans passer par un `await`.
+ */
+const chargerModule = (): Promise<Module> => (module_ ??= import("@revenuecat/purchases-capacitor"));
+
+/** L'étape en cours d'appel, pour dire où une attente reste bloquée (diagnostic des administrateurs). */
+let etape: "chargement du module" | "configuration" | "lecture des offres" | null = null;
 
 /**
  * Configure RevenueCat pour la personne connectée (une fois), ou change d'utilisatrice. Rend false si les achats ne sont pas
@@ -119,7 +130,9 @@ export async function configurerAchats(userId: string): Promise<boolean> {
     return false;
   }
   try {
-    const P = await charger();
+    etape = "chargement du module";
+    const P = (await chargerModule()).Purchases;
+    etape = "configuration";
     if (utilisateurConfigure === null) {
       await P.configure({ apiKey: magasinIci() === "google" ? CLE_ANDROID : CLE_IOS, appUserID: userId });
       utilisateurConfigure = userId;
@@ -160,22 +173,30 @@ export function avecDelai<T>(promesse: Promise<T>, ms: number, secours: T): Prom
 }
 
 /** Les formules de l'offre courante, ou null si elles ne sont pas lisibles (store injoignable, offre absente, délai dépassé). */
-export async function chargerFormules(userId: string): Promise<FormuleStore[] | null> {
+export async function chargerFormules(userId: string, surReponseTardive?: (f: FormuleStore[] | null) => void): Promise<FormuleStore[] | null> {
   let arrive = false;
-  const r = await avecDelai(
-    lireFormules(userId).then((v) => ((arrive = true), v)),
-    DELAI_FORMULES_MS,
-    null
-  );
-  if (!arrive && r === null) diagnostic = `Pas de réponse de RevenueCat en ${DELAI_FORMULES_MS / 1000} s.`;
+  const debut = Date.now();
+  const lecture = lireFormules(userId).then((v) => ((arrive = true), v));
+  const r = await avecDelai(lecture, DELAI_FORMULES_MS, null);
+  if (!arrive && r === null) {
+    diagnostic = `Pas de réponse de RevenueCat en ${DELAI_FORMULES_MS / 1000} s (bloqué à l'étape : ${etape ?? "inconnue"}).`;
+    // La réponse peut encore arriver : l'écran la reçoit, et le diagnostic dit au bout de combien de temps.
+    void lecture.then((v) => {
+      const s = Math.round((Date.now() - debut) / 1000);
+      if (v === null) diagnostic = `Réponse après ${s} s : ${diagnostic ?? "sans détail"}`;
+      surReponseTardive?.(v);
+    });
+  }
   return r;
 }
 
 async function lireFormules(userId: string): Promise<FormuleStore[] | null> {
   if (!(await configurerAchats(userId))) return null;
   try {
-    const P = await charger();
+    const P = (await chargerModule()).Purchases;
+    etape = "lecture des offres";
     const offres = await P.getOfferings();
+    etape = null;
     const paquets = offres.current?.availablePackages ?? [];
     const formules = formulesDeLOffre(paquets);
     if (formules.length) {
@@ -198,7 +219,7 @@ export type ResultatAchat = "premium" | "annule" | "sans_droit" | "erreur";
 export async function acheter(userId: string, formule: FormuleStore): Promise<ResultatAchat> {
   if (!(await configurerAchats(userId))) return "erreur";
   try {
-    const P = await charger();
+    const P = (await chargerModule()).Purchases;
     const r = await P.purchasePackage({ aPackage: formule.paquet as Parameters<Plugin["purchasePackage"]>[0]["aPackage"] });
     return droitActif(r.customerInfo) ? "premium" : "sans_droit";
   } catch (e) {
@@ -213,7 +234,7 @@ export async function acheter(userId: string, formule: FormuleStore): Promise<Re
 export async function restaurer(userId: string): Promise<ResultatAchat> {
   if (!(await configurerAchats(userId))) return "erreur";
   try {
-    const P = await charger();
+    const P = (await chargerModule()).Purchases;
     const r = await P.restorePurchases();
     return droitActif(r.customerInfo) ? "premium" : "sans_droit";
   } catch {
@@ -225,7 +246,7 @@ export async function restaurer(userId: string): Promise<ResultatAchat> {
 export async function droitPremiumStore(userId: string): Promise<boolean | null> {
   if (!(await configurerAchats(userId))) return null;
   try {
-    const P = await charger();
+    const P = (await chargerModule()).Purchases;
     const { customerInfo } = await P.getCustomerInfo();
     return droitActif(customerInfo);
   } catch {

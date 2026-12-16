@@ -479,9 +479,10 @@ function PremiumStore() {
   useEffect(() => {
     if (!userId) return;
     let annule = false;
-    void chargerFormules(userId).then((f) => {
+    const recevoir = (f: FormuleStore[] | null) => {
       if (!annule) setLues({ cle, formules: f });
-    });
+    };
+    void chargerFormules(userId, recevoir).then(recevoir);
     return () => {
       annule = true;
     };
