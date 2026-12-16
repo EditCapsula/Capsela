@@ -8,7 +8,7 @@ import { BONUS_SILHOUETTE_RONDE_EN_PRODUCTION, bonusSilhouetteRonde, type Corpul
 import { BONUS_COUPES_PREFEREES_EN_PRODUCTION, bonusCoupesPreferees } from "./coupesPieces";
 import type { CoupePreferee } from "./preferencesSilhouette";
 import { brasNus } from "./manches";
-import { basCourt, couvreLesJambes, cuissardesPossibles, estCuissarde, vestePlusLongueQueLeManteau } from "./forme";
+import { basCourt, couvreLesJambes, cuissardesPossibles, estBotteHaute, estCuissarde, portePantalon, vestePlusLongueQueLeManteau } from "./forme";
 import { manteauTropLeger, manteauxParChaleur } from "./plafondManteau";
 import { isCatalogId } from "./catalog";
 import { contexteCapsule, currentSeasonKey, estDeSaison } from "./capsule";
@@ -144,6 +144,8 @@ export function chaussuresPourLaChaleur<T extends Pick<Item, "cat" | "shoeType" 
  * Les associations 3 à 8 ne sont pas systématiques (PROBA_CHAUSSETTES_STYLE) : elles signent un look sans se répéter à chaque tenue.
  */
 export const PROBA_CHAUSSETTES_STYLE = 0.6;
+/** R-S42 : avec une jupe, une robe ou un short sous 15°, la part des tirages où les bottes hautes passent devant les autres paires. */
+export const PROBA_BOTTES_HAUTES = 0.5;
 export function chaussettesAssociees(p: {
   chaussure: Item;
   tenue: readonly Item[];
@@ -626,6 +628,8 @@ export interface LeviersMesure {
   sansChaussuresHabilleesEnSoiree?: boolean;
   /** Reproduit le comportement d'AVANT le 20/11/2026 : un vêtement de sport pouvait partir avec des chaussures autres que des baskets (R-S29). */
   chaussuresLibresAvecSport?: boolean;
+  /** Reproduit le comportement d'AVANT le 16/12/2026 : des bottes hautes avec un pantalon, et sans préférence avec une jupe (R-S42). */
+  sansBottesHautes?: boolean;
   /** Reproduit le comportement d'AVANT le 01/12/2026 : des cuissardes pouvaient partir avec un pantalon, un jean ou une jupe longue (R-S32). */
   cuissardesAvecToutBas?: boolean;
   /** Reproduit le comportement d'AVANT le 20/11/2026 : une tenue de sport (brassière, legging…) pouvait recevoir des pièces non sport (R-S30). */
@@ -2364,6 +2368,18 @@ export function generateOutfit(
     // courtes ») — des cuissardes (estCuissarde) ne partent qu'avec un bas court : short, jupe ou robe courte, combishort
     // (cuissardesPossibles, forme.ts). Dure, comme R-S29 : jamais relâchée ; les autres paires restent.
     if (!leviers?.cuissardesAvecToutBas && !cuissardesPossibles(chosen)) shoePool = shoePool.filter((i) => !estCuissarde(i));
+    // R-S42 (16/12/2026, demandé : « propose des bottes hautes classiques, surtout avec des jupes ou des robes. Pas de bottes hautes avec
+    // des pantalons. Ou des shorts + collants ») — jamais avec un pantalon, un jean ou une combinaison pantalon (dure, comme R-S32) ; avec
+    // une jupe, une robe ou un short, sous SEUIL_COLLANT_SANS_BORNE (15°, la température des collants), elles passent devant les autres
+    // paires une fois sur deux (PROBA_BOTTES_HAUTES) : proposées souvent, sans que chaque tenue en porte. Mesurée par le levier
+    // `sansBottesHautes`, qui reproduit l'avant.
+    if (!leviers?.sansBottesHautes) {
+      if (portePantalon(chosen)) shoePool = shoePool.filter((i) => !estBotteHaute(i));
+      else if (weather.temp < SEUIL_COLLANT_SANS_BORNE && chosen.some((c) => c.cat === "jupe" || c.cat === "robe" || c.cat === "short")) {
+        const hautes = shoePool.filter(estBotteHaute);
+        if (hautes.length && Math.random() < PROBA_BOTTES_HAUTES) shoePool = hautes;
+      }
+    }
     // R-S35 — par grand froid, des bottines ou des bottes (cf. SEUIL_GRAND_FROID).
     if (!leviers?.sansReglesDeGrandFroid && weather.temp <= SEUIL_GRAND_FROID && occasion !== "sport" && !estContexteMaison(occasion, workMode)) {
       // Dans les paires retenues ; sinon dans celles d'avant les préférences d'occasion (relevé à la recette du 04/12/2026 : en Voyage,
@@ -2856,6 +2872,12 @@ export function candidatsDeRemplacement(
   // garde des cuissardes ne reçoit, à la place de son bas, de sa jupe ou de sa robe, qu'une pièce courte.
   if (cat === "chaussures" && !cuissardesPossibles(sansPiece)) candidates = candidates.filter((i) => !estCuissarde(i));
   if (sansPiece.some(estCuissarde)) candidates = candidates.filter((i) => !couvreLesJambes(i) || basCourt(i));
+  // R-S42 — symétrique du tirage : pas de bottes hautes avec un pantalon gardé ; une tenue qui garde des bottes hautes ne reçoit pas de
+  // pantalon, de jean ni de combinaison pantalon à la place de son bas.
+  {
+    if (cat === "chaussures" && portePantalon(sansPiece)) candidates = candidates.filter((i) => !estBotteHaute(i));
+    if (sansPiece.some(estBotteHaute)) candidates = candidates.filter((i) => !portePantalon([i]));
+  }
   // R-B23 — symétrique du filtre appliqué dans generateOutfit, jamais relâchée.
   if (OCCASIONS_SANS_SAC_A_DOS.includes(occasion)) {
     candidates = candidates.filter((i) => !estSacADos(i));

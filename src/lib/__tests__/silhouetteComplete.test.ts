@@ -21,4 +21,12 @@ describe("silhouetteComplete", () => {
     const sel = silhouetteComplete(sansBas, { haut: 0, chaussures: 0 });
     expect(piecesComposees(sansBas, sel).map((e) => e.item.cat)).toEqual(["haut", "chaussures"]);
   });
+  it("des collants gardés sous un pantalon revenu sont retirés (16/12/2026) ; sous une jupe, ils restent", () => {
+    const collants = { ...piece(6, "accessoire"), accessoireType: "Collants" } as Item;
+    const g = piecesParEmplacement([sugg(piece(1, "haut")), sugg(piece(2, "pantalon")), sugg(piece(4, "chaussures")), sugg(collants)]);
+    const sel = silhouetteComplete(g, { haut: 0, bas: -1, robe: -1, chaussures: 0, accessoire: 0 });
+    expect(piecesComposees(g, sel).map((e) => e.item.id)).not.toContain(6);
+    const gJupe = piecesParEmplacement([sugg(piece(1, "haut")), sugg(piece(7, "jupe")), sugg(piece(4, "chaussures")), sugg(collants)]);
+    expect(piecesComposees(gJupe, silhouetteComplete(gJupe, { haut: 0, bas: 0, chaussures: 0, accessoire: 0 })).map((e) => e.item.id)).toContain(6);
+  });
 });

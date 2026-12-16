@@ -493,6 +493,8 @@ export const EN: Record<string, string> = {
   "Ta tenue planifiée": "Your planned outfit",
   "Bonne journée avec cette tenue !": "Have a great day in this outfit!",
   "Ta tenue du jour est enregistrée !": "Today's outfit is saved!",
+  "Les soirées d'hiver sont fraîches": "Winter evenings are chilly",
+  "Les soirées d'hiver sont froides : appuie sur + pour ajouter un manteau à ton dressing.": "Winter evenings are cold: tap + to add a coat to your wardrobe.",
   "Tenue portée": "Outfit worn",
   "Tenue portée aujourd'hui": "Outfit worn today",
   "Tenue issue du style {style}.": "Outfit from the {style} style.",
