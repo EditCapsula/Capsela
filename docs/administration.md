@@ -24,7 +24,8 @@ Versions, Suivi technique. Les modules de pilotage lisent la migration `0072_adm
 
 | Onglet | Action | Où c'est écrit |
 | --- | --- | --- |
-| Pièces | Chercher une pièce par nom ou par numéro | lecture de `vestiaire_universel` |
+| Pièces | Chercher une pièce par nom ou par numéro, filtrer tout le catalogue (catégorie, genre, style, saison, occasion, formalité, image, lien partenaire, gelée ou proposée), 50 pièces à la fois | lecture de `vestiaire_universel`, par pages de 1 000 (`lireCatalogueAdmin`, `adminCatalogueFiltres.ts`) |
+| Pièces | Exporter la liste filtrée en CSV (point-virgule, UTF-8, lisible par Excel ; dans l'app, par la feuille de partage) | aucune écriture (`csvDuCatalogue`, `exportFichier.ts`) |
 | Pièces | Modifier nom, genre, couleur, formalité, manches, longueur, styles, saisons, occasions, lien d'affiliation | `vestiaire_universel` (colonnes de `COLONNES_MODIFIABLES` seulement) |
 | Pièces | Régénérer l'image (payant, avec confirmation) | fonction `generate-catalog-image`, `force_regenerate` |
 | Pièces | Revenir à une image précédente | `url_image`, adresse lue dans le journal |

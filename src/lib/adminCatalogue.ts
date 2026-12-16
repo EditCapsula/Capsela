@@ -1,5 +1,6 @@
 import { getSupabase, isSupabaseConfigured } from "./supabase";
 import { COLONNES_MODIFIABLES, type ValeursArticle } from "./adminCatalogueValeurs";
+import type { ArticleCatalogue } from "./adminCatalogueFiltres";
 
 /**
  * L'ADMINISTRATION DU CATALOGUE DEPUIS L'APP (01/12/2026, demandé : « pour ne plus être dépendante de toi sur le développement »).
@@ -61,6 +62,30 @@ export async function chercherArticles(texte: string): Promise<ArticleAdmin[]> {
     return data as unknown as ArticleAdmin[];
   } catch {
     return [];
+  }
+}
+
+/**
+ * Tout le catalogue pour les filtres du module Pièces (16/12/2026, adminCatalogueFiltres.ts), gelées comprises, par pages de 1 000
+ * (la limite d'une lecture Supabase). null si la lecture échoue : l'écran le dit, au lieu d'afficher un catalogue vide.
+ */
+export async function lireCatalogueAdmin(): Promise<ArticleCatalogue[] | null> {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const lignes: ArticleCatalogue[] = [];
+    for (let debut = 0; ; debut += 1000) {
+      const { data, error } = await getSupabase()
+        .from("vestiaire_universel")
+        .select(`${COLONNES_LUES}, frozen`)
+        .order("id", { ascending: true })
+        .range(debut, debut + 999);
+      if (error || !data) return null;
+      lignes.push(...(data as unknown as ArticleCatalogue[]));
+      if (data.length < 1000) break;
+    }
+    return lignes;
+  } catch {
+    return null;
   }
 }
 
