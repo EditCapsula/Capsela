@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
+import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, droitPremiumStore, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
+import { estAdministrateur } from "@/lib/adminCatalogue";
 import { useAuth } from "@/lib/auth";
 import AppHeader from "@/components/AppHeader";
 import { useCapsela } from "@/lib/store";
@@ -461,6 +462,15 @@ function PremiumStore() {
   // Les formules lues pour une demande (personne, essai) : une autre demande en cours se lit « chargement ».
   const cle = `${userId ?? ""}|${essai}`;
   const [lues, setLues] = useState<{ cle: string; formules: FormuleStore[] | null } | null>(null);
+  // Le diagnostic des achats (16/12/2026, achats.ts) : visible des seuls comptes administrateurs.
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    let annule = false;
+    void estAdministrateur().then((ok) => !annule && setAdmin(ok));
+    return () => {
+      annule = true;
+    };
+  }, [userId]);
   const formules: FormuleStore[] | null | "chargement" = !userId ? null : lues?.cle === cle ? lues.formules : "chargement";
   const [duree, setDuree] = useState<FormuleStore["duree"]>("annuel");
   const [occupe, setOccupe] = useState<"achat" | "restauration" | null>(null);
@@ -469,9 +479,10 @@ function PremiumStore() {
   useEffect(() => {
     if (!userId) return;
     let annule = false;
-    void chargerFormules(userId).then((f) => {
+    const recevoir = (f: FormuleStore[] | null) => {
       if (!annule) setLues({ cle, formules: f });
-    });
+    };
+    void chargerFormules(userId, recevoir).then(recevoir);
     return () => {
       annule = true;
     };
@@ -480,10 +491,29 @@ function PremiumStore() {
   const liste = Array.isArray(formules) ? formules : [];
   const choisie = liste.find((f) => f.duree === duree) ?? liste[0] ?? null;
   const dejaPremium = etatPremium === "premium";
+  // LES FORMULES POUR L'ADMINISTRATION (16/12/2026, demandé : tester l'achat Google sans retirer son propre accès Premium). Un compte
+  // administrateur voit les formules, le bouton S'abonner et le diagnostic même quand il est déjà Premium ; les autres comptes
+  // Premium ne voient que leur abonnement actif, comme avant.
+  const voirFormules = !dejaPremium || admin;
+  // LE BOUTON APRÈS L'ACHAT (16/12/2026, demandé après l'achat test du build 152 : « il faudrait que le bouton change », option
+  // « Abonnement actif ») : dès que le store confirme un abonnement (achat ou restauration ici, ou droit lu chez RevenueCat), le bouton
+  // devient « Abonnement actif », grisé ; de même pour un compte Premium qui n'est pas administrateur. Un administrateur Premium par
+  // accès manuel garde « S'abonner », pour tester l'achat.
+  const [abonneStore, setAbonneStore] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    let annule = false;
+    void droitPremiumStore(userId).then((ok) => !annule && ok === true && setAbonneStore(true));
+    return () => {
+      annule = true;
+    };
+  }, [userId]);
+  const abonnementActif = abonneStore || (dejaPremium && !admin);
 
   const conclure = (r: Awaited<ReturnType<typeof acheter>>, apres: "achat" | "restauration") => {
     if (r === "premium") {
       actions.premiumConfirmeParLeStore();
+      setAbonneStore(true);
       setMessage(apres === "achat" ? "Bienvenue dans Capsela Premium." : "Ton abonnement Premium est restauré.");
     } else if (r === "sans_droit") {
       setMessage(apres === "achat" ? motsDuStore().nonConfirme : motsDuStore().aucunAbonnement);
@@ -511,11 +541,12 @@ function PremiumStore() {
         </div>
         <ListeAvantages />
 
-        {dejaPremium ? (
+        {dejaPremium && (
           <div className="mt-[22px] rounded-tuile bg-warm-bg px-[14px] py-[13px] text-[13px] text-ink leading-[1.45]" role="status">
             {motsDuStore().actif}
           </div>
-        ) : (
+        )}
+        {voirFormules && (
           <>
             <div className="mt-[22px]">
               <span className="t-surtitre text-muted">Choisis ta formule</span>
@@ -530,6 +561,7 @@ function PremiumStore() {
                 <button type="button" className="text-terracotta underline cursor-pointer" onClick={() => setEssai((n) => n + 1)}>
                   Réessayer
                 </button>
+                {admin && diagnosticAchats() && <span className="block mt-[6px] text-[11px] text-muted break-words">Détail (administration) : {diagnosticAchats()}</span>}
               </div>
             ) : (
               <div role="radiogroup" aria-label="Formule d'abonnement" className="flex flex-col gap-2 mt-[10px]">
@@ -594,7 +626,11 @@ function PremiumStore() {
             {message}
           </div>
         )}
-        {!dejaPremium && (
+        {abonnementActif ? (
+          <Button variante="principal" disabled>
+            Abonnement actif
+          </Button>
+        ) : voirFormules && (
           <Button
             variante="principal"
             disabled={!choisie || occupe !== null || !userId}

@@ -1,5 +1,6 @@
 "use client";
 
+import { sansPullDeNoelHorsNoel } from "@/lib/editionFetes";
 import { ActionRonde, IconeAutre } from "@/components/CarrouselHero";
 import { useVotesSuggestion } from "@/components/useVotesSuggestion";
 import TitrePage from "@/components/TitrePage";
@@ -332,7 +333,8 @@ export default function CapsuleScreen() {
   // retouchée à la main (les emplacements) reste le choix de la personne.
   const [tirage, setTirage] = useState(repris?.tirage ?? 0);
   const tenueDuMoteur = useMemo(() => {
-    const pool = entrees.map((e) => e.item);
+    // Pas de pull de Noël au quotidien, sauf le 24 et le 25 décembre (16/12/2026, editionFetes.ts).
+    const pool = sansPullDeNoelHorsNoel(entrees.map((e) => e.item), new Date());
     if (!pool.length) return null;
     const meteo = saisonCapsuleDuJour(weather.temp) === capsuleSeason ? weather : representativeWeatherFor(capsuleSeason);
     const r = avecTirageDeterministe(graineIdees(tirage, cleComposition, pool), () =>

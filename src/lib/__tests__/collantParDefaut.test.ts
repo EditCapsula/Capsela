@@ -37,10 +37,29 @@ describe("R-B19 bis : une robe ou une jupe sans borne déclarée appelle des col
     // Au-dessus du seuil, la règle ne force rien : les collants ne restent qu'un accessoire possible, comme avant.
     expect(part(ROBE, 18, false)).toBeLessThan(0.6);
   });
-  it("une pièce qui déclare sa borne garde la sienne", () => {
-    const robeBornee = [{ ...ROBE[0], meteoMinTemp: 5 }, ...ROBE.slice(1)];
-    expect(part(robeBornee, 8, false)).toBeLessThan(0.6);
+  it("R-B19 ter (16/12/2026) : une robe qui se porte dès 5 °C appelle quand même des collants sous 15 °C — avant et après, même exécution", () => {
+    // Signalé : une robe pull en maille à 6 °C, sans collants. AVANT = levier `collantSelonLaBorneDeLaPiece` (la borne de la pièce
+    // décidait), APRÈS = production. Mesuré le 16/12/2026 sur 100 tirages : à 6 °C, avant < 60 % (collants au hasard des accessoires),
+    // après 100 % ; à 8 °C de même.
+    const robeBornee = [{ ...ROBE[0], name: "Robe pull en maille", meteoMinTemp: 5 }, ...ROBE.slice(1)];
+    const partAvecLevier = (temp: number) => {
+      let n = 0;
+      for (let i = 0; i < 100; i++) {
+        const r = generateOutfitWithFallback(robeBornee, weatherForDay(temp, "Ensoleillé", "Automne"), "quotidien", "Présentiel", "Verre", [], "femme", null, { collantSelonLaBorneDeLaPiece: true });
+        if (r.ids.includes(9)) n++;
+      }
+      return n / 100;
+    };
+    expect(partAvecLevier(6)).toBeLessThan(0.6);
+    expect(part(robeBornee, 6, false)).toBe(1);
+    expect(partAvecLevier(8)).toBeLessThan(0.6);
+    expect(part(robeBornee, 8, false)).toBe(1);
     expect(part(robeBornee, 3, false)).toBe(1);
+  });
+  it("une robe d'été qui déclare une borne au-dessus de 15 °C garde la sienne", () => {
+    const robeEte = [{ ...ROBE[0], meteoMinTemp: 18 }, ...ROBE.slice(1)];
+    expect(part(robeEte, 16, false)).toBe(1);
+    expect(part(robeEte, 20, false)).toBeLessThan(0.6);
   });
   it("jamais imposés pour un profil homme : la règle ne change rien pour lui", () => {
     let n = 0;

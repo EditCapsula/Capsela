@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { masquerMenuActions } from "@/lib/menuActions";
 
 /**
  * LE MESSAGE DE CONFIRMATION, UN SEUL POUR TOUTE L'APP (13/11/2026, mission « Harmonisation du système de fiches ») : « Pièce
  * remplacée », « Ajoutée à ta sélection ! », « Retirée de ta capsule pour cette saison »… avec « Annuler » quand le geste se défait.
  * Même place, même durée (6 s), même forme partout ; un nouveau message remplace le précédent. Monté une fois par App.tsx ; annoncé
- * aux lecteurs d'écran (role="status"). En bas, au-dessus de la barre ; un geste fait DANS une feuille ouverte (« J'aime ») se dit dans la
- * feuille elle-même, pas ici, pour ne jamais couvrir ses actions.
+ * aux lecteurs d'écran (role="status"). En haut de l'écran depuis le 16/12/2026 (avant : en bas, au-dessus de la barre) ; un geste fait
+ * DANS une feuille ouverte (« J'aime ») se dit dans la feuille elle-même, pas ici, pour ne jamais couvrir ses actions.
  */
 export const DUREE_TOAST_MS = 6000;
 
@@ -24,8 +23,6 @@ interface Toast {
   texte: string;
   annuler?: () => void;
   lien?: LienToast;
-  /** En haut de l'écran (16/12/2026, demandé pour « Ta tenue du jour est enregistrée ! ») : sur un écran où le bas porte les actions. */
-  enHaut?: boolean;
   jeton: number;
 }
 
@@ -37,8 +34,8 @@ const publier = (t: Toast | null) => {
 };
 
 /** Affiche un message ; `annuler` pose le bouton « Annuler » pendant la durée du message, `lien` un lien qui ouvre l'écran concerné. */
-export function afficherToast(texte: string, annuler?: () => void, lien?: LienToast, options?: { enHaut?: boolean }): void {
-  publier({ texte, annuler, lien, enHaut: options?.enHaut, jeton: Date.now() });
+export function afficherToast(texte: string, annuler?: () => void, lien?: LienToast): void {
+  publier({ texte, annuler, lien, jeton: Date.now() });
 }
 
 /**
@@ -73,16 +70,13 @@ export default function ToastCapsela() {
       clearInterval(tic);
     };
   }, [toast]);
-  // Le menu d'actions flottant s'efface le temps du message : il occupe le même bas d'écran.
-  useEffect(() => masquerMenuActions("toast", Boolean(toast) && !toast?.enHaut), [toast]);
   if (!toast) return null;
-  // Une feuille ouverte (le parcours de la Capsule garde la fiche ouverte après un vote) : en haut, pour ne pas couvrir ses boutons.
-  const enHaut = toast.enHaut || (typeof document !== "undefined" && Boolean(document.querySelector('[role="dialog"]')));
   const reste = Math.min(DUREE_TOAST_MS / 1000, Math.max(0, Math.ceil((DUREE_TOAST_MS - (maintenant - toast.jeton)) / 1000)));
   return (
-    // EN BAS, AU-DESSUS DE LA BARRE (planche « Remplacement confirmé + Annuler (6 s) ») : il suit un geste qui a refermé sa feuille, il ne
-    // couvre donc aucune action. Le décompte se lit (« Annuler (6 s) ») et se voit (la barre) ; sans animation si le téléphone le demande.
-    <div className="fixed inset-x-0 mx-auto max-w-[480px] px-4 z-[60] pointer-events-none" style={enHaut ? { top: "calc(env(safe-area-inset-top) + 10px)" } : { bottom: "calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 12px)" }} role="status" aria-live="polite">
+    // TOUJOURS EN HAUT (16/12/2026, demandé : « toutes les notifications il faut les afficher en haut de page ») : en bas, au-dessus de la
+    // barre (planche « Remplacement confirmé + Annuler (6 s) »), il couvrait la barre et le bouton +, et masquait le menu d'actions.
+    // Le décompte se lit (« Annuler (6 s) ») et se voit (la barre) ; sans animation si le téléphone le demande.
+    <div className="fixed inset-x-0 mx-auto max-w-[480px] px-4 z-[60] pointer-events-none" style={{ top: "calc(env(safe-area-inset-top) + 10px)" }} role="status" aria-live="polite">
       <div key={toast.jeton} className="pointer-events-auto rounded-[16px] bg-ink overflow-hidden shadow-lg motion-safe:animate-[capsule-apparition_180ms_ease-out_both]">
         <div className="flex items-center gap-3 py-[10px] pl-4 pr-[6px]">
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" className="flex-shrink-0 text-cream"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M8 12.3l2.6 2.6L16 9.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>

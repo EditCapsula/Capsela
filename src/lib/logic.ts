@@ -644,6 +644,8 @@ export interface LeviersMesure {
   sansDecontracteEnActivite?: boolean;
   /** Reproduit le comportement d'AVANT le 05/11/2026 : une robe ou une jupe sans température minimale déclarée n'appelle jamais de collants (R-B19 bis). */
   sansCollantParDefaut?: boolean;
+  /** Reproduit le comportement d'AVANT le 16/12/2026 : une robe ou une jupe qui déclare sa température minimale n'appelle de collants que sous cette borne, même si elle est sous 15 °C (R-B19 ter). */
+  collantSelonLaBorneDeLaPiece?: boolean;
   /** Reproduit le comportement d'AVANT le 22/10/2026 : les chaussures fermées et chaudes ne cèdent pas la place par forte chaleur (R-S20). */
   sansChaussuresLegeresParLaChaleur?: boolean;
   /** Reproduit le comportement d'AVANT le 17/11/2026 : un manteau sans meteo_max_temp pouvait être proposé à 22 °C et plus (SEUIL_SANS_EXTERIEUR). */
@@ -1754,7 +1756,17 @@ export function generateOutfit(
   // dressing n'ont pas de température minimale déclarée (seules celles du catalogue en portent une) : la règle ne s'y appliquait jamais.
   // Sans borne déclarée, 15 °C : la borne haute des collants opaques du catalogue, celle où les plus fins (dès 12 °C) prennent le relais.
   // Une pièce qui déclare sa borne garde la sienne.
-  const seuilCollant = (i: Item): number => i.meteoMinTemp ?? (leviers?.sansCollantParDefaut ? -Infinity : SEUIL_COLLANT_SANS_BORNE);
+  //
+  // R-B19 ter (16/12/2026, signalé : une robe pull en maille à 6 °C, sans collants — « il manque des collants avec cette robe »). La
+  // borne qu'une pièce déclare dit à partir de quand ELLE se porte (une robe en maille, dès 5 °C), pas à partir de quand les jambes
+  // peuvent rester nues : sous 15 °C, une robe ou une jupe appelle donc toujours des collants, quelle que soit sa borne ; une borne
+  // plus haute que 15 °C (une robe d'été) garde la sienne. Remplace « une pièce qui déclare sa borne garde la sienne » (05/11/2026).
+  const seuilCollant = (i: Item): number =>
+    leviers?.sansCollantParDefaut
+      ? i.meteoMinTemp ?? -Infinity
+      : leviers?.collantSelonLaBorneDeLaPiece
+        ? i.meteoMinTemp ?? SEUIL_COLLANT_SANS_BORNE
+        : Math.max(i.meteoMinTemp ?? SEUIL_COLLANT_SANS_BORNE, SEUIL_COLLANT_SANS_BORNE);
   // Correctif 22/08/2026 (signalé : "aucune de mes combinaisons ne me soit
   // proposées dans les tenues recommandées") — ce tirage "pièce unique" ne
   // portait que sur la catégorie "robe", jamais "combinaison", alors que les

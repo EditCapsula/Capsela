@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Capacitor } from "@capacitor/core";
 import { ouvrirStore } from "@/lib/miseAJour";
 import BottomSheet from "@/components/BottomSheet";
@@ -12,6 +12,7 @@ import { choixPublicitairesDisponibles, etatPublicite, ouvrirChoixPublicitaires,
 import { buildDataExport, downloadJson, exportFileName } from "@/lib/dataExport";
 import { useCapsela } from "@/lib/store";
 import Button from "@/components/Button";
+import { estAdministrateur } from "@/lib/adminCatalogue";
 import Card from "@/components/Card";
 import { idMesure } from "@/lib/mesureAudience";
 
@@ -272,11 +273,21 @@ const TEXTE_ETAT: Record<EtatPublicite["etape"], string> = {
   chargement: "Chargement d'une vidéo…",
   prete: "Une vidéo est prête : elle te sera proposée quand tu atteindras la limite de tenues du jour, une fois par jour.",
   aucuneVideo: "Google n'a fourni aucune vidéo pour l'instant.",
-  echec: "La publicité n'a pas pu démarrer.",
+  echec: "Les vidéos ne sont pas disponibles pour le moment. Réessaie plus tard.",
 };
 
 function EtatVideos() {
   const e = useSyncExternalStore(suivreEtatPublicite, etatPublicite, etatPublicite);
+  // LA RÉPONSE DE GOOGLE POUR LES SEULS ADMINISTRATEURS (16/12/2026, demandé : « corrige le message d'erreur des vidéos ») : un message
+  // technique en anglais (« Publisher misconfiguration… ») s'affichait à toutes. Il reste lisible en administration, pour le diagnostic.
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    let annule = false;
+    void estAdministrateur().then((ok) => !annule && setAdmin(ok));
+    return () => {
+      annule = true;
+    };
+  }, []);
   if (!publiciteDisponibleIci()) return null;
   return (
     <Rangee className="justify-between">
@@ -285,7 +296,7 @@ function EtatVideos() {
         <span className="block text-[11px] text-muted mt-[2px] leading-[1.35]" role="status">
           {TEXTE_ETAT[e.etape]}
           {e.test && " Vidéos de test de Google."}
-          {e.detail && ` (réponse : ${e.detail})`}
+          {admin && e.detail && <span className="block mt-[2px] break-words">Détail (administration) : {e.detail}</span>}
         </span>
       </span>
       {e.etape === "aucuneVideo" && (

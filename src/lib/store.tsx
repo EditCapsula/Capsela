@@ -1674,8 +1674,8 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
       ...(carte ? recentsDeLaCarte(cartesRef.current, jourLocal(dateDuJour(s.jourDecalage)), carte) : []),
     ];
     const result = genererTenueDiversifiee({
-      // Pas de pull de Noël en soirée, sauf le 24 et le 25 décembre (11/12/2026, editionFetes.ts).
-      pool: sansPullDeNoelHorsNoel(poolGeneration, s.occasion, dateDuJour(s.jourDecalage)),
+      // Pas de pull de Noël au quotidien, sauf le 24 et le 25 décembre (16/12/2026, editionFetes.ts).
+      pool: sansPullDeNoelHorsNoel(poolGeneration, dateDuJour(s.jourDecalage)),
       weather: w,
       occasion: s.occasion || "all",
       workMode: s.workMode,
@@ -3374,7 +3374,8 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
         // calendrier — une tenue explorée est une tenue, elle ne doit pas
         // échapper au correctif du 15/09.
         const season = s.capsuleSeason || saisonCapsuleDuJour(weatherRef.current.temp);
-        const capsulePool = computeDefaultCapsule(exploredProfile, weatherRef.current, s.suggestedExcluded, season, vestiairePool);
+        // Pas de pull de Noël au quotidien, sauf le 24 et le 25 décembre (16/12/2026, editionFetes.ts).
+        const capsulePool = sansPullDeNoelHorsNoel(computeDefaultCapsule(exploredProfile, weatherRef.current, s.suggestedExcluded, season, vestiairePool), dateDuJour(s.jourDecalage));
         const tirer = () =>
           generateOutfitWithFallback(
             capsulePool,

@@ -171,16 +171,16 @@ describe("le pull de Noël et l'ambiance de Noël (11/12/2026)", () => {
     expect(pullDeNoelAFondDisponible([], [{ ...rennes, genre: "homme" } as Item], "femme")).toBe(false);
   });
 
-  it("en soirée, pas de pull de Noël hors du 24 et du 25 décembre ; les autres occasions ne changent pas", () => {
+  it("au quotidien, pas de pull de Noël hors du 24 et du 25 décembre, quelle que soit l'occasion", () => {
     const flocons = p(1, "pull", "Pull jacquard à flocons");
     const uni = p(2, "pull", "Pull fin en cachemire");
     const pool = [flocons, uni];
     const le = (j: number, m = 11) => new Date(2026, m, j, 19);
-    expect(sansPullDeNoelHorsNoel(pool, "soiree", le(11)).map((x) => x.id)).toEqual([2]);
-    expect(sansPullDeNoelHorsNoel(pool, "soiree", le(24)).map((x) => x.id)).toEqual([1, 2]);
-    expect(sansPullDeNoelHorsNoel(pool, "soiree", le(25)).map((x) => x.id)).toEqual([1, 2]);
-    expect(sansPullDeNoelHorsNoel(pool, "soiree", le(31)).map((x) => x.id)).toEqual([2]);
-    expect(sansPullDeNoelHorsNoel(pool, "quotidien", le(11)).map((x) => x.id)).toEqual([1, 2]);
+    // Toutes les occasions du quotidien depuis le 16/12/2026 : seuls le 24 et le 25 décembre gardent le pull.
+    expect(sansPullDeNoelHorsNoel(pool, le(11)).map((x) => x.id)).toEqual([2]);
+    expect(sansPullDeNoelHorsNoel(pool, le(24)).map((x) => x.id)).toEqual([1, 2]);
+    expect(sansPullDeNoelHorsNoel(pool, le(25)).map((x) => x.id)).toEqual([1, 2]);
+    expect(sansPullDeNoelHorsNoel(pool, le(31)).map((x) => x.id)).toEqual([2]);
   });
 
   it("l'Esprit de Noël ne vaut que pour le repas de Noël et le brunch", () => {

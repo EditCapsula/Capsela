@@ -473,15 +473,14 @@ function composerTenuePlan(e: {
   typeLieu: string | null;
   /** Les autres occasions cochées (tenue polyvalente, tenuePolyvalente.ts) : `occ` est l'occasion principale. */
   secondaires: OccasionKey[];
-  /** Le jour planifié : en soirée, un pull de Noël n'entre que le 24 ou le 25 décembre. */
+  /** Le jour planifié : un pull de Noël n'entre que le 24 ou le 25 décembre. */
   date: Date;
 }) {
   if (!e.occ) return null;
   const occ = e.occ;
-  // Pas de pull de Noël en soirée, sauf le 24 et le 25 décembre (11/12/2026, editionFetes.ts).
+  // Pas de pull de Noël au quotidien, sauf le 24 et le 25 décembre (16/12/2026, editionFetes.ts).
   const pool = sansPullDeNoelHorsNoel(
     poolDePlanification({ items: e.items, capsule: e.capsule, occasion: occ, dressingSeul: e.dressingSeul, meteo: e.meteo, categories: CAT_KEYS, genre: e.profile.gender, workMode: e.workMode }),
-    occ,
     e.date
   );
   const tirer = () =>

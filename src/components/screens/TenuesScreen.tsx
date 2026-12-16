@@ -503,8 +503,7 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
   const porterLaTenue = () => {
     if (porteeDuJour) return;
     actions.wearOutfitToday(sauf);
-    // En haut de l'écran (16/12/2026, demandé) : le bas porte la barre et le bouton +, le message les couvrait.
-    afficherToast(t("Ta tenue du jour est enregistrée !"), undefined, undefined, { enHaut: true });
+    afficherToast(t("Ta tenue du jour est enregistrée !"));
   };
   // Une proposition qui remplace un manteau trop court n'a pas d'autre proposition : les autres candidats n'ont pas de longueur connue.
   const autresExterieurs = exterieur && natureExterieur === "couche"

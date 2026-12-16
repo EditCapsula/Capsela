@@ -11,6 +11,7 @@ import {
   libelleSource,
   lireComptes,
   lireFicheCompte,
+  marquerCompteTest,
   lignesRepartition,
   lireInscriptions,
   lireRepartitions,
@@ -222,7 +223,11 @@ export function VueEnsemble() {
     <div className="pb-[40px]">
       <Section titre="Les comptes">
         <div className="grid grid-cols-2 gap-[10px]">
-          <Tuile valeur={chiffre(s.comptes)} libelle="Comptes créés" />
+          <Tuile
+            valeur={chiffre(s.comptes)}
+            libelle="Comptes créés"
+            detail={s.comptes_exclus == null ? undefined : `Hors ${chiffre(s.comptes_exclus)} compte${s.comptes_exclus > 1 ? "s" : ""} administrateur${s.comptes_exclus > 1 ? "s" : ""} et de test`}
+          />
           <Tuile valeur={chiffre(s.actifs_7j)} libelle="Actifs sur 7 jours" detail="Connexion, autre tenue ou tenue portée" />
           <Tuile valeur={chiffre(s.actifs_30j)} libelle="Actifs sur 30 jours" />
           <Tuile valeur={completion == null ? "—" : `${completion} %`} libelle="Profils complétés" detail={`${chiffre(s.profils_completes)} comptes`} />
@@ -304,6 +309,18 @@ function Fiche({ id, onFermer }: { id: string; onFermer: () => void }) {
               <LigneFiche libelle="Profil complété" valeur={fiche.donnees.profil_complete ? "Oui" : "Non"} />
               {fiche.donnees.administrateur && <LigneFiche libelle="Rôle" valeur="Administrateur" />}
             </Card>
+            {/* COMPTE DE TEST (16/12/2026) : exclu des chiffres de la vue d'ensemble. Un administrateur l'est d'office. */}
+            {fiche.donnees.administrateur ? (
+              <p className="text-[12px] text-muted-3 leading-[1.45] mt-[8px]">Compte administrateur : exclu des chiffres de la vue d&apos;ensemble.</p>
+            ) : fiche.donnees.compte_test !== undefined ? (
+              <CompteTest
+                id={fiche.donnees.id}
+                actif={Boolean(fiche.donnees.compte_test)}
+                onChange={(v) => setFiche({ etat: "ok", donnees: { ...fiche.donnees!, compte_test: v } })}
+              />
+            ) : (
+              <p className="text-[12px] text-muted-3 leading-[1.45] mt-[8px]">Marquer un compte de test : migration 0076 à exécuter.</p>
+            )}
           </Section>
           <Section titre="Le profil de style">
             <Card className="overflow-hidden">
@@ -598,3 +615,39 @@ export function SuiviTechnique() {
     </div>
   );
 }
+
+/** L'interrupteur « Compte de test » d'une fiche : écrit `comptes_test` (migration 0076), l'échec est dit à l'écran. */
+function CompteTest({ id, actif, onChange }: { id: string; actif: boolean; onChange: (v: boolean) => void }) {
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const basculer = async () => {
+    setEnCours(true);
+    setErreur(null);
+    const r = await marquerCompteTest(id, !actif);
+    setEnCours(false);
+    if (r.ok) onChange(!actif);
+    else setErreur(r.erreur);
+  };
+  return (
+    <div className="mt-[10px]">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={actif}
+        disabled={enCours}
+        onClick={() => void basculer()}
+        className="w-full flex items-center justify-between gap-3 rounded-[16px] bg-card border border-border px-4 py-[12px] text-left cursor-pointer disabled:opacity-60"
+      >
+        <span className="min-w-0">
+          <span className="block t-titre-vignette text-ink">Compte de test</span>
+          <span className="block text-[12px] text-muted-3 leading-[1.4] mt-[2px]">Exclu des chiffres de la vue d&apos;ensemble.</span>
+        </span>
+        <span aria-hidden="true" className={"flex-shrink-0 w-[44px] h-[26px] rounded-full p-[3px] transition-colors " + (actif ? "bg-terracotta-deep" : "bg-chip-soft-bg")}>
+          <span className={"block w-[20px] h-[20px] rounded-full bg-card shadow transition-transform " + (actif ? "translate-x-[18px]" : "")} />
+        </span>
+      </button>
+      {erreur && <p role="alert" className="text-[12px] text-warm-text mt-[6px]">{erreur}</p>}
+    </div>
+  );
+}
+

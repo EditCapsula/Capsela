@@ -102,5 +102,5 @@ en consultation plus tard.
 - Pièces, Textes et aide, Versions : les écrans existants, inchangés, rangés dans leurs modules.
 - Avant la migration 0072, chaque module de pilotage affiche « Migration à exécuter » et aucun chiffre.
 
-Prochain lot : filtres et pagination du catalogue, export CSV, consultation du moteur avec bac à sable, puis les modules qui demandent
+Lot 2, construit le 16/12/2026 : filtres, pagination et export CSV du catalogue (module Pièces). Reste : consultation du moteur avec bac à sable, puis les modules qui demandent
 de nouvelles données (fonctionnalités, affiliation).

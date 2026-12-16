@@ -18,6 +18,7 @@ import {
   enregistrerVersion,
   estAdministrateur,
   lireArticle,
+  lireCatalogueAdmin,
   lireJournal,
   lireVersions,
   modifierArticle,
@@ -46,6 +47,17 @@ import {
   valeursInconnues,
   type ValeursArticle,
 } from "@/lib/adminCatalogueValeurs";
+import {
+  FILTRES_VIDES,
+  categoriesPresentes,
+  csvDuCatalogue,
+  filtrerCatalogue,
+  nombreDeFiltres,
+  nomDuCsv,
+  type ArticleCatalogue,
+  type FiltresCatalogue,
+} from "@/lib/adminCatalogueFiltres";
+import { enregistrerFichierTexte } from "@/lib/exportFichier";
 
 /*
  * L'ADMINISTRATION DU CATALOGUE (01/12/2026, demandé : « pour ne plus être dépendante de toi sur le développement » — « commence par
@@ -72,7 +84,7 @@ import {
 type Module = "ensemble" | "pieces" | "partenaires" | "fetes" | "utilisateurs" | "textes" | "versions" | "suivi";
 const MODULES: { id: Module; groupe: string; titre: string; description: string }[] = [
   { id: "ensemble", groupe: "Pilotage", titre: "Vue d'ensemble", description: "Comptes, activité, Premium, usage et catalogue, en chiffres réels." },
-  { id: "pieces", groupe: "Catalogue", titre: "Pièces", description: "Chercher une pièce, modifier ses attributs, son image et son lien partenaire." },
+  { id: "pieces", groupe: "Catalogue", titre: "Pièces", description: "Chercher et filtrer les pièces, exporter la liste en CSV, modifier leurs attributs, leur image et leur lien partenaire." },
   // 11/12/2026, demandé : « j'aimerais voir les pièces des partenaires et où elles s'affichent » (AdminPartenaires.tsx).
   { id: "partenaires", groupe: "Catalogue", titre: "Pièces partenaires", description: "Les pièces des marques partenaires, leur stock, et les capsules et écrans où elles apparaissent." },
   { id: "utilisateurs", groupe: "Utilisateurs", titre: "Comptes", description: "Les comptes, leur abonnement et leur usage — sans donnée personnelle." },
@@ -396,27 +408,55 @@ function Editeur({ depart, onFermer }: { depart: ArticleAdmin; onFermer: () => v
   );
 }
 
-function Pieces({ initiale = null }: { initiale?: ArticleAdmin | null }) {
+/*
+ * LES FILTRES ET L'EXPORT (16/12/2026, lot 2, adminCatalogueFiltres.ts). Le module lit tout le catalogue à l'ouverture et le filtre
+ * sur l'appareil : le champ du haut cherche par nom ou numéro à chaque lettre, « Filtres » ouvre les critères, « Exporter en CSV »
+ * enregistre la liste affichée. 50 pièces à la fois, « Afficher plus » pour la suite. Si la lecture complète échoue, l'ancienne
+ * recherche (30 résultats, par la base) reste disponible.
+ */
+const PAR_PAGE = 50;
+
+function ListePieces({ pieces, onOuvrir }: { pieces: readonly ArticleAdmin[]; onOuvrir: (a: ArticleAdmin) => void }) {
+  return (
+    <Card className="mt-[14px] overflow-hidden">
+      {pieces.map((a) => (
+        <button
+          key={a.id}
+          type="button"
+          onClick={() => onOuvrir(a)}
+          className="w-full flex items-center gap-3 px-4 py-[10px] border-b border-border last:border-b-0 text-left cursor-pointer min-h-[64px]"
+        >
+          <div className="w-[44px] h-[52px] rounded-[10px] bg-warm-bg flex-none overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {(a.affiliate_image_url || a.url_image) && <img src={(a.affiliate_image_url || a.url_image)!} alt="" loading="lazy" className="w-full h-full object-contain" />}
+          </div>
+          <div className="min-w-0">
+            <div className="text-[14px] text-ink truncate">{a.name}</div>
+            <div className="text-[11.5px] text-muted-3">
+              n° {a.id} · {a.category ?? "?"} · {a.genre ?? "?"}
+              {a.lien_affiliation ? " · lien partenaire" : ""}
+              {(a as Partial<ArticleCatalogue>).frozen === true ? " · gelée" : ""}
+            </div>
+          </div>
+        </button>
+      ))}
+    </Card>
+  );
+}
+
+function RechercheSimple({ onOuvrir }: { onOuvrir: (a: ArticleAdmin) => void }) {
   const [texte, setTexte] = useState("");
   const [resultats, setResultats] = useState<ArticleAdmin[] | null>(null);
-  const [ouvert, setOuvert] = useState<ArticleAdmin | null>(initiale);
   const [cherche, setCherche] = useState(false);
-
-  if (ouvert) return <Editeur key={ouvert.id} depart={ouvert} onFermer={() => setOuvert(null)} />;
-
-  const chercher = async () => {
-    setCherche(true);
-    setResultats(await chercherArticles(texte));
-    setCherche(false);
-  };
-
   return (
-    <div className="pb-[40px]">
+    <>
       <form
         className="flex gap-2 mt-[16px]"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          void chercher();
+          setCherche(true);
+          setResultats(await chercherArticles(texte));
+          setCherche(false);
         }}
       >
         <Input value={texte} onChange={(e) => setTexte(e.target.value)} placeholder="Nom ou numéro de la pièce" aria-label="Chercher une pièce" enterKeyHint="search" />
@@ -425,29 +465,166 @@ function Pieces({ initiale = null }: { initiale?: ArticleAdmin | null }) {
         </Button>
       </form>
       {resultats && !resultats.length && <p className="text-[13px] text-muted-3 mt-[16px]">Aucune pièce trouvée.</p>}
-      {resultats && resultats.length > 0 && (
-        <Card className="mt-[14px] overflow-hidden">
-          {resultats.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              onClick={() => setOuvert(a)}
-              className="w-full flex items-center gap-3 px-4 py-[10px] border-b border-border last:border-b-0 text-left cursor-pointer min-h-[64px]"
-            >
-              <div className="w-[44px] h-[52px] rounded-[10px] bg-warm-bg flex-none overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {(a.affiliate_image_url || a.url_image) && <img src={(a.affiliate_image_url || a.url_image)!} alt="" className="w-full h-full object-contain" />}
-              </div>
-              <div className="min-w-0">
-                <div className="text-[14px] text-ink truncate">{a.name}</div>
-                <div className="text-[11.5px] text-muted-3">
-                  n° {a.id} · {a.category ?? "?"} · {a.genre ?? "?"}
-                  {a.lien_affiliation ? " · lien partenaire" : ""}
-                </div>
-              </div>
-            </button>
-          ))}
-        </Card>
+      {resultats && resultats.length > 0 && <ListePieces pieces={resultats} onOuvrir={onOuvrir} />}
+    </>
+  );
+}
+
+function ChoixFiltre({ titre, valeur, onChange, options }: { titre: string; valeur: string; onChange: (v: string) => void; options: readonly { valeur: string; libelle: string }[] }) {
+  return (
+    <label className="block">
+      <span className="block text-[11.5px] text-muted-3 mb-[4px]">{titre}</span>
+      <Select value={valeur} onChange={(e) => onChange(e.target.value)} aria-label={titre}>
+        <option value="">Toutes</option>
+        {options.map((o) => (
+          <option key={o.valeur} value={o.valeur}>
+            {o.libelle}
+          </option>
+        ))}
+      </Select>
+    </label>
+  );
+}
+
+const enOptions = (valeurs: readonly string[]) => valeurs.map((v) => ({ valeur: v, libelle: v }));
+
+function Pieces({ initiale = null }: { initiale?: ArticleAdmin | null }) {
+  const [ouvert, setOuvert] = useState<ArticleAdmin | null>(initiale);
+  const [catalogue, setCatalogue] = useState<ArticleCatalogue[] | null | "chargement">("chargement");
+  const [filtres, setFiltres] = useState<FiltresCatalogue>(FILTRES_VIDES);
+  const [filtresOuverts, setFiltresOuverts] = useState(false);
+  const [affichees, setAffichees] = useState(PAR_PAGE);
+  const [export_, setExport] = useState<"" | "en_cours" | "echec">("");
+
+  useEffect(() => {
+    let annule = false;
+    void lireCatalogueAdmin().then((c) => !annule && setCatalogue(c));
+    return () => {
+      annule = true;
+    };
+  }, []);
+
+  const fermer = async () => {
+    const id = ouvert?.id;
+    setOuvert(null);
+    if (id === undefined || !Array.isArray(catalogue)) return;
+    // La pièce a pu changer dans l'éditeur : relue seule, elle remplace son ancienne version (son état gelé ne change pas ici).
+    const relue = await lireArticle(id);
+    if (relue) setCatalogue((c) => (Array.isArray(c) ? c.map((a) => (a.id === id ? { ...relue, frozen: a.frozen } : a)) : c));
+  };
+
+  if (ouvert) return <Editeur key={ouvert.id} depart={ouvert} onFermer={() => void fermer()} />;
+
+  if (catalogue === "chargement") return <p className="text-[13px] text-muted mt-[16px]" role="status">Lecture du catalogue…</p>;
+  if (catalogue === null) {
+    return (
+      <div className="pb-[40px]">
+        <p className="text-[12px] text-muted-3 mt-[16px] leading-[1.5]">Le catalogue complet n&apos;a pas pu être lu : les filtres et l&apos;export sont indisponibles. La recherche par nom ou par numéro reste possible.</p>
+        <RechercheSimple onOuvrir={setOuvert} />
+      </div>
+    );
+  }
+
+  const changer = (k: keyof FiltresCatalogue, v: string) => {
+    setFiltres((f) => ({ ...f, [k]: v }));
+    setAffichees(PAR_PAGE);
+  };
+  const liste = filtrerCatalogue(catalogue, filtres);
+  const nbFiltres = nombreDeFiltres({ ...filtres, texte: "" });
+
+  const exporter = async () => {
+    setExport("en_cours");
+    const r = await enregistrerFichierTexte(nomDuCsv(), csvDuCatalogue(liste), "text/csv;charset=utf-8");
+    setExport(r === "echec" ? "echec" : "");
+  };
+
+  return (
+    <div className="pb-[40px]">
+      <div className="mt-[16px]">
+        <Input
+          value={filtres.texte}
+          onChange={(e) => changer("texte", e.target.value)}
+          placeholder="Nom ou numéro de la pièce"
+          aria-label="Chercher une pièce"
+          enterKeyHint="search"
+        />
+      </div>
+      <div className="flex items-center justify-between gap-3 mt-[12px]">
+        <button
+          type="button"
+          onClick={() => setFiltresOuverts((o) => !o)}
+          aria-expanded={filtresOuverts}
+          className="text-[13px] text-terracotta underline cursor-pointer min-h-[44px]"
+        >
+          {filtresOuverts ? "Masquer les filtres" : nbFiltres ? `Filtres (${nbFiltres})` : "Filtres"}
+        </button>
+        {nombreDeFiltres(filtres) > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setFiltres(FILTRES_VIDES);
+              setAffichees(PAR_PAGE);
+            }}
+            className="text-[12px] text-muted cursor-pointer min-h-[44px]"
+          >
+            Tout effacer
+          </button>
+        )}
+      </div>
+      {filtresOuverts && (
+        <div className="grid grid-cols-2 gap-x-3 gap-y-[10px] mt-[4px]">
+          <ChoixFiltre titre="Catégorie" valeur={filtres.categorie} onChange={(v) => changer("categorie", v)} options={enOptions(categoriesPresentes(catalogue))} />
+          <ChoixFiltre titre="Genre" valeur={filtres.genre} onChange={(v) => changer("genre", v)} options={GENRES_CATALOGUE} />
+          <ChoixFiltre titre="Style" valeur={filtres.style} onChange={(v) => changer("style", v)} options={enOptions(STYLES_CATALOGUE)} />
+          <ChoixFiltre titre="Saison" valeur={filtres.saison} onChange={(v) => changer("saison", v)} options={enOptions(SAISONS_CATALOGUE)} />
+          <ChoixFiltre titre="Occasion" valeur={filtres.occasion} onChange={(v) => changer("occasion", v)} options={OCCASIONS_CATALOGUE} />
+          <ChoixFiltre titre="Formalité" valeur={filtres.formalite} onChange={(v) => changer("formalite", v)} options={FORMALITES_CATALOGUE} />
+          <ChoixFiltre
+            titre="Image"
+            valeur={filtres.image}
+            onChange={(v) => changer("image", v)}
+            options={[
+              { valeur: "avec", libelle: "Avec image" },
+              { valeur: "sans", libelle: "Sans image" },
+            ]}
+          />
+          <ChoixFiltre
+            titre="Lien partenaire"
+            valeur={filtres.lien}
+            onChange={(v) => changer("lien", v)}
+            options={[
+              { valeur: "avec", libelle: "Avec lien" },
+              { valeur: "sans", libelle: "Sans lien" },
+            ]}
+          />
+          <ChoixFiltre
+            titre="État"
+            valeur={filtres.etat}
+            onChange={(v) => changer("etat", v)}
+            options={[
+              { valeur: "actives", libelle: "Proposées" },
+              { valeur: "gelees", libelle: "Gelées" },
+            ]}
+          />
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-3 mt-[14px]">
+        <span className="text-[12px] text-muted-3">
+          <span className="t-chiffre">{liste.length}</span> pièce{liste.length > 1 ? "s" : ""} sur <span className="t-chiffre">{catalogue.length}</span>
+        </span>
+        <Button variante="secondaire" pleine={false} className="flex-none px-4" onClick={() => void exporter()} disabled={!liste.length || export_ === "en_cours"}>
+          {export_ === "en_cours" ? "Export…" : "Exporter en CSV"}
+        </Button>
+      </div>
+      {export_ === "echec" && <p className="text-[12px] text-terracotta mt-[8px]">Le fichier n&apos;a pas pu être enregistré. Réessaie.</p>}
+      {!liste.length && <p className="text-[13px] text-muted-3 mt-[16px]">Aucune pièce ne correspond à ces filtres.</p>}
+      {liste.length > 0 && <ListePieces pieces={liste.slice(0, affichees)} onOuvrir={setOuvert} />}
+      {liste.length > affichees && (
+        <div className="mt-[12px]">
+          <Button variante="secondaire" onClick={() => setAffichees((n) => n + PAR_PAGE)}>
+            Afficher {Math.min(PAR_PAGE, liste.length - affichees)} de plus
+          </Button>
+        </div>
       )}
     </div>
   );
