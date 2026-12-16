@@ -2699,7 +2699,22 @@ export default function PlanifierScreen() {
                 ni reproposer une tenue déjà vue (autresIdees). « Modifier cet évènement » rouvre les étapes déjà remplies. Désactivés
                 pendant l'écriture : un double tap ne part pas deux fois. */}
             {sansTenueTextes ? (
-              sansTenueTextes.peutAjouter && <Button onClick={actions.openAddEtRevenir}>Ajouter des pièces</Button>
+              <>
+                {sansTenueTextes.peutAjouter && <Button onClick={actions.openAddEtRevenir}>Ajouter des pièces</Button>}
+                {/* « UNIQUEMENT MON DRESSING » SE DÉFAIT ICI (16/12/2026, signalé : « je dois pouvoir revenir en arrière et choisir de ne pas
+                    afficher uniquement mon dressing ») : ouvert depuis l'agenda, le retour quitte Planifier sans repasser par l'étape où
+                    l'interrupteur se trouve. Le lever recompose la tenue avec la capsule en complément, les autres critères gardés. */}
+                {dressingSeul && !composition && (
+                  <button
+                    type="button"
+                    onClick={() => setDressingSeul(false)}
+                    className="w-full rounded-full bg-card border border-terracotta text-[12px] font-medium text-terracotta cursor-pointer"
+                    style={{ minHeight: 44 }}
+                  >
+                    Compléter avec ma capsule
+                  </button>
+                )}
+              </>
             ) : (
               <Button onClick={garder} disabled={enregistrement}>
                 {enregistrement ? "Un instant…" : "Porter cette tenue"}
