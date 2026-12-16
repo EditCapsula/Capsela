@@ -24,6 +24,8 @@ interface Toast {
   texte: string;
   annuler?: () => void;
   lien?: LienToast;
+  /** En haut de l'écran (16/12/2026, demandé pour « Ta tenue du jour est enregistrée ! ») : sur un écran où le bas porte les actions. */
+  enHaut?: boolean;
   jeton: number;
 }
 
@@ -35,8 +37,8 @@ const publier = (t: Toast | null) => {
 };
 
 /** Affiche un message ; `annuler` pose le bouton « Annuler » pendant la durée du message, `lien` un lien qui ouvre l'écran concerné. */
-export function afficherToast(texte: string, annuler?: () => void, lien?: LienToast): void {
-  publier({ texte, annuler, lien, jeton: Date.now() });
+export function afficherToast(texte: string, annuler?: () => void, lien?: LienToast, options?: { enHaut?: boolean }): void {
+  publier({ texte, annuler, lien, enHaut: options?.enHaut, jeton: Date.now() });
 }
 
 /**
@@ -72,10 +74,10 @@ export default function ToastCapsela() {
     };
   }, [toast]);
   // Le menu d'actions flottant s'efface le temps du message : il occupe le même bas d'écran.
-  useEffect(() => masquerMenuActions("toast", Boolean(toast)), [toast]);
+  useEffect(() => masquerMenuActions("toast", Boolean(toast) && !toast?.enHaut), [toast]);
   if (!toast) return null;
   // Une feuille ouverte (le parcours de la Capsule garde la fiche ouverte après un vote) : en haut, pour ne pas couvrir ses boutons.
-  const enHaut = typeof document !== "undefined" && Boolean(document.querySelector('[role="dialog"]'));
+  const enHaut = toast.enHaut || (typeof document !== "undefined" && Boolean(document.querySelector('[role="dialog"]')));
   const reste = Math.min(DUREE_TOAST_MS / 1000, Math.max(0, Math.ceil((DUREE_TOAST_MS - (maintenant - toast.jeton)) / 1000)));
   return (
     // EN BAS, AU-DESSUS DE LA BARRE (planche « Remplacement confirmé + Annuler (6 s) ») : il suit un geste qui a refermé sa feuille, il ne
