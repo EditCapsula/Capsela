@@ -38,6 +38,10 @@ export interface VestiaireRow {
   silhouette_mode?: string | null;
   details_mode?: string | null;
   prompt_image_override?: string | null;
+  /** La longueur des manches saisie (sans, courtes, trois_quarts, longues — migrations 0042 et 0050). */
+  manches?: string | null;
+  /** La longueur d'une robe, d'une jupe, d'un manteau, d'une veste (courte, midi, longue — migration 0064). */
+  longueur?: string | null;
 }
 
 /** Une règle de tendances_mode déjà résolue par l'appelant (matching en base, cf. findTrendRule côté Edge Function — cette fonction reste pure/synchrone). */
@@ -693,6 +697,11 @@ const DEFAUTS_VISIBLES: { noun: string; axe: string[]; defaut: string }[] = [
   { noun: "coat", axe: LONGUEURS, defaut: "knee-length" },
 ];
 
+/** Les valeurs saisies au catalogue (colonnes manches et longueur), en anglais pour le prompt. */
+const MANCHES_EN: Record<string, string> = { sans: "sleeveless", courtes: "short-sleeved", trois_quarts: "three-quarter-sleeve", longues: "long-sleeved" };
+const LONGUEUR_EN: Record<string, string> = { courte: "short", midi: "midi-length", longue: "maxi-length" };
+const AXE_MANCHES = ["sleeveless", "short-sleeved", "long-sleeved", "three-quarter-sleeve", "balloon-sleeve", "puff-sleeve", "cap-sleeve"];
+
 /** Mots qui ne portent pas le détail : « pussy-bow collar » est déjà dit par « pussy-bow blouse ». */
 const MOTS_OUTILS = new Set(["with", "collar", "print"]);
 
@@ -752,7 +761,15 @@ export function buildImagePrompt(row: VestiaireRow, trend?: TrendRule | null): B
     )
   );
 
-  const { avant, apres } = affinerModificateurs(modifiers, noun);
+  // LES MANCHES ET LA LONGUEUR SAISIES L'EMPORTENT (16/12/2026, signalé : une robe régénérée depuis l'administration restait à
+  // manches longues après qu'on les a corrigées). Une valeur saisie remplace celle que le nom ou le défaut visible aurait donnée.
+  const manchesSaisies = MANCHES_EN[(row.manches || "").trim()];
+  const longueurSaisie = ["robe", "jupe", "manteau", "veste"].includes(canonCategory) ? LONGUEUR_EN[(row.longueur || "").trim()] : undefined;
+  const sansAxesSaisis = modifiers.filter(
+    (m) => !(manchesSaisies && AXE_MANCHES.includes(m)) && !(longueurSaisie && LONGUEURS.includes(m))
+  );
+  const modifiersFinaux = [...(manchesSaisies ? [manchesSaisies] : []), ...(longueurSaisie ? [longueurSaisie] : []), ...sansAxesSaisis];
+  const { avant, apres } = affinerModificateurs(modifiersFinaux, noun);
   // La matière que le sujet dit déjà n'est pas répétée (« denim denim jacket », 15/10/2026).
   const matiereDite = matiereEn && !noun.includes(matiereEn) ? matiereEn : undefined;
   const productDescription = [genreEn, colorEn, ...avant, matiereDite, noun, ...apres].filter(Boolean).join(" ");

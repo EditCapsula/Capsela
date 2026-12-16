@@ -85,6 +85,8 @@ interface ArticleRow {
   silhouette_mode: string | null;
   details_mode: string | null;
   prompt_image_override: string | null;
+  manches: string | null;
+  longueur: string | null;
 }
 
 interface TrendRuleRow {
@@ -161,7 +163,7 @@ Deno.serve(async (req) => {
   const { data: article, error: fetchError } = await supabase
     .from("vestiaire_universel")
     .select(
-      "id, name, category, sous_type, couleur_dominante, matiere, genre, coupe, visual_asset_id, niveau_tendance, silhouette_mode, details_mode, prompt_image_override"
+      "id, name, category, sous_type, couleur_dominante, matiere, genre, coupe, visual_asset_id, niveau_tendance, silhouette_mode, details_mode, prompt_image_override, manches, longueur"
     )
     .eq("id", itemId)
     .maybeSingle<ArticleRow>();
@@ -225,8 +227,13 @@ Deno.serve(async (req) => {
     // correspond à la nouvelle clé, et ne générera que si aucun ne convient.
     // mirrorToArticle réécrit alors visual_asset_id, donc le mauvais lien
     // disparaît de lui-même.
+    // Une image régénérée depuis l'administration porte la clé de la pièce suivie de « ~admin~<id>~… » (plus bas) : elle reste la
+    // sienne tant que la pièce ne change pas d'apparence — sinon un appel suivant la remplaçait par l'ancienne image partagée.
     const cleObsolete =
-      Boolean(existingAsset) && effectiveVisualKey !== null && existingAsset!.visual_key !== effectiveVisualKey;
+      Boolean(existingAsset) &&
+      effectiveVisualKey !== null &&
+      existingAsset!.visual_key !== effectiveVisualKey &&
+      !existingAsset!.visual_key.startsWith(`${effectiveVisualKey}~admin~${article.id}~`);
     if (cleObsolete) {
       console.info(
         JSON.stringify({
@@ -270,7 +277,12 @@ Deno.serve(async (req) => {
 
   // Après cette garde, la catégorie est connue : la clé calculée plus haut
   // ne peut plus être nulle.
-  const cleVisuelle = effectiveVisualKey as string;
+  // UNE RÉGÉNÉRATION DEMANDÉE DEPUIS L'ADMINISTRATION EST UNE VRAIE NOUVELLE IMAGE (16/12/2026, signalé : « j'ai régénéré la robe mais
+  // ça ne marche pas »). Avant, `force_regenerate` sautait l'étape 1 mais la cascade retrouvait aussitôt l'asset prêt de même clé — la
+  // même image revenait, et la régénérer en place aurait changé l'image de toutes les pièces qui le partagent. La clé reçoit donc un
+  // marqueur propre à la pièce et à l'instant : aucun asset existant n'est réutilisé ni réécrit, la nouvelle image n'est rattachée qu'à
+  // cette pièce, et les autres pièces gardent la leur.
+  const cleVisuelle = forceRegenerate ? `${effectiveVisualKey as string}~admin~${article.id}~${Date.now().toString(36)}` : (effectiveVisualKey as string);
 
   // Niveau de tendance normalisé (recette 20/08/2026, correctif) — sert à
   // exclure de la cascade générique les assets qui ne correspondent pas au
@@ -301,7 +313,7 @@ Deno.serve(async (req) => {
     // supplémentaire empêche toute réutilisation cross-catégorie. Clé
     // "bespoke" incluse ici : ne matche que si CET article a déjà généré
     // exactement ce même design par le passé (cache légitime, pas de fuite).
-    let reusable = await findReadyAsset(supabase, {
+    let reusable = forceRegenerate ? null : await findReadyAsset(supabase, {
       visual_key: cleVisuelle,
       category: canonCategory,
       niveauTendance,
@@ -315,7 +327,7 @@ Deno.serve(async (req) => {
     // futures d'autres articles). niveauTendance (correctif 20/08/2026) :
     // idem pour la tendance — jamais hériter d'un asset "contemporain" déjà
     // en cache quand l'article vient d'être marqué "tendance"/"intemporel".
-    if (!reusable && !isBespoke) {
+    if (!reusable && !isBespoke && !forceRegenerate) {
       reusable = await findReadyAsset(supabase, {
         category: canonCategory,
         genre,
@@ -334,7 +346,7 @@ Deno.serve(async (req) => {
     // article "femme" du même sous-type/couleur (constaté sur une chemise
     // homme récupérant le visuel de la version femme), alors que la coupe
     // d'un vêtement diffère réellement selon le genre.
-    if (!reusable && !isBespoke && GENRE_AGNOSTIC_CATEGORIES.has(canonCategory)) {
+    if (!reusable && !isBespoke && !forceRegenerate && GENRE_AGNOSTIC_CATEGORIES.has(canonCategory)) {
       reusable = await findReadyAsset(supabase, {
         category: canonCategory,
         sous_type: sousTypeNorm,
@@ -463,6 +475,8 @@ Deno.serve(async (req) => {
         silhouette_mode: article.silhouette_mode,
         details_mode: article.details_mode,
         prompt_image_override: article.prompt_image_override,
+        manches: article.manches,
+        longueur: article.longueur,
       } satisfies VestiaireRow,
       trend
     );
