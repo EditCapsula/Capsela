@@ -1,7 +1,7 @@
-import { computeDefaultCapsule, representativeWeatherFor } from "./capsule";
+import { computeDefaultCapsule, raisonHorsCapsule, representativeWeatherFor, styleFit, type RaisonHorsCapsule } from "./capsule";
 import type { CatalogItem } from "./catalog";
 import { marqueDuLien } from "./marquesPartenaires";
-import { EMPTY_PROFILE, exposedStyleIds, styleLabel, type Gender, type StyleId } from "./profile";
+import { EMPTY_PROFILE, STYLE_ID_TO_CATALOG_LABEL, exposedStyleIds, styleLabel, type Gender, type StyleId } from "./profile";
 import { getSupabase, isSupabaseConfigured } from "./supabase";
 import { VESTIAIRE_ID_OFFSET } from "./vestiaire";
 import type { CapsuleSeason } from "./types";
@@ -114,5 +114,58 @@ export async function lirePiecesPartenaires(): Promise<PiecePartenaire[]> {
     return (data as PiecePartenaire[]).filter((p) => typeof p.lien_affiliation === "string" && p.lien_affiliation.trim() !== "");
   } catch {
     return [];
+  }
+}
+
+export interface LigneExplication {
+  style: StyleId;
+  libelle: string;
+  saison: CapsuleSeason;
+  raison: RaisonHorsCapsule;
+}
+
+/**
+ * POURQUOI ELLE N'ENTRE PAS (12/12/2026) : pour chaque style que la pièce DÉCLARE (exposé pour son genre) et chaque saison, la raison
+ * rendue par raisonHorsCapsule — le même calcul que la capsule. Les styles non déclarés sont rendus à part : la pièce n'y concourt pas.
+ * Pure (le pool est passé).
+ */
+export function expliquerPiece(piece: CatalogItem, pool: readonly CatalogItem[]): { lignes: LigneExplication[]; stylesNonDeclares: string[] } {
+  const lignes: LigneExplication[] = [];
+  const stylesNonDeclares: string[] = [];
+  for (const genre of genresDe(piece.genre === "unisexe" ? null : piece.genre)) {
+    for (const style of exposedStyleIds(genre)) {
+      const libelle = styleLabel(style, genre);
+      if (!styleFit(piece, STYLE_ID_TO_CATALOG_LABEL[style])) {
+        stylesNonDeclares.push(libelle);
+        continue;
+      }
+      const profil = { ...EMPTY_PROFILE, gender: genre, styles: [style] };
+      for (const saison of SAISONS) lignes.push({ style, libelle, saison, raison: raisonHorsCapsule(piece, profil, saison, [...pool]) });
+    }
+  }
+  return { lignes, stylesNonDeclares: [...new Set(stylesNonDeclares)] };
+}
+
+/** La raison en une phrase, pour l'écran. Pure, testée. */
+export function phraseRaison(r: RaisonHorsCapsule, nomDe: (it: CatalogItem) => string = (it) => it.name): string {
+  switch (r.type) {
+    case "dans_la_capsule":
+      return "Dans la capsule.";
+    case "univers":
+      return "Pièce de l'autre univers (genre).";
+    case "soleil":
+      return "Ne se justifie que par temps ensoleillé : écartée hors été.";
+    case "maille_ete":
+      return "Maille fermée : pas de pull dans la capsule d'été (arbitrage du 31/08/2026).";
+    case "saison":
+      return `Hors saison : cette capsule prend les pièces ${r.attendue === "Printemps / Été" ? "printemps-été" : "automne-hiver"}.`;
+    case "temperature":
+      return `Météo : la saison est comptée à ${r.temperature}°, la pièce est bornée ${r.min != null ? `dès ${r.min}°` : ""}${r.min != null && r.max != null ? " et " : ""}${r.max != null ? `jusqu'à ${r.max}°` : ""}.`;
+    case "style":
+      return "Style non déclaré.";
+    case "battue":
+      return r.retenues.length
+        ? `Battue dans sa famille (${r.famille}) par : ${r.retenues.map(nomDe).join(", ")}.`
+        : `Battue dans sa famille (${r.famille}).`;
   }
 }

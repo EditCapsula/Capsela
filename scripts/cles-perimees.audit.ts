@@ -75,6 +75,8 @@ describe("clés visuelles périmées", () => {
         continue;
       }
       if (attendue === stockee) continue;
+      // Une image régénérée depuis l'administration (16/12/2026) : la clé attendue suivie de « ~admin~<id>~… » — à jour.
+      if (stockee.startsWith(`${attendue}~admin~${a.id}~`)) continue;
       perimees.push({ article: a, stockee, attendue, ...causeDe(stockee, attendue) });
     }
 

@@ -73,9 +73,10 @@ test("planches de l'accueil du site", () => {
     contexte,
     homme: planche(TENUES.homme),
     femme: planche(TENUES.femme),
-    // 4 pièces au plus sur téléphone (maxPieces du contexte, appliqué par l'écran de l'app) : sans le sac.
-    hommeMobile: planche(TENUES.homme.filter((p) => p.cat !== "sac"), "hero-home"),
-    femmeMobile: planche(TENUES.femme.filter((p) => p.cat !== "sac"), "hero-home"),
+    // Sur téléphone, toute la tenue, le sac compris (16/12/2026, signalé : « on ne voit pas la pochette pour l'homme et on ne voit pas le
+    // sac pour la femme »). La limite de 4 pièces venait de l'ancien maxPieces de l'accueil, que la règle commune du 05/11/2026 a levée.
+    hommeMobile: planche(TENUES.homme, "hero-home"),
+    femmeMobile: planche(TENUES.femme, "hero-home"),
     veste: planche([PULL_CORAIL, PANTALON, BOTTINES, CABAS]),
     vesteHomme: planche([CHEMISE_CARREAUX, PANTALON_HOMME, CHELSEA, MANTEAU_CAMEL]),
   };

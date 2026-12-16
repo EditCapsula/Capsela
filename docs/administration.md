@@ -74,6 +74,10 @@ Demandé : « dans l'administration j'aimerais voir les pièces des partenaires 
   référence où elle entre — celles que l'app compose pour un profil d'un seul style, sans couleurs, colorimétrie ni silhouette, à la
   météo type de chaque saison (`computeDefaultCapsule`, stratégie de production). Une pièce s'ouvre dans le module Pièces.
 - Aucune donnée d'affichage ni de clic : l'app n'en enregistre pas, l'écran le dit.
+- « Pourquoi ? » (12/12/2026) : pour chaque style que la pièce déclare et chaque saison, ce qui l'écarte de la capsule de référence —
+  pièce de l'autre genre, hors saison (la capsule prend les pièces printemps-été ou automne-hiver), bornes de température, maille
+  fermée l'été, ou battue dans sa famille, avec les pièces retenues (hors bloc sport). Même calcul que la capsule
+  (`raisonHorsCapsule`, `capsule.ts`), vérifié par un test.
 
 ## Édition fêtes (11/12/2026)
 

@@ -503,7 +503,8 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
   const porterLaTenue = () => {
     if (porteeDuJour) return;
     actions.wearOutfitToday(sauf);
-    afficherToast(t("Ta tenue du jour est enregistrée !"));
+    // En haut de l'écran (16/12/2026, demandé) : le bas porte la barre et le bouton +, le message les couvrait.
+    afficherToast(t("Ta tenue du jour est enregistrée !"), undefined, undefined, { enHaut: true });
   };
   // Une proposition qui remplace un manteau trop court n'a pas d'autre proposition : les autres candidats n'ont pas de longueur connue.
   const autresExterieurs = exterieur && natureExterieur === "couche"
@@ -1063,16 +1064,21 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                 en dur. Le badge capsule ne s'affiche que s'il y a vraiment une
                 pièce de capsule : une tenue entièrement issue du dressing n'en
                 montre qu'un. */}
+            {/* LE SOIR D'UN ÉVÈNEMENT N'EST PAS CE SOIR (16/12/2026, signalé sur un look du repas de Noël : « il va faire frais ce soir, mais
+                quel soir ? »). La météo du jour consulté n'est pas celle de l'évènement : les looks des fêtes sont composés sur une
+                journée d'hiver type (FetesScreen). Le conseil parle donc des soirées d'hiver, sans rien affirmer d'un soir précis. */}
             {conseilVeste && (
               <div className="mt-[4px] px-[6px] text-[12.5px] leading-[1.4]" style={{ color: "var(--color-ink-soft)", textWrap: "pretty" }}>
-                {t("{debut} : appuie sur + pour ajouter {piece}.", { debut: majuscule(fraicheurDuSoir(meteoDuJour)), piece: conseilVeste.piece.name.toLowerCase() })}
+                {t("{debut} : appuie sur + pour ajouter {piece}.", { debut: evenement ? t("Les soirées d'hiver sont fraîches") : majuscule(fraicheurDuSoir(meteoDuJour)), piece: conseilVeste.piece.name.toLowerCase() })}
               </div>
             )}
             {vesteAAjouter && (
               <div className="mt-[4px] px-[6px] text-[12.5px] leading-[1.4]" style={{ color: "var(--color-ink-soft)", textWrap: "pretty" }}>
                 {coucheAAjouter === "manteau"
-                  ? t("Il va faire froid : appuie sur + pour ajouter un manteau à ton dressing.")
-                  : t("{debut} : appuie sur + pour ajouter une veste à ton dressing.", { debut: majuscule(fraicheurDuSoir(meteoDuJour)) })}
+                  ? evenement
+                    ? t("Les soirées d'hiver sont froides : appuie sur + pour ajouter un manteau à ton dressing.")
+                    : t("Il va faire froid : appuie sur + pour ajouter un manteau à ton dressing.")
+                  : t("{debut} : appuie sur + pour ajouter une veste à ton dressing.", { debut: evenement ? t("Les soirées d'hiver sont fraîches") : majuscule(fraicheurDuSoir(meteoDuJour)) })}
               </div>
             )}
             {chaussuresManquantes && (

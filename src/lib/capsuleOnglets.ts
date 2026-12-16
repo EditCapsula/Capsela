@@ -1,4 +1,4 @@
-import { basCourt, estCuissarde } from "./forme";
+import { basCourt, estBotteHaute, estCuissarde, portePantalon } from "./forme";
 import { chaussureAvecSport, tenueDeSport, vaAvecLeSport, huesHarmonious, isNeutralColor, isStatement, rolePieceOf, vetementDeSport } from "./attributes";
 import { silhouetteOrienteLaCapsule, styleFit, temperatureDeSaison } from "./capsule";
 import { CATS } from "./data";
@@ -119,7 +119,7 @@ export function selectionDeDepart(groupes: Record<CleEmplacement, EntreeCapsule[
   const pull = maillePosee(groupes, sel);
   if (pull && isColRoule(pull) && (sel.haut ?? -1) >= 0) sel.haut = -1;
   // La première pièce de chaque emplacement peut être une brassière : la composition de départ reste en pièces de ville (R-S30).
-  return robePullSansMaille(blazerSansSweat(cuissardesEtBas(coherenceSport(sel, null, groupes), null, groupes), null, groupes), null, groupes);
+  return robePullSansMaille(blazerSansSweat(bottesHautesEtBas(cuissardesEtBas(coherenceSport(sel, null, groupes), null, groupes), null, groupes), null, groupes), null, groupes);
 }
 
 /**
@@ -219,7 +219,7 @@ function exclusivite(sel: SelectionComposer, touche: CleEmplacement, groupes: Re
   // la composition reste telle quelle : la personne compose, rien n'est inventé.
   out = coherenceSport(out, touche, groupes);
   out = sportEtBaskets(out, touche, groupes);
-  out = cuissardesEtBas(out, touche, groupes);
+  out = bottesHautesEtBas(cuissardesEtBas(out, touche, groupes), touche, groupes);
   out = blazerSansSweat(out, touche, groupes);
   out = robePullSansMaille(out, touche, groupes);
   return out;
@@ -365,6 +365,25 @@ function sportEtBaskets(sel: SelectionComposer, touche: CleEmplacement, groupes:
  * robe) à une pièce courte, s'il y en a une ; sinon, ou quand on touche une autre pièce, les cuissardes laissent place à une autre paire.
  * Sans autre paire, la composition reste telle quelle : la personne compose, rien n'est inventé.
  */
+/**
+ * R-S42 À LA COMPOSITION (16/12/2026) : pas de bottes hautes avec un pantalon ou un jean. Toucher les chaussures pour des bottes
+ * hautes pose une jupe ou un short s'il y en a ; toucher le bas pour un pantalon remplace les bottes hautes par une autre paire. Sans
+ * autre choix, rien n'est inventé.
+ */
+function bottesHautesEtBas(sel: SelectionComposer, touche: CleEmplacement | null, groupes: Record<CleEmplacement, EntreeCapsule[]>): SelectionComposer {
+  const pc = position(sel, "chaussures", groupes.chaussures.length);
+  if (pc < 0 || !estBotteHaute(groupes.chaussures[pc].item)) return sel;
+  if (position(sel, "robe", groupes.robe.length) >= 0) return sel;
+  const pb = position(sel, "bas", groupes.bas.length);
+  if (pb < 0 || !portePantalon([groupes.bas[pb].item])) return sel;
+  if (touche === "chaussures") {
+    const jupe = groupes.bas.findIndex((e) => !portePantalon([e.item]));
+    if (jupe >= 0) return { ...sel, bas: jupe };
+  }
+  const autre = groupes.chaussures.findIndex((e) => !estBotteHaute(e.item));
+  return autre >= 0 ? { ...sel, chaussures: autre } : sel;
+}
+
 function cuissardesEtBas(sel: SelectionComposer, touche: CleEmplacement | null, groupes: Record<CleEmplacement, EntreeCapsule[]>): SelectionComposer {
   const pc = position(sel, "chaussures", groupes.chaussures.length);
   if (pc < 0 || !estCuissarde(groupes.chaussures[pc].item)) return sel;
@@ -411,7 +430,20 @@ export function silhouetteComplete(groupes: Record<CleEmplacement, EntreeCapsule
   let out = sel;
   if (position(out, "haut", groupes.haut.length) < 0 && groupes.haut.length > 0 && !emplacementFacultatif("haut", groupes, out)) out = { ...out, haut: 0 };
   if (position(out, "bas", groupes.bas.length) < 0 && groupes.bas.length > 0) out = { ...out, bas: basAccorde(groupes, out) };
-  return out;
+  return bottesHautesEtBas(sansCollantsSousPantalon(out, groupes), null, groupes);
+}
+
+/**
+ * PAS DE COLLANTS SOUS UN PANTALON, À L'AFFICHAGE AUSSI (16/12/2026, signalé sur Capsule › Composer : un pantalon, des ballerines et des
+ * collants). La règle du 19/11/2026 (exclusivite) ne jouait qu'au toucher d'un emplacement ; une tenue du moteur avec une robe et des
+ * collants, dont la robe sort de la capsule recalculée, recevait un pantalon (ci-dessus) et gardait ses collants. Ils sont retirés.
+ */
+function sansCollantsSousPantalon(sel: SelectionComposer, groupes: Record<CleEmplacement, EntreeCapsule[]>): SelectionComposer {
+  const pa = position(sel, "accessoire", groupes.accessoire.length);
+  const pb = position(sel, "bas", groupes.bas.length);
+  if (pa < 0 || groupes.accessoire[pa].item.accessoireType !== "Collants") return sel;
+  if (position(sel, "robe", groupes.robe.length) >= 0 || pb < 0 || ["jupe", "short"].includes(groupes.bas[pb].item.cat)) return sel;
+  return { ...sel, accessoire: -1 };
 }
 
 export function piecesComposees(groupes: Record<CleEmplacement, EntreeCapsule[]>, sel: SelectionComposer): EntreeCapsule[] {

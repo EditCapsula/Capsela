@@ -104,6 +104,19 @@ export function estCuissarde(it: Pick<Item, "cat" | "name" | "subtype">): boolea
   return it.cat === "chaussures" && MOTS_CUISSARDES.test(sansAccents(`${it.name ?? ""} ${it.subtype ?? ""}`));
 }
 
+/**
+ * DES BOTTES HAUTES (16/12/2026, R-S42) : la tige monte sous le genou — « bottes hautes » au nom ou au type, hors cuissardes (R-S32).
+ * Le moteur les range avec les bottes ; seul le nom ou le sous-type les distingue.
+ */
+export function estBotteHaute(it: Pick<Item, "cat" | "name" | "subtype">): boolean {
+  return it.cat === "chaussures" && /bottes? hautes?|knee[\s-]?high/.test(sansAccents(`${it.name ?? ""} ${it.subtype ?? ""}`)) && !estCuissarde(it);
+}
+
+/** Un pantalon, un jean ou une combinaison pantalon dans la tenue : les bottes hautes n'y vont pas (R-S42). */
+export function portePantalon(pieces: readonly Pick<Item, "cat" | "name" | "subtype" | "longueur">[]): boolean {
+  return pieces.some((c) => c.cat === "pantalon" || c.cat === "jean" || (c.cat === "combinaison" && !basCourt(c)));
+}
+
 /** Un bas court au sens de R-S32 : short, jupe ou robe courte (longueur renseignée, sinon lue dans le nom), combishort. */
 export function basCourt(it: Pick<Item, "cat" | "name" | "subtype" | "longueur">): boolean {
   if (it.cat === "short") return true;

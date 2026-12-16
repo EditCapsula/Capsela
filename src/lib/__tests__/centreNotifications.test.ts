@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   aEnvoyer,
+  anneeEditionFetes,
+  notifEditionFetes,
   notifPolitiqueConfidentialite,
   prevenirDeLaPolitique,
   anciennete,
@@ -143,5 +145,21 @@ describe("politique de confidentialité mise à jour", () => {
     expect(n.cle).toBe("politique_confidentialite:2026-12-10");
     expect(n.cible).toBe("legal:confidentialite");
     expect(n.categorie).toBe("conseils");
+  });
+});
+
+describe("l'annonce de l'édition fêtes (16/12/2026)", () => {
+  it("une par édition, dans la langue de l'app, qui ouvre l'édition", () => {
+    const fr = notifEditionFetes(2026, "fr");
+    const en = notifEditionFetes(2026, "en");
+    expect(fr.cle).toBe("edition_fetes:2026");
+    expect(en.cle).toBe(fr.cle);
+    expect(fr.titre).toBe("L'édition fêtes est arrivée");
+    expect(en.titre).toBe("The holiday edition is here");
+    expect(fr.cible).toBe("fetes");
+  });
+  it("le 2 janvier appartient à l'édition de l'année d'avant", () => {
+    expect(anneeEditionFetes(new Date(2026, 11, 16))).toBe(2026);
+    expect(anneeEditionFetes(new Date(2027, 0, 2))).toBe(2026);
   });
 });

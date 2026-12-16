@@ -1,5 +1,6 @@
 "use client";
 
+import SegmentedControl from "@/components/SegmentedControl";
 import { useContexteRepris, useDefilementRepris, useGarderContexte } from "@/lib/memoireEcrans";
 import TitrePage from "@/components/TitrePage";
 import { useEffect, useRef, useState } from "react";
@@ -1079,19 +1080,18 @@ export default function HistoryScreen() {
           <Surtitre>
             <span id="journal-fetiches">Tes pièces fétiches</span>
           </Surtitre>
-          <div role="group" aria-label="Période des pièces fétiches" className="scrollarea flex gap-2 overflow-x-auto mt-3 pb-[2px]">
-            {PERIODES_FETICHES.map(({ key, label }) => (
-              <button
-                key={key}
-                aria-pressed={periodeFetiches === key}
-                onClick={() => setPeriodeFetiches(key)}
-                className={`flex-none min-h-[36px] px-[14px] rounded-full text-[12px] cursor-pointer border ${
-                  periodeFetiches === key ? "bg-ink text-cream border-ink" : "bg-card text-ink border-border"
-                }`}
-              >
-                {key === "saison" ? CETTE_SAISON[saisonEnCours] : label}
-              </button>
-            ))}
+          {/* LES ONGLETS DE LA CAPSULE (16/12/2026, demandé : « utilise les mêmes onglets avec fond prune que dans la capsule ») : le même
+              composant, en pastilles ; la rangée défile plutôt que de couper un libellé. */}
+          <div className="mt-3 -mx-6 px-6 overflow-x-auto [scrollbar-width:none]">
+            <SegmentedControl
+              ariaLabel="Période des pièces fétiches"
+              variante="pastilles"
+              serre
+              defilant
+              segments={PERIODES_FETICHES.map(({ key, label }) => ({ key, label: key === "saison" ? CETTE_SAISON[saisonEnCours] : label }))}
+              actif={periodeFetiches}
+              onChange={setPeriodeFetiches}
+            />
           </div>
           {fetiches.length === 0 ? (
             <div className="text-[12.5px] text-muted-3 leading-[1.45] mt-3">Aucune tenue portée sur cette période.</div>

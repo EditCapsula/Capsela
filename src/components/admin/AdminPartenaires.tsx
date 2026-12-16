@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Card from "@/components/Card";
-import { etatPiece, lirePiecesPartenaires, parMarque, presenceEnCapsules, resumerPresence, type PiecePartenaire, type Presence } from "@/lib/adminPartenaires";
+import { etatPiece, expliquerPiece, lirePiecesPartenaires, parMarque, phraseRaison, presenceEnCapsules, resumerPresence, type PiecePartenaire, type Presence } from "@/lib/adminPartenaires";
+import { VESTIAIRE_ID_OFFSET } from "@/lib/vestiaire";
 import { useCapsela } from "@/lib/store";
 
 /*
@@ -86,7 +87,8 @@ export function Partenaires({ onOuvrir }: { onOuvrir: (id: number) => void }) {
                 const etat = ETATS[etatPiece(p)];
                 const lignes = presences?.get(p.id);
                 return (
-                  <button key={p.id} type="button" onClick={() => onOuvrir(p.id)} className="w-full text-left flex gap-3 px-3 py-[12px] cursor-pointer">
+                  <div key={p.id}>
+                  <button type="button" onClick={() => onOuvrir(p.id)} className="w-full text-left flex gap-3 px-3 py-[12px] cursor-pointer">
                     <span className="w-[56px] h-[70px] flex-shrink-0 rounded-[10px] bg-warm-bg flex items-center justify-center overflow-hidden">
                       {(p.affiliate_image_url || p.url_image) && (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -112,6 +114,8 @@ export function Partenaires({ onOuvrir }: { onOuvrir: (id: number) => void }) {
                       </span>
                     </span>
                   </button>
+                  {!p.frozen && catalogueDisponible && <Pourquoi id={p.id} />}
+                  </div>
                 );
               })}
             </Card>
@@ -127,3 +131,40 @@ export function Partenaires({ onOuvrir }: { onOuvrir: (id: number) => void }) {
     </div>
   );
 }
+
+/**
+ * « POURQUOI ? » (12/12/2026, demandé : « pourquoi j'ai des pièces qui ne sont dans aucune capsule ? et pourquoi pour certains styles les
+ * saisons d'une pièce sont différentes ») : pour chaque style que la pièce déclare et chaque saison, ce qui l'écarte de la capsule de
+ * référence — le même calcul que la capsule (raisonHorsCapsule). Calculé à la demande : une trentaine de capsules par pièce.
+ */
+function Pourquoi({ id }: { id: number }) {
+  const { vestiairePool } = useCapsela();
+  const [ouvert, setOuvert] = useState(false);
+  const piece = vestiairePool.find((it) => it.id === VESTIAIRE_ID_OFFSET + id);
+  const explication = useMemo(() => (ouvert && piece ? expliquerPiece(piece, vestiairePool) : null), [ouvert, piece, vestiairePool]);
+  if (!piece) return null;
+  return (
+    <div className="px-3 pb-[12px] pl-[80px]">
+      <button type="button" aria-expanded={ouvert} onClick={() => setOuvert((o) => !o)} className="text-[12px] font-semibold text-terracotta underline underline-offset-2 cursor-pointer">
+        {ouvert ? "Masquer le détail" : "Pourquoi ?"}
+      </button>
+      {explication && (
+        <div className="mt-[6px] flex flex-col gap-[6px]">
+          {explication.lignes.map((l) => (
+            <p key={`${l.style}-${l.saison}`} className="text-[12px] leading-[1.45] text-ink-soft">
+              <span className="font-semibold text-ink">
+                {l.libelle} · {l.saison}
+              </span>{" "}
+              — {phraseRaison(l.raison)}
+            </p>
+          ))}
+          {!explication.lignes.length && <p className="text-[12px] text-ink-soft">Aucun style exposé déclaré : la pièce ne concourt à aucune capsule.</p>}
+          {explication.stylesNonDeclares.length > 0 && (
+            <p className="text-[12px] leading-[1.45] text-muted-3">Styles non déclarés, où elle ne concourt pas : {explication.stylesNonDeclares.join(", ")}.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
