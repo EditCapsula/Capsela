@@ -22,7 +22,7 @@ if (typeof document !== "undefined" && Capacitor.getPlatform() === "ios") {
 }
 import { arreterPublicite, demarrerPublicite } from "@/lib/publicite";
 import { ecouterToucherNotification, synchroniserNotifications } from "@/lib/notifications";
-import { notificationsDesValises, notifPolitiqueConfidentialite, notifProfilACompleter, prevenirDeLaPolitique } from "@/lib/centreNotifications";
+import { anneeEditionFetes, notifEditionFetes, notificationsDesValises, notifPolitiqueConfidentialite, notifProfilACompleter, prevenirDeLaPolitique } from "@/lib/centreNotifications";
 import { actualiserNotificationsDuProfil, demarrerNotifications, noterNotifications } from "@/lib/notificationsStore";
 import { prochaineActionProfil } from "@/lib/profile";
 import { jourLocal } from "@/lib/outfitFeedback";
@@ -79,7 +79,8 @@ import { readConsent, subscribeConsent, type ConsentState } from "@/lib/consent"
 import ChargementApp from "./ChargementApp";
 import ConfirmationAjout from "./ConfirmationAjout";
 import { ecranARestaurer, memoriserEcran } from "@/lib/ecranRestaure";
-import { initialiserLangue } from "@/lib/langue";
+import { initialiserLangue, langue } from "@/lib/langue";
+import { editionFetesOuverte } from "@/lib/editionFetes";
 import { actualiserTextesApp } from "@/lib/textesAppDonnees";
 import { FOND_CREME, poserFondSysteme } from "@/lib/fondSysteme";
 import VisiteGuidee from "./VisiteGuidee";
@@ -148,6 +149,12 @@ function Screens() {
   useEffect(() => {
     if (connecte && prevenirDeLaPolitique(inscritLe)) noterNotifications(notifPolitiqueConfidentialite());
   }, [connecte, inscritLe]);
+
+  // L'ÉDITION FÊTES ANNONCÉE (16/12/2026) : une fois par édition, pendant son ouverture, dans la langue de l'app.
+  useEffect(() => {
+    const maintenant = new Date();
+    if (connecte && editionFetesOuverte(maintenant)) noterNotifications(notifEditionFetes(anneeEditionFetes(maintenant), langue()));
+  }, [connecte]);
 
   // LA MISE À JOUR DE L'APP (17/11/2026, miseAJour.ts) : dans l'app seulement, une fois connecté ; une version plus récente dans le
   // store devient une notification (une par version) qui ouvre la fiche du store. Sans donnée (avant la migration 0065) : rien.

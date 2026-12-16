@@ -84,6 +84,9 @@ export default function NotificationsScreen() {
         return actions.goPlanifier();
       case "profil":
         return actions.goProfile();
+      // L'annonce de l'édition fêtes (16/12/2026) : l'édition elle-même.
+      case "fetes":
+        return actions.go("fetes");
       // La politique de confidentialité mise à jour (10/12/2026) : l'écran légal, document ouvert.
       case "legal":
         actions.goLegal();

@@ -33,7 +33,8 @@ export type TypeNotification =
   | "valise_prete"
   | "valise_preparatifs"
   | "mise_a_jour"
-  | "politique_confidentialite";
+  | "politique_confidentialite"
+  | "edition_fetes";
 
 export interface NotificationCapsela {
   /** Identifiant du compte (uuid) ou local (« local-… ») tant qu'elle n'y est pas. */
@@ -326,3 +327,26 @@ export const notifPolitiqueConfidentialite = (version: string = VERSION_POLITIQU
   cible: "legal:confidentialite",
   meta: { version },
 });
+
+/**
+ * L'ÉDITION FÊTES EST OUVERTE (16/12/2026, demandé : « prévoir de nouvelles notifications pour annoncer l'édition de fêtes en français et
+ * en anglais selon les préférences des utilisateurs »). Une notification par édition (`annee` : l'année de son 1er décembre), écrite
+ * dans la langue de l'app au moment où elle est notée, qui ouvre l'édition (`fetes`). Notée seulement pendant l'ouverture
+ * (editionFetesOuverte, App.tsx) : jamais une annonce d'une édition fermée.
+ */
+export const notifEditionFetes = (annee: number, langue: "fr" | "en"): NouvelleNotification => ({
+  cle: `edition_fetes:${annee}`,
+  type: "edition_fetes",
+  categorie: "conseils",
+  titre: langue === "en" ? "The holiday edition is here" : "L'édition fêtes est arrivée",
+  message:
+    langue === "en"
+      ? "Christmas dinner, New Year's Eve, a holiday party or brunch: choose your occasion and your mood, and Capsela puts together your holiday looks."
+      : "Repas de Noël, réveillon, soirée ou brunch : choisis ton occasion et ton ambiance, Capsela compose tes looks de fêtes.",
+  cible: "fetes",
+  meta: { annee, langue },
+});
+
+/** L'année d'une édition ouverte à cette date : celle du 1er décembre (le 2 janvier appartient à l'édition de l'année d'avant). Pure, testée. */
+export const anneeEditionFetes = (date: Date): number => (date.getMonth() === 0 ? date.getFullYear() - 1 : date.getFullYear());
+
