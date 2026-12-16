@@ -27,6 +27,8 @@ export interface Statistiques {
   valises: number;
   premium_actifs: number;
   premium_par_source: Record<string, number>;
+  /** Les comptes administrateurs et de test, hors des chiffres (migration 0076) ; null avant la migration : tous sont comptés. */
+  comptes_exclus: number | null;
 }
 
 export interface SemaineInscriptions {
@@ -65,6 +67,8 @@ export interface FicheCompte {
   planifications: number;
   valises: number;
   administrateur: boolean;
+  /** Compte de test, exclu des chiffres (migration 0076) ; absent avant la migration. */
+  compte_test?: boolean;
   /** Le profil de style (arbitré le 10/12/2026 ; politique de confidentialité, section 4). */
   genre: string | null;
   morphologie: string | null;
@@ -152,6 +156,7 @@ export function lireStatistiques(): Promise<Lecture<Statistiques>> {
       "comptes", "profils_completes", "actifs_7j", "actifs_30j", "pieces_catalogue", "pieces_gelees", "pieces_dressing",
       "autres_tenues_30j", "tenues_portees", "tenues_portees_30j", "looks", "planifications", "valises", "premium_actifs",
     ] as const) s[k] = nombre(o[k]);
+    s.comptes_exclus = o.comptes_exclus == null ? null : nombre(o.comptes_exclus);
     s.premium_par_source = Object.fromEntries(Object.entries((o.premium_par_source ?? {}) as Record<string, unknown>).map(([k, v]) => [k, nombre(v)]));
     return s;
   });
@@ -274,3 +279,20 @@ export function lireErreursGroupees(heures = 24): Promise<Lecture<GroupeErreurs[
     })
   );
 }
+
+/**
+ * MARQUER UN COMPTE DE TEST (16/12/2026, demandé : « exclus les comptes administrateurs et de test ») : la table `comptes_test`
+ * (migration 0076), écrite par un administrateur seulement. Le compte reste dans la liste ; il sort des chiffres de la vue d'ensemble.
+ */
+export async function marquerCompteTest(id: string, test: boolean): Promise<{ ok: true } | { ok: false; erreur: string }> {
+  if (!isSupabaseConfigured) return { ok: false, erreur: "Supabase n'est pas configuré (mode démo)." };
+  try {
+    const table = getSupabase().from("comptes_test");
+    const { error } = test ? await table.upsert({ user_id: id }) : await table.delete().eq("user_id", id);
+    if (error) return { ok: false, erreur: estFonctionAbsente(error) || /comptes_test/.test(error.message) ? "Migration 0076 à exécuter." : error.message };
+    return { ok: true };
+  } catch {
+    return { ok: false, erreur: "Écriture impossible. Vérifie ta connexion." };
+  }
+}
+
