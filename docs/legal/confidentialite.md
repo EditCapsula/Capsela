@@ -171,11 +171,22 @@ prestataire RevenueCat :
   du système et de l'application). [À VÉRIFIER — liste exacte des données
   collectées par le SDK RevenueCat.]
 
-RevenueCat ne reçoit ni ton nom, ni ton e-mail, ni tes photos, ni ton
-dressing. Apple et Google traitent le paiement en tant que responsables de
-traitement distincts, selon leur propre politique de confidentialité.
+Pour un achat dans l'application, RevenueCat ne reçoit ni ton nom, ni ton
+e-mail, ni tes photos, ni ton dressing. Apple et Google traitent le paiement
+en tant que responsables de traitement distincts, selon leur propre
+politique de confidentialité.
 
-Sur le site, l'abonnement n'est pas encore en vente.
+**Sur le site** (app.capsela.app), l'abonnement se paie par carte bancaire.
+Le paiement est traité par Stripe, par l'intermédiaire de RevenueCat
+(RevenueCat Web Billing) : ils reçoivent l'identifiant de ton compte Capsela,
+l'adresse e-mail que tu saisis au paiement (pour la facture et les e-mails
+de renouvellement), tes données de carte et, si elle est demandée, ton
+adresse de facturation. **Tes données bancaires vont directement à Stripe :
+nous ne les recevons jamais.** Nous recevons, comme pour un achat dans
+l'application, la formule, les dates, le prix et l'état de l'abonnement.
+Stripe traite le paiement selon sa propre politique de confidentialité
+(stripe.com/fr/privacy). [À VÉRIFIER — rôle exact de Stripe et de RevenueCat
+(sous-traitant ou responsable distinct) et transferts hors UE.]
 
 ## 3. Pourquoi, et sur quelle base
 

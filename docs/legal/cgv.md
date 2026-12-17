@@ -1,6 +1,6 @@
 # Conditions générales de vente — Capsela Premium
 
-*Dernière mise à jour : [À COMPLÉTER — date de publication]*
+*Dernière mise à jour : 17 décembre 2026*
 
 ## 1. Objet
 
@@ -37,13 +37,20 @@ peux alors résilier.
 
 ## 4. Souscription et paiement
 
-L'abonnement se souscrit dans l'application, par l'intermédiaire d'Apple
+**Dans l'application**, l'abonnement se souscrit par l'intermédiaire d'Apple
 (App Store, sur iPhone) ou de Google (Google Play, sur Android), qui
-encaissent le paiement selon leurs propres conditions. Capsela n'a jamais
-accès à tes données bancaires. La facturation, le renouvellement et les
-remboursements sont gérés par le store où tu as souscrit.
+encaissent le paiement selon leurs propres conditions. La facturation, le
+renouvellement et les remboursements sont gérés par le store où tu as
+souscrit.
 
-Sur le site, l'abonnement n'est pas encore en vente.
+**Sur le site** (app.capsela.app), l'abonnement se souscrit par carte
+bancaire, depuis ton compte Capsela. Le paiement est traité par Stripe, par
+l'intermédiaire de RevenueCat (RevenueCat Web Billing). Tu acceptes les
+présentes conditions avant de payer, et une facture t'est envoyée par e-mail.
+
+Dans tous les cas, Capsela n'a jamais accès à tes données bancaires.
+L'abonnement est rattaché à ton compte Capsela : souscrit sur le site, il
+ouvre Premium dans les applications, et inversement.
 
 ## 5. Durée, renouvellement, résiliation
 
@@ -51,14 +58,17 @@ Sur le site, l'abonnement n'est pas encore en vente.
   se renouvelle automatiquement pour la même durée.
 - Tu peux le résilier à tout moment. La résiliation prend effet à la fin de la
   période déjà payée : tu gardes Premium jusque-là, aucun prorata n'est dû.
-- La résiliation se fait depuis les réglages d'abonnement du store : sur
-  iPhone, Réglages → ton nom → Abonnements, au plus tard 24 heures avant la
-  fin de la période en cours ; sur Android, Google Play → Paiements et
-  abonnements → Abonnements, avant la fin de la période en cours.
+- La résiliation se fait là où tu as souscrit : sur iPhone, Réglages → ton
+  nom → Abonnements, au plus tard 24 heures avant la fin de la période en
+  cours ; sur Android, Google Play → Paiements et abonnements → Abonnements,
+  avant la fin de la période en cours ; sur le site, « Gérer mon
+  abonnement » sur l'écran Premium, avant la fin de la période en cours.
 - **Supprimer ton compte Capsela ne résilie pas l'abonnement** : résilie-le
-  d'abord chez Apple ou Google, sinon il continue d'être facturé.
+  d'abord chez Apple, chez Google ou depuis « Gérer mon abonnement », sinon
+  il continue d'être facturé.
 - **Formule annuelle** : Apple ou Google te prévient avant son renouvellement,
-  selon ses propres conditions. [À VÉRIFIER — suffisance de cette information au regard
+  selon ses propres conditions ; souscrite sur le site, un e-mail te prévient
+  avant le renouvellement. [À VÉRIFIER — suffisance de cette information au regard
   de l'art. L215-1 du Code de la consommation pour un abonnement vendu par
   l'App Store.]
 
@@ -72,9 +82,10 @@ avoir à te justifier (art. L221-18 du Code de la consommation).
 
 Si tu demandes à profiter de Premium immédiatement, avant la fin de ce délai,
 et que tu te rétractes ensuite, le montant correspondant au service déjà
-fourni reste dû (art. L221-25). L'abonnement étant acheté par un store, le
-remboursement se demande à Apple (reportaproblem.apple.com) ou à Google
-(Google Play → Historique des commandes). [À VÉRIFIER
+fourni reste dû (art. L221-25). Acheté par un store, le remboursement se
+demande à Apple (reportaproblem.apple.com) ou à Google (Google Play →
+Historique des commandes) ; acheté sur le site, il se demande à
+capsela.app@gmail.com. [À VÉRIFIER
 — mécanique exacte avec le juriste, et articulation avec la politique de
 remboursement d'Apple.]
 
@@ -86,7 +97,7 @@ ci-dessous.
 > l'abonnement Capsela Premium souscrit le [date], au nom de [nom], adresse
 > e-mail du compte [e-mail]. Date, signature (si envoi papier).
 
-Le remboursement est effectué par le store, par le même moyen de paiement, dans les 14 jours. [À VÉRIFIER — délai réel des
+Le remboursement est effectué par le même moyen de paiement, dans les 14 jours : par le store pour un achat dans l'application, par Capsela pour un achat sur le site. [À VÉRIFIER — délai réel des
 remboursements d'Apple.]
 
 ## 7. Garanties

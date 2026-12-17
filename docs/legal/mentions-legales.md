@@ -1,6 +1,6 @@
 # Mentions légales
 
-*Dernière mise à jour : [À COMPLÉTER — date de publication]*
+*Dernière mise à jour : 17 décembre 2026*
 
 ## Éditeur
 
@@ -24,6 +24,18 @@ Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis — vercel.
 **Comptes, données et photos**
 Supabase Inc., 970 Toa Payoh North #07-04, Singapour 318992 — supabase.com [À VÉRIFIER]
 Données hébergées dans la région : [À COMPLÉTER — région Supabase du projet].
+
+## Paiement en ligne
+
+Dans les applications iPhone et Android, l'abonnement Capsela Premium est
+encaissé par Apple (App Store) ou Google (Google Play).
+
+Sur le site (app.capsela.app), il est encaissé par Stripe Payments Europe,
+Limited, 1 Grand Canal Street Lower, Grand Canal Dock, Dublin, D02 H210,
+Irlande — stripe.com, par l'intermédiaire de RevenueCat, Inc. (RevenueCat
+Web Billing) — revenuecat.com. [À VÉRIFIER — adresses des prestataires.]
+
+Capsela n'a jamais accès à tes données bancaires.
 
 ## Propriété intellectuelle
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, droitPremiumStore, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
+import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, droitPremiumStore, equivalentMensuel, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
 import { gestionWeb } from "@/lib/achatsWeb";
 import { estAdministrateur } from "@/lib/adminCatalogue";
 import { useAuth } from "@/lib/auth";
@@ -220,7 +220,7 @@ function PremiumSansAchat() {
         />
       </div>
 
-      <div className="scrollarea flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-5">
+      <div className="scrollarea flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-8">
         {/* « Capsela Premium. » dans le bandeau (13/11/2026, tableau validé) ; la promesse passe dans la phrase dessous. */}
         <HeroPremium />
 
@@ -342,7 +342,9 @@ function PremiumSansAchat() {
         )}
       </div>
 
-      <div className="relative flex-shrink-0 px-6 pt-[10px] pb-[18px] border-t border-border">
+      {/* LE PIED FIXE ET LES ZONES SÛRES (17/12/2026) : la barre système d'Android et l'indicateur d'accueil de l'iPhone s'ajoutent à
+          la marge du bas ; le contenu défile au-dessus du pied, jamais dessous, jusqu'aux mentions. */}
+      <div className="relative flex-shrink-0 px-6 pt-[10px] border-t border-border bg-cream" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
         {note && (
           <div
             className="absolute inset-x-6 z-30 pointer-events-none rounded-bloc px-4 py-[13px] text-[12px]"
@@ -417,7 +419,7 @@ function HeroPremium() {
           Ton style, sans limites.
         </div>
         <div className="t-chapeau text-muted-3 mt-[10px]" style={{ textWrap: "pretty" }}>
-          Plus de liberté pour explorer ton dressing, composer tes tenues et révéler ton style au quotidien.
+          Explore toutes les possibilités de ton dressing, imagine de nouvelles associations et affirme ton style chaque jour.
         </div>
       </div>
     </div>
@@ -588,7 +590,7 @@ function PremiumStore() {
         />
       </div>
 
-      <div className="scrollarea flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-5">
+      <div className="scrollarea flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-8">
         <HeroPremium />
         <ListeAvantages />
 
@@ -602,11 +604,30 @@ function PremiumStore() {
             <h2 className="font-serif text-ink text-[24px] leading-[1.1] mt-[30px]">
               Choisis ton <span className="italic text-terracotta">expérience.</span>
             </h2>
-            {formules === "chargement" ? (
-              <div className="mt-[10px] text-[12px] text-muted" role="status">
-                Chargement des formules…
-              </div>
-            ) : liste.length === 0 ? (
+            {formules === "chargement" || liste.length === 0 ? (
+              <>
+                {/* LES CARTES TOUJOURS PRÉSENTES (17/12/2026, brief « Correction finale du parcours ») : pendant le chargement ou si le
+                    store ne répond pas, les deux cartes restent à leur place, sans prix (jamais un prix inventé : il vient du store) et
+                    non sélectionnables ; le message dit ce qui se passe. */}
+                <div className="flex flex-col gap-[10px] mt-[14px]" aria-hidden="true">
+                  {(["Premium annuel", "Premium mensuel"] as const).map((nom, i) => (
+                    <div key={nom} className="rounded-carte px-[18px] border border-border" style={{ paddingTop: i ? 16 : 20, paddingBottom: i ? 16 : 20 }}>
+                      <span className="flex items-start gap-[14px]">
+                        <span className="mt-[3px] w-[20px] h-[20px] flex-shrink-0 rounded-full" style={{ border: "1.5px solid var(--color-cream-dark-soft)" }} />
+                        <span className="flex-1 min-w-0">
+                          <span className="block t-surtitre text-muted">{nom}</span>
+                          <span className={`block mt-[8px] h-[22px] w-[120px] rounded-[6px] bg-warm-bg${formules === "chargement" ? " motion-safe:animate-pulse" : ""}`} />
+                          <span className="block mt-[8px] h-[12px] w-[160px] rounded-[6px] bg-warm-bg" />
+                        </span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {formules === "chargement" ? (
+                  <div className="mt-[10px] text-[12px] text-muted" role="status">
+                    Chargement des formules…
+                  </div>
+                ) : (
               <div className="mt-[10px] text-[12px] text-muted-3 leading-[1.5]">
                 Les formules ne sont pas disponibles pour le moment.{" "}
                 <button type="button" className="text-terracotta underline cursor-pointer" onClick={() => setEssai((n) => n + 1)}>
@@ -614,6 +635,8 @@ function PremiumStore() {
                 </button>
                 {admin && diagnosticAchats() && <span className="block mt-[6px] text-[11px] text-muted break-words">Détail (administration) : {diagnosticAchats()}</span>}
               </div>
+                )}
+              </>
             ) : (
               /* LES DEUX CARTES (17/12/2026, brief) : l'annuelle d'abord et mise en avant (fond blanc cassé, filet bordeaux quand elle est
                  choisie), la mensuelle ensuite. Prix et équivalent mensuel tels que le store les donne (jamais écrits en dur) ; « Meilleure
@@ -659,7 +682,11 @@ function PremiumStore() {
                             {f.prix} <span className="text-[14px] text-muted-3">{annuel ? "/ an" : "/ mois"}</span>
                           </span>
                           <span className="block text-[12px] text-muted-3 mt-[5px]">
-                            {annuel ? (f.prixMensuel ? `Soit ${f.prixMensuel} / mois` : "Facturé une fois par an") : "Facturation mensuelle · Sans engagement"}
+                            {annuel
+                              ? (f.prixMensuel ?? equivalentMensuel(f.prix))
+                                ? `Soit ${f.prixMensuel ?? equivalentMensuel(f.prix)} / mois`
+                                : "Facturé une fois par an"
+                              : "Facturation mensuelle · Sans engagement"}
                           </span>
                         </span>
                       </span>
@@ -676,7 +703,9 @@ function PremiumStore() {
         )}
       </div>
 
-      <div className="relative flex-shrink-0 px-6 pt-[10px] pb-[18px] border-t border-border">
+      {/* LE PIED FIXE ET LES ZONES SÛRES (17/12/2026) : la barre système d'Android et l'indicateur d'accueil de l'iPhone s'ajoutent à
+          la marge du bas ; le contenu défile au-dessus du pied, jamais dessous, jusqu'aux mentions. */}
+      <div className="relative flex-shrink-0 px-6 pt-[10px] border-t border-border bg-cream" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}>
         {message && (
           <div className="mb-[10px] text-[12px] text-ink leading-[1.45] text-center" role="status" aria-live="polite">
             {message}
