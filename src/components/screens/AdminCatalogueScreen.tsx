@@ -5,6 +5,7 @@ import AdminTextes from "@/components/AdminTextes";
 import { SuiviTechnique, Utilisateurs, VueEnsemble } from "@/components/admin/AdminPilotage";
 import { Partenaires } from "@/components/admin/AdminPartenaires";
 import { EditionFetes } from "@/components/admin/AdminFetes";
+import { BacASable } from "@/components/admin/AdminMoteur";
 import { identifiantAbrege, lireComptes, type CompteResume } from "@/lib/adminPilotage";
 import AppHeader from "@/components/AppHeader";
 import BottomSheet from "@/components/BottomSheet";
@@ -81,12 +82,14 @@ import { enregistrerFichierTexte } from "@/lib/exportFichier";
  * Seuls les modules réellement branchés sur des données sont listés : les autres
  * (intelligence mode, affiliation, fonctionnalités) viendront avec leurs données, jamais en coquille vide.
  */
-type Module = "ensemble" | "pieces" | "partenaires" | "fetes" | "utilisateurs" | "textes" | "versions" | "suivi";
+type Module = "ensemble" | "pieces" | "partenaires" | "moteur" | "fetes" | "utilisateurs" | "textes" | "versions" | "suivi";
 const MODULES: { id: Module; groupe: string; titre: string; description: string }[] = [
   { id: "ensemble", groupe: "Pilotage", titre: "Vue d'ensemble", description: "Comptes, activité, Premium, usage et catalogue, en chiffres réels." },
   { id: "pieces", groupe: "Catalogue", titre: "Pièces", description: "Chercher et filtrer les pièces, exporter la liste en CSV, modifier leurs attributs, leur image et leur lien partenaire." },
   // 11/12/2026, demandé : « j'aimerais voir les pièces des partenaires et où elles s'affichent » (AdminPartenaires.tsx).
   { id: "partenaires", groupe: "Catalogue", titre: "Pièces partenaires", description: "Les pièces des marques partenaires, leur stock, et les capsules et écrans où elles apparaissent." },
+  // 17/12/2026, lot 2 (AdminMoteur.tsx, adminBacASable.ts) : le bac à sable des règles.
+  { id: "moteur", groupe: "Catalogue", titre: "Moteur", description: "Le bac à sable des règles : une capsule et des tenues pour un profil, une occasion et une météo, et pourquoi une pièce n'est pas proposée." },
   { id: "utilisateurs", groupe: "Utilisateurs", titre: "Comptes", description: "Les comptes, leur abonnement et leur usage — sans donnée personnelle." },
   // 11/12/2026, demandé : « tu fais l'administration aussi » (AdminFetes.tsx).
   { id: "fetes", groupe: "Contenus", titre: "Édition fêtes", description: "L'état de l'édition, ce que le catalogue lui donne par style et par ambiance, et les pulls de Noël." },
@@ -842,6 +845,8 @@ export default function AdminCatalogueScreen() {
                 <Pieces initiale={pieceOuverte} />
               ) : affiche === "partenaires" ? (
                 <Partenaires onOuvrir={(id) => void lireArticle(id).then((a) => a && ouvrir("pieces", a))} />
+              ) : affiche === "moteur" ? (
+                <BacASable />
               ) : affiche === "fetes" ? (
                 <EditionFetes onOuvrir={(id) => void lireArticle(id).then((a) => a && ouvrir("pieces", a))} />
               ) : affiche === "utilisateurs" ? (
