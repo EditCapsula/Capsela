@@ -151,7 +151,6 @@ interface Formule {
   label: string;
   prix: string;
   sous: string;
-  economie?: string;
 }
 
 /**
@@ -180,7 +179,7 @@ interface Formule {
  * erreur de calcul, et l'écran l'affiche tel quel.
  */
 const FORMULES: Formule[] = [
-  { id: "annuel", label: "Premium annuel", prix: "54,99 € / an", sous: "4,58 € / mois", economie: "Économisez 8 %" },
+  { id: "annuel", label: "Premium annuel", prix: "54,99 € / an", sous: "4,58 € / mois" },
   { id: "mensuel", label: "Premium mensuel", prix: "4,99 € / mois", sous: "Sans engagement" },
 ];
 
@@ -333,14 +332,6 @@ function PremiumSansAchat() {
                     {f.prix}
                   </span>
                   <span className="block text-[11px] text-muted-3 mt-[2px]">{f.sous}</span>
-                  {f.economie && (
-                    <span className="inline-flex items-center gap-[5px] mt-[6px] text-[11px] font-semibold text-terracotta bg-warm-bg border border-sand-border rounded-full px-[9px] py-[3px] whitespace-nowrap">
-                      <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" style={{ display: "block" }}>
-                        <path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z" />
-                      </svg>
-                      {f.economie}
-                    </span>
-                  )}
                 </span>
               </button>
             );
@@ -368,7 +359,6 @@ function PremiumSansAchat() {
             <span className="t-chiffre text-ink whitespace-nowrap">{choisie.prix}</span>
             <span className="text-[11px] text-muted-3 whitespace-nowrap">
               {choisie.sous}
-              {choisie.economie ? ` · ${choisie.economie}` : ""}
             </span>
           </div>
         </div>
