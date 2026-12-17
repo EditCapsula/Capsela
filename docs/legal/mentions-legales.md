@@ -23,7 +23,7 @@ Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis — vercel.
 
 **Comptes, données et photos**
 Supabase Inc., 970 Toa Payoh North #07-04, Singapour 318992 — supabase.com [À VÉRIFIER — la politique de confidentialité de Supabase nomme désormais Supabase Pte. Ltd. ; entité et adresse à confirmer]
-Données hébergées dans la région : [À COMPLÉTER — région Supabase du projet].
+Données hébergées dans l'Union européenne, en Irlande (région Supabase « West EU (Ireland) »).
 
 ## Paiement en ligne
 
