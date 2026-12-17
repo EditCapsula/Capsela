@@ -766,4 +766,8 @@ ${DOCUMENTS_LEGAUX.map((doc) => urlSitemap(`/legal/${doc.slug}`)).join("\n")}
 `;
 writeFileSync(join(DIST, "sitemap.xml"), sitemap);
 writeFileSync(join(DIST, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${absolue("/sitemap.xml")}\n`);
-console.log(`Site construit : 2 accueils, 2 pages marques, ${DOCUMENTS_LEGAUX.length} pages légales, sitemap.xml et robots.txt, dans ${DIST}`);
+// APP-ADS.TXT (17/12/2026, demandé par AdMob : « Configurer un fichier app-ads.txt pour vos applications »). Le compte AdMob de l'app
+// est celui de l'identifiant d'éditeur pub-8810789159045375 (variable ADMOB_APP_ID des builds ; arbitré le même jour : « restons sur
+// celui-ci »). Le fichier se lit à la racine du domaine déclaré comme site du développeur dans les stores.
+writeFileSync(join(DIST, "app-ads.txt"), "google.com, pub-8810789159045375, DIRECT, f08c47fec0942fa0\n");
+console.log(`Site construit : 2 accueils, 2 pages marques, ${DOCUMENTS_LEGAUX.length} pages légales, sitemap.xml, robots.txt et app-ads.txt, dans ${DIST}`);
