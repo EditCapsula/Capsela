@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, droitPremiumStore, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
+import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, droitPremiumStore, equivalentMensuel, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
 import { gestionWeb } from "@/lib/achatsWeb";
 import { estAdministrateur } from "@/lib/adminCatalogue";
 import { useAuth } from "@/lib/auth";
@@ -659,7 +659,11 @@ function PremiumStore() {
                             {f.prix} <span className="text-[14px] text-muted-3">{annuel ? "/ an" : "/ mois"}</span>
                           </span>
                           <span className="block text-[12px] text-muted-3 mt-[5px]">
-                            {annuel ? (f.prixMensuel ? `Soit ${f.prixMensuel} / mois` : "Facturé une fois par an") : "Facturation mensuelle · Sans engagement"}
+                            {annuel
+                              ? (f.prixMensuel ?? equivalentMensuel(f.prix))
+                                ? `Soit ${f.prixMensuel ?? equivalentMensuel(f.prix)} / mois`
+                                : "Facturé une fois par an"
+                              : "Facturation mensuelle · Sans engagement"}
                           </span>
                         </span>
                       </span>

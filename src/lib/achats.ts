@@ -288,6 +288,22 @@ export function montantDuPrix(prix: string | null | undefined): number | null {
 }
 
 /**
+ * L'ÉQUIVALENT MENSUEL D'UN PRIX ANNUEL (17/12/2026, signalé sur le web : « remets la notion de mois pour annuel ») : RevenueCat Web
+ * Billing ne donne pas toujours le prix par mois. Le prix annuel divisé par 12, ARRONDI VERS LE BAS au centime (54,99 € → 4,58 €,
+ * jamais 4,59 € : un prix par mois ne s'arrondit pas dans le sens qui arrange), écrit dans le format du prix (devise, séparateur).
+ * null si le prix ne se lit pas. Pure, testée.
+ */
+export function equivalentMensuel(prixAnnuel: string | null | undefined): string | null {
+  const a = montantDuPrix(prixAnnuel);
+  if (a == null || !prixAnnuel) return null;
+  const centimes = Math.floor(Math.round(a * 100) / 12);
+  const virgule = /\d,\d{1,2}(?!\d)/.test(prixAnnuel);
+  const chiffres = (centimes / 100).toFixed(2).replace(".", virgule ? "," : ".");
+  const forme = prixAnnuel.match(/\d[\d\s\u00a0\u202f.,]*\d|\d/);
+  return forme ? prixAnnuel.replace(forme[0], chiffres) : null;
+}
+
+/**
  * LE BADGE « MEILLEURE VALEUR » (04/12/2026, demandé : « ajoute le badge Meilleure valeur sur l'offre annuelle ») : seulement si
  * l'annuel revient VRAIMENT moins cher par mois que le mensuel, d'après les prix du store. Un prix illisible : pas de badge. Pure, testée.
  */

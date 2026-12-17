@@ -1,4 +1,4 @@
-import type { DureeFormule, FormuleStore, ResultatAchat } from "./achats";
+import { equivalentMensuel, type DureeFormule, type FormuleStore, type ResultatAchat } from "./achats";
 
 /*
  * LES ACHATS SUR LE WEB (17/12/2026, demandé : « prépare l'intégration RevenueCat Web Billing »). Sur app.capsela.app, l'abonnement
@@ -74,7 +74,9 @@ export function formulesWeb(
     out.push({
       duree,
       prix: p.webBillingProduct.currentPrice.formattedPrice,
-      prixMensuel: duree === "annuel" ? p.webBillingProduct.pricePerMonth?.formattedPrice ?? null : null,
+      // Sans prix par mois fourni par RevenueCat : l'annuel divisé par 12, arrondi vers le bas (equivalentMensuel).
+      prixMensuel:
+        duree === "annuel" ? p.webBillingProduct.pricePerMonth?.formattedPrice ?? equivalentMensuel(p.webBillingProduct.currentPrice.formattedPrice) : null,
       paquet: p,
     });
   }

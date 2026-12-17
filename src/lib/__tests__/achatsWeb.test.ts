@@ -31,3 +31,15 @@ describe("RevenueCat Web Billing (17/12/2026)", () => {
     expect(sourceDuStore(undefined)).toBe("app_store");
   });
 });
+
+describe("equivalentMensuel (17/12/2026)", () => {
+  it("54,99 € par an : 4,58 € par mois, arrondi vers le bas", async () => {
+    const { equivalentMensuel } = await import("../achats");
+    expect(equivalentMensuel("54,99 €")).toBe("4,58 €");
+    expect(equivalentMensuel("$59.99")).toBe("$4.99");
+    expect(equivalentMensuel("Gratuit")).toBeNull();
+  });
+  it("une formule annuelle web sans prix par mois reçoit l'équivalent calculé", () => {
+    expect(formulesWeb([paquet("$rc_annual", "54,99 €")])[0].prixMensuel).toBe("4,58 €");
+  });
+});
