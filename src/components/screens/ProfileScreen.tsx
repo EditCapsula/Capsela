@@ -3,6 +3,7 @@
 import { libelleCoupes, libelleMiseEnValeur } from "@/lib/preferencesSilhouette";
 import { useEffect, useRef, useState } from "react";
 import { estAdministrateur } from "@/lib/adminCatalogue";
+import { VERSION_APP } from "@/lib/versionApp";
 import AppHeader from "@/components/AppHeader";
 import {
   GenderModal,
@@ -434,6 +435,9 @@ export default function ProfileScreen() {
       >
         Se déconnecter
       </Button>
+      {/* LA VERSION, AUSSI ICI (17/12/2026, demandé : « indique la version de l'application sur cette page aussi ») : la même ligne que
+          sous « Se déconnecter » dans Réglages (versionApp.ts). */}
+      <div className="text-center text-[11px] text-placeholder mt-[12px]">Capsela · version {VERSION_APP}</div>
 
       {/* « MA CAPSULE » RETIRÉE (27/09/2026) : pièces et looks portés ont leurs
           espaces (Dressing, Journal) ; le profil reste ce que Capsela sait de

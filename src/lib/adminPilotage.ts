@@ -94,7 +94,8 @@ export function lignesRepartition(valeurs: Record<string, number>, total: number
 
 export interface Suivi {
   images: { total: number; reussies: number; echouees: number; cout_estime: number };
-  erreurs_images: { le: string; cle: string; erreur: string }[];
+  /** `pieces` : depuis la migration 0077, les numéros des pièces proposées encore sans image (seules leurs erreurs sont rendues). Absent avant. */
+  erreurs_images: { le: string; cle: string; erreur: string; pieces?: number[] | null }[];
   appels_ia: Record<string, number>;
   administrateurs: number;
 }
