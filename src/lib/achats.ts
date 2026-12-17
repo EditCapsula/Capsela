@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { acheterWeb, CLE_WEB, diagnosticAchatsWeb, droitWeb, lireFormulesWeb } from "./achatsWeb";
 
 /*
  * LES ACHATS INTÉGRÉS (17/11/2026, refus App Review 2.1(b) : « the app includes references to premium but the associated In-App
@@ -33,11 +34,15 @@ const CLE_IOS = process.env.NEXT_PUBLIC_REVENUECAT_IOS_KEY ?? "";
  */
 const CLE_ANDROID = process.env.NEXT_PUBLIC_REVENUECAT_ANDROID_KEY ?? "";
 
-/** Le magasin qui encaisse ici : l'App Store (iOS), Google Play (Android), ou aucun (le site, ou une app sans sa clé). */
-export function magasinIci(): "apple" | "google" | null {
+/**
+ * Le magasin qui encaisse ici : l'App Store (iOS), Google Play (Android), RevenueCat Web Billing (le site, avec sa clé, 17/12/2026,
+ * achatsWeb.ts), ou aucun (une app sans sa clé, ou le site sans la sienne).
+ */
+export function magasinIci(): "apple" | "google" | "web" | null {
   const p = Capacitor.getPlatform();
   if (p === "ios" && CLE_IOS.length > 0) return "apple";
   if (p === "android" && CLE_ANDROID.length > 0) return "google";
+  if (p === "web" && CLE_WEB.length > 0) return "web";
   return null;
 }
 
@@ -112,7 +117,7 @@ let etape: "chargement du module" | "configuration" | "lecture des offres" | nul
  * Premium ne la montre qu'aux comptes administrateurs, sous le message habituel.
  */
 let diagnostic: string | null = null;
-export const diagnosticAchats = (): string | null => diagnostic;
+export const diagnosticAchats = (): string | null => (magasinIci() === "web" ? diagnosticAchatsWeb() : diagnostic);
 const messageDe = (e: unknown): string => {
   if (e && typeof e === "object") {
     const o = e as { code?: unknown; message?: unknown; errorMessage?: unknown; underlyingErrorMessage?: unknown };
@@ -122,6 +127,8 @@ const messageDe = (e: unknown): string => {
 };
 
 export async function configurerAchats(userId: string): Promise<boolean> {
+  // Sur le web, rien à configurer ici : achatsWeb.ts a sa propre instance (le plugin Capacitor n'existe pas dans un navigateur).
+  if (magasinIci() === "web") return false;
   if (!achatsIntegresIci()) {
     diagnostic = `Achats non proposés ici (plateforme ${Capacitor.getPlatform()}, clé Android ${CLE_ANDROID ? "présente" : "absente"}).`;
     return false;
@@ -199,6 +206,7 @@ export async function chargerFormules(userId: string, surReponseTardive?: (f: Fo
 }
 
 async function lireFormules(userId: string): Promise<FormuleStore[] | null> {
+  if (magasinIci() === "web") return lireFormulesWeb(userId);
   if (!(await configurerAchats(userId))) return null;
   try {
     const P = (await chargerModule()).Purchases;
@@ -225,6 +233,7 @@ export type ResultatAchat = "premium" | "annule" | "sans_droit" | "erreur";
 
 /** Achète une formule. « annule » : la personne a fermé la fenêtre du store ; rien n'est dit comme une erreur. */
 export async function acheter(userId: string, formule: FormuleStore): Promise<ResultatAchat> {
+  if (magasinIci() === "web") return acheterWeb(userId, formule, DROIT_PREMIUM);
   if (!(await configurerAchats(userId))) return "erreur";
   try {
     const P = (await chargerModule()).Purchases;
@@ -240,6 +249,10 @@ export async function acheter(userId: string, formule: FormuleStore): Promise<Re
 
 /** Restaure les achats (exigé par Apple, utile sur Google Play) : « premium » si un abonnement actif est retrouvé. */
 export async function restaurer(userId: string): Promise<ResultatAchat> {
+  if (magasinIci() === "web") {
+    const ok = await droitWeb(userId, DROIT_PREMIUM);
+    return ok === null ? "erreur" : ok ? "premium" : "sans_droit";
+  }
   if (!(await configurerAchats(userId))) return "erreur";
   try {
     const P = (await chargerModule()).Purchases;
@@ -252,6 +265,7 @@ export async function restaurer(userId: string): Promise<ResultatAchat> {
 
 /** Le droit Premium d'après RevenueCat, sans attendre que la fonction Supabase ait écrit la table. */
 export async function droitPremiumStore(userId: string): Promise<boolean | null> {
+  if (magasinIci() === "web") return droitWeb(userId, DROIT_PREMIUM);
   if (!(await configurerAchats(userId))) return null;
   try {
     const P = (await chargerModule()).Purchases;

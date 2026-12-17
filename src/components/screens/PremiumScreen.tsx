@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, droitPremiumStore, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
+import { gestionWeb } from "@/lib/achatsWeb";
 import { estAdministrateur } from "@/lib/adminCatalogue";
 import { useAuth } from "@/lib/auth";
 import AppHeader from "@/components/AppHeader";
@@ -482,6 +483,17 @@ const MOTS_DU_STORE = {
     actif: "Ton abonnement Premium est actif. Tu peux le gérer dans Google Play, rubrique Abonnements.",
     ouverture: "Ouverture de Google Play…",
   },
+  // LE WEB (17/12/2026, RevenueCat Web Billing, achatsWeb.ts) : paiement par carte ; la gestion passe par « Gérer mon abonnement »,
+  // affiché sur cette page dès qu'un abonnement web est actif (l'adresse de gestion donnée par RevenueCat).
+  web: {
+    renouvellement:
+      "Abonnement à renouvellement automatique. Le paiement est débité sur ta carte bancaire à la confirmation de l'achat. L'abonnement se renouvelle automatiquement, au même prix et pour la même durée, sauf s'il est annulé avant la fin de la période en cours. Tu peux le gérer ou l'annuler à tout moment depuis « Gérer mon abonnement », sur cette page.",
+    nonConfirme: "Le paiement n'a pas été confirmé. Rien ne t'a été facturé.",
+    aucunAbonnement: "Aucun abonnement actif n'a été trouvé sur ce compte.",
+    injoignable: "Le paiement ne répond pas pour le moment. Réessaie dans un instant.",
+    actif: "Ton abonnement Premium est actif. Tu peux le gérer depuis « Gérer mon abonnement », ci-dessous.",
+    ouverture: "Ouverture du paiement…",
+  },
 } as const;
 const motsDuStore = () => MOTS_DU_STORE[magasinIci() ?? "apple"];
 
@@ -539,6 +551,17 @@ function PremiumStore() {
     };
   }, [userId]);
   const abonnementActif = abonneStore || (dejaPremium && !admin);
+  // « GÉRER MON ABONNEMENT » SUR LE WEB (17/12/2026) : l'adresse de gestion que RevenueCat donne pour un abonnement web actif ; sur iOS
+  // et Android, la gestion reste dans le store (les mentions le disent).
+  const [lienGestion, setLienGestion] = useState<string | null>(null);
+  useEffect(() => {
+    if (!userId || magasinIci() !== "web" || !abonneStore) return;
+    let annule = false;
+    void gestionWeb(userId).then((u) => !annule && setLienGestion(u));
+    return () => {
+      annule = true;
+    };
+  }, [userId, abonneStore]);
 
   const conclure = (r: Awaited<ReturnType<typeof acheter>>, apres: "achat" | "restauration") => {
     if (r === "premium") {
@@ -660,9 +683,16 @@ function PremiumStore() {
           </div>
         )}
         {abonnementActif ? (
-          <Button variante="principal" disabled>
-            Abonnement actif
-          </Button>
+          <>
+            <Button variante="principal" disabled>
+              Abonnement actif
+            </Button>
+            {lienGestion && (
+              <a href={lienGestion} target="_blank" rel="noopener noreferrer" className="block text-center t-lien text-terracotta underline underline-offset-[3px] mt-[8px] min-h-[44px] leading-[44px]">
+                Gérer mon abonnement
+              </a>
+            )}
+          </>
         ) : voirFormules && (
           <Button
             variante="principal"

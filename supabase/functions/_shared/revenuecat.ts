@@ -29,7 +29,7 @@ export interface EvenementRevenueCat {
 }
 
 export type Decision =
-  | { action: "activer"; userId: string; source: "app_store" | "play_store"; expireLe: string | null }
+  | { action: "activer"; userId: string; source: "app_store" | "play_store" | "web"; expireLe: string | null }
   | { action: "retirer"; userIds: string[] }
   | { action: "rien"; raison: string };
 
@@ -42,6 +42,16 @@ function concernePremium(e: EvenementRevenueCat): boolean {
   const ids = e.entitlement_ids ?? (e.entitlement_id ? [e.entitlement_id] : null);
   // Sans liste (événement ancien format), on suppose le seul droit de l'app.
   return !ids || ids.includes(DROIT_PREMIUM);
+}
+
+/**
+ * Le store de l'événement vers la source de premium_access. RC_BILLING (RevenueCat Web Billing) et STRIPE : le web (17/12/2026,
+ * achatsWeb.ts ; la source « web » demande la migration 0079). Tout autre store : l'App Store, comme avant.
+ */
+export function sourceDuStore(store: string | undefined): "app_store" | "play_store" | "web" {
+  if (store === "PLAY_STORE") return "play_store";
+  if (store === "RC_BILLING" || store === "STRIPE") return "web";
+  return "app_store";
 }
 
 export function decisionEvenement(e: EvenementRevenueCat | null | undefined): Decision {
@@ -57,7 +67,7 @@ export function decisionEvenement(e: EvenementRevenueCat | null | undefined): De
   if (e.type === "EXPIRATION") return { action: "retirer", userIds: [userId] };
   if (ACTIVENT.has(e.type)) {
     const ms = typeof e.expiration_at_ms === "number" && Number.isFinite(e.expiration_at_ms) ? e.expiration_at_ms : null;
-    return { action: "activer", userId, source: e.store === "PLAY_STORE" ? "play_store" : "app_store", expireLe: ms ? new Date(ms).toISOString() : null };
+    return { action: "activer", userId, source: sourceDuStore(e.store), expireLe: ms ? new Date(ms).toISOString() : null };
   }
   return { action: "rien", raison: `sans effet (${e.type})` };
 }
