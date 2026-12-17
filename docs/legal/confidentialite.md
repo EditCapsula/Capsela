@@ -231,7 +231,7 @@ d'assistance ou corriger un problème.
 
 | Prestataire | Rôle | Données concernées | Localisation |
 | --- | --- | --- | --- |
-| Supabase Inc. | Comptes, base de données, stockage des photos, fonctions serveur | Toutes les données du compte | [À COMPLÉTER — région du projet] |
+| Supabase Inc. | Comptes, base de données, stockage des photos, fonctions serveur | Toutes les données du compte | Union européenne (Irlande, région « West EU ») |
 | Vercel Inc. | Hébergement du site et de l'application web | Données techniques de connexion | États-Unis |
 | OpenAI [À VÉRIFIER — entité contractante] | Analyse des photos (préremplissage d'une pièce, repérage des pièces d'une tenue, avis de style) ; lecture du nom d'une activité ou d'un événement de valise, ou de l'occasion que tu décris dans Planifier, pour choisir l'occasion de sa tenue ; idées d'activités pour la destination d'une valise | La photo analysée ; pour l'avis, ton style, ta silhouette déclarée, ta palette et ta colorimétrie ; pour une activité, un événement ou une occasion décrite, son seul texte ; pour les idées, le seul nom de la destination — jamais ton nom, ton e-mail ni ton identifiant | États-Unis |
 | Photoroom SAS [À VÉRIFIER — entité et adresse] | Détourage des photos de tes pièces | La photo de la pièce, ou la découpe d'une pièce dans la photo d'une tenue — jamais ton nom, ton e-mail ni ton identifiant | France ; serveurs [À VÉRIFIER — le prestataire n'annonce pas d'hébergement réservé à l'Union européenne] |
