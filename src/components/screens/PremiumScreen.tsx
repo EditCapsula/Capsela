@@ -91,20 +91,20 @@ const G_ETINCELLE = (
 const AVANTAGES: { glyphe: React.ReactNode; titre: string; desc: string; bientot?: boolean }[] = [
   {
     glyphe: G_CINTRE,
-    titre: "Dressing illimité",
-    desc: `Au-delà de ${LIMITE_DRESSING_GRATUIT} pièces, ajoute tout ce que tu possèdes sans compter.`,
+    titre: "Un dressing sans limites",
+    desc: `Toute ta garde-robe, sans restriction : ajoute autant de pièces que tu le souhaites. Sans abonnement, ${LIMITE_DRESSING_GRATUIT} pièces.`,
   },
   // « Planifier une tenue » retiré le 17/10/2026 (décidé) : la planification de tenues est gratuite. La valise est gratuite depuis le 30/10/2026 (décidé) : retirée de la liste.
   {
     glyphe: G_ETINCELLE,
-    titre: "Tenues sans limite",
-    desc: `Génère autant de tenues que tu veux. Sans abonnement, ${GENERATIONS_GRATUITES_PAR_JOUR} par jour.`,
+    titre: "L'inspiration au quotidien",
+    desc: `Explore de nouvelles associations et compose autant de tenues que tu veux. Sans abonnement, ${GENERATIONS_GRATUITES_PAR_JOUR} par jour.`,
   },
   // Les valises au-delà de deux (23/11/2026, premium.ts) : la préparation reste gratuite, le nombre de valises gardées est limité.
   {
     glyphe: G_VALISE,
-    titre: "Valises sans limite",
-    desc: `Garde toutes tes valises. Sans abonnement, ${LIMITE_VALISES_GRATUITES} à la fois.`,
+    titre: "Toutes tes valises",
+    desc: `Prépare tes escapades sans limite de création. Sans abonnement, ${LIMITE_VALISES_GRATUITES} valises à la fois.`,
   },
   // La mise à plat sans limite (23/11/2026 ; 2 pièces en offre gratuite) : promise seulement quand elle existe dans l'app
   // (MISE_A_PLAT_DISPONIBLE, plan Photoroom Plus).
@@ -122,7 +122,7 @@ const AVANTAGES: { glyphe: React.ReactNode; titre: string; desc: string; bientot
   {
     glyphe: G_REGARD,
     titre: "L'œil de Capsela", // renommé le 30/10/2026 (avant : « Avis de styliste »)
-    desc: "Montre ta tenue à Capsela : ce qui fonctionne, ce que tu peux ajuster.",
+    desc: "Analyse tes tenues, découvre ce qui te met en valeur et affine ton style.",
   },
   // Premium depuis le 30/10/2026 (décidé : « la fonctionnalité ticket de caisse est premium »), LIRE_TICKET dans autorisations.ts.
   // Masqué tant que le ticket l'est (TICKET_DE_CAISSE_VISIBLE, 16/11/2026) : l'écran ne promet pas ce que l'app ne montre pas.
@@ -213,9 +213,7 @@ function PremiumSansAchat() {
 
       <div className="scrollarea flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-5">
         {/* « Capsela Premium. » dans le bandeau (13/11/2026, tableau validé) ; la promesse passe dans la phrase dessous. */}
-        <div className="t-chapeau text-muted-3" style={{ textWrap: "pretty" }}>
-          Un peu plus de place, un peu d&apos;avance : des outils pour aller plus loin avec ta garde-robe.
-        </div>
+        <HeroPremium />
 
         {/* « CE QUE TU VOULAIS FAIRE » (maquette Premium Gates). Quelqu'un qui
             arrive ici après avoir touché « Préparer une valise » n'a pas la
@@ -399,24 +397,56 @@ function PremiumSansAchat() {
   );
 }
 
-/** La liste des avantages, partagée par les deux écrans. */
+/*
+ * LA REFONTE ÉDITORIALE (17/12/2026, brief « Refonte UX/UI – Page Capsela Premium ») : une photographie de mode en ouverture, l'accroche
+ * en Bodoni italique, les avantages numérotés comme les rubriques d'un magazine, des séparateurs fins et de l'air. Les textes des
+ * avantages suivent le brief, corrigés là où il décrivait la limite GRATUITE comme un avantage (« jusqu'à 2 tenues par jour »,
+ * « jusqu'à 2 valises ») : Premium les lève, l'écran le dit, et rappelle la limite sans abonnement. La logique d'achat ne change pas.
+ */
+/** L'ouverture : la photographie éditoriale (assets de l'app, /editorial), l'accroche et la promesse. */
+function HeroPremium() {
+  return (
+    <div className="-mx-6">
+      <div className="relative h-[230px] overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/editorial/capsela_editorial_capsule.webp" alt="" className="w-full h-full object-cover object-[50%_35%]" />
+        <div className="absolute inset-x-0 bottom-0 h-[90px]" style={{ background: "linear-gradient(to bottom, rgba(251,246,238,0), var(--color-cream))" }} />
+      </div>
+      <div className="px-6 -mt-[18px] relative">
+        <div className="font-serif italic text-terracotta text-[28px] leading-[1.1]" style={{ textWrap: "balance" }}>
+          Ton style, sans limites.
+        </div>
+        <div className="t-chapeau text-muted-3 mt-[10px]" style={{ textWrap: "pretty" }}>
+          Plus de liberté pour explorer ton dressing, composer tes tenues et révéler ton style au quotidien.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** La liste des avantages, partagée par les deux écrans : numérotée, un filet fin entre chaque. */
 function ListeAvantages() {
   return (
-    <div className="mt-[18px]" style={{ borderTop: "1px solid var(--color-border)" }}>
-      {AVANTAGES.map((a) => (
-        <div key={a.titre} className="py-[14px]" style={{ borderBottom: "1px solid var(--color-border)" }}>
-          <div className="flex items-center gap-[9px]">
-            <span className="text-terracotta">
-              <Glyphe>{a.glyphe}</Glyphe>
+    <div className="mt-[26px]">
+      <span className="t-surtitre text-muted">Ce que Premium t&apos;apporte</span>
+      <div className="mt-[10px]" style={{ borderTop: "1px solid var(--color-border)" }}>
+        {AVANTAGES.map((a, i) => (
+          <div key={a.titre} className="flex gap-[14px] py-[16px]" style={{ borderBottom: "1px solid var(--color-border)" }}>
+            <span className="t-chiffre text-terracotta text-[13px] leading-[1.6] w-[20px] flex-shrink-0" aria-hidden="true">
+              {String(i + 1).padStart(2, "0")}
             </span>
-            <div className="t-titre-carte text-ink">{a.titre}</div>
-            {a.bientot && <Badge tone="neutre">Bientôt</Badge>}
+            <div className="min-w-0">
+              <div className="flex items-center gap-[8px]">
+                <div className="t-titre-carte text-ink">{a.titre}</div>
+                {a.bientot && <Badge tone="neutre">Bientôt</Badge>}
+              </div>
+              <div className="text-[12.5px] text-muted-3 leading-[1.55] mt-[4px]" style={{ textWrap: "pretty" }}>
+                {a.desc}
+              </div>
+            </div>
           </div>
-          <div className="text-[12px] text-muted-3 leading-[1.5] mt-1" style={{ textWrap: "pretty" }}>
-            {a.desc}
-          </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
@@ -536,9 +566,7 @@ function PremiumStore() {
       </div>
 
       <div className="scrollarea flex-1 min-h-0 overflow-y-auto px-6 pt-2 pb-5">
-        <div className="t-chapeau text-muted-3" style={{ textWrap: "pretty" }}>
-          Un peu plus de place, un peu d&apos;avance : des outils pour aller plus loin avec ta garde-robe.
-        </div>
+        <HeroPremium />
         <ListeAvantages />
 
         {dejaPremium && (
@@ -548,9 +576,9 @@ function PremiumStore() {
         )}
         {voirFormules && (
           <>
-            <div className="mt-[22px]">
-              <span className="t-surtitre text-muted">Choisis ta formule</span>
-            </div>
+            <h2 className="font-serif text-ink text-[24px] leading-[1.1] mt-[30px]">
+              Choisis ton <span className="italic text-terracotta">expérience.</span>
+            </h2>
             {formules === "chargement" ? (
               <div className="mt-[10px] text-[12px] text-muted" role="status">
                 Chargement des formules…
@@ -564,48 +592,52 @@ function PremiumStore() {
                 {admin && diagnosticAchats() && <span className="block mt-[6px] text-[11px] text-muted break-words">Détail (administration) : {diagnosticAchats()}</span>}
               </div>
             ) : (
-              <div role="radiogroup" aria-label="Formule d'abonnement" className="flex flex-col gap-2 mt-[10px]">
-                {liste.map((f) => {
+              /* LES DEUX CARTES (17/12/2026, brief) : l'annuelle d'abord et mise en avant (fond blanc cassé, filet bordeaux quand elle est
+                 choisie), la mensuelle ensuite. Prix et équivalent mensuel tels que le store les donne (jamais écrits en dur) ; « Meilleure
+                 valeur » seulement si ces prix le montrent (annuelMeilleureValeur). */
+              <div role="radiogroup" aria-label="Formule d'abonnement" className="flex flex-col gap-[10px] mt-[14px]">
+                {[...liste].sort((x, y) => (x.duree === "annuel" ? -1 : y.duree === "annuel" ? 1 : 0)).map((f) => {
                   const on = f.duree === choisie?.duree;
-                  const meilleureValeur = annuelMeilleureValeur(liste);
+                  const annuel = f.duree === "annuel";
+                  const meilleureValeur = annuel && annuelMeilleureValeur(liste);
                   return (
                     <button
                       key={f.duree}
                       role="radio"
                       aria-checked={on}
                       onClick={() => setDuree(f.duree)}
-                      className="w-full flex items-center gap-[13px] text-left rounded-carte px-4 py-3 cursor-pointer transition-colors"
+                      className="relative w-full text-left rounded-carte px-[18px] cursor-pointer transition-colors"
                       style={{
-                        minHeight: 72,
-                        background: on ? "var(--color-card)" : "rgba(251,248,243,.35)",
+                        paddingTop: annuel ? 20 : 16,
+                        paddingBottom: annuel ? 20 : 16,
+                        background: on ? "var(--color-card)" : "transparent",
                         border: on ? "1.5px solid var(--color-terracotta-deep)" : "1px solid var(--color-border)",
+                        boxShadow: on ? "0 6px 18px rgba(80,38,52,.08)" : "none",
                       }}
                     >
-                      <span
-                        aria-hidden="true"
-                        className="w-[22px] h-[22px] flex-shrink-0 rounded-full flex items-center justify-center"
-                        style={{ border: `1.5px solid ${on ? "var(--color-terracotta-deep)" : "var(--color-cream-dark-soft)"}` }}
-                      >
-                        <span className="w-3 h-3 rounded-full" style={{ background: on ? "var(--color-terracotta-deep)" : "transparent" }} />
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="flex items-center gap-[8px] flex-wrap">
-                          <span className="t-label font-semibold" style={{ color: on ? "var(--color-terracotta-deep)" : "var(--color-muted)" }}>
-                            {f.duree === "annuel" ? "Premium annuel" : "Premium mensuel"}
+                      <span className="flex items-start gap-[14px]">
+                        <span
+                          aria-hidden="true"
+                          className="mt-[3px] w-[20px] h-[20px] flex-shrink-0 rounded-full flex items-center justify-center"
+                          style={{ border: `1.5px solid ${on ? "var(--color-terracotta-deep)" : "var(--color-cream-dark-soft)"}` }}
+                        >
+                          <span className="w-[10px] h-[10px] rounded-full" style={{ background: on ? "var(--color-terracotta-deep)" : "transparent" }} />
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className="flex items-center justify-between gap-[8px] flex-wrap">
+                            <span className="t-surtitre" style={{ color: on ? "var(--color-terracotta-deep)" : "var(--color-muted)" }}>
+                              {annuel ? "Premium annuel" : "Premium mensuel"}
+                            </span>
+                            {meilleureValeur && (
+                              <span className="t-cta text-[10px] rounded-full bg-terracotta-deep text-cream px-[9px] py-[3px]">Meilleure valeur</span>
+                            )}
                           </span>
-                          {/* « Meilleure valeur » (04/12/2026) : seulement si les prix du store le montrent (annuelMeilleureValeur). */}
-                          {f.duree === "annuel" && meilleureValeur && (
-                            <span className="t-cta text-[10px] rounded-full bg-terracotta-deep text-cream px-[8px] py-[2px]">Meilleure valeur</span>
-                          )}
-                        </span>
-                        {/* LE PRIX PAR MOIS POUR L'ANNÉE (04/12/2026, demandé en capture : « présente les offres avec le prix par mois pour
-                            l'année ») : l'annuel s'affiche en équivalent mensuel, calculé par le store (pricePerMonthString), et dit son
-                            prix facturé dessous. Sans équivalent connu, son prix à l'année, comme avant. */}
-                        <span className="block t-chiffre mt-[3px] whitespace-nowrap" style={{ color: on ? "var(--color-ink)" : "var(--color-muted-3)" }}>
-                          {f.duree === "annuel" && f.prixMensuel ? `${f.prixMensuel} / mois` : `${f.prix} ${f.duree === "annuel" ? "/ an" : "/ mois"}`}
-                        </span>
-                        <span className="block text-[11px] text-muted-3 mt-[2px]">
-                          {f.duree === "annuel" ? (f.prixMensuel ? `Facturé ${f.prix} par an` : "Facturé une fois par an") : "Facturé chaque mois, sans engagement"}
+                          <span className="block t-chiffre mt-[6px] text-ink" style={{ fontSize: annuel ? 26 : 22, lineHeight: 1.1 }}>
+                            {f.prix} <span className="text-[14px] text-muted-3">{annuel ? "/ an" : "/ mois"}</span>
+                          </span>
+                          <span className="block text-[12px] text-muted-3 mt-[5px]">
+                            {annuel ? (f.prixMensuel ? `Soit ${f.prixMensuel} / mois` : "Facturé une fois par an") : "Facturation mensuelle · Sans engagement"}
+                          </span>
                         </span>
                       </span>
                     </button>
@@ -642,7 +674,7 @@ function PremiumStore() {
               setOccupe(null);
             }}
           >
-            {occupe === "achat" ? motsDuStore().ouverture : choisie ? `S'abonner · ${choisie.prix} ${choisie.duree === "annuel" ? "/ an" : "/ mois"}` : "S'abonner"}
+            {occupe === "achat" ? motsDuStore().ouverture : choisie ? `Accéder à Premium · ${choisie.prix} ${choisie.duree === "annuel" ? "/ an" : "/ mois"}` : "Accéder à Premium"}
           </Button>
         )}
         <div className="flex items-center justify-center flex-wrap mt-[4px]">
