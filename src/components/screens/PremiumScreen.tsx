@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, droitPremiumStore, economieAnnuelle, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
+import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, droitPremiumStore, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
 import { estAdministrateur } from "@/lib/adminCatalogue";
 import { useAuth } from "@/lib/auth";
 import AppHeader from "@/components/AppHeader";
@@ -529,7 +529,6 @@ function PremiumStore() {
   }, [userId, cle]);
 
   const liste = Array.isArray(formules) ? formules : [];
-  const economie = economieAnnuelle(liste);
   const choisie = liste.find((f) => f.duree === duree) ?? liste[0] ?? null;
   const dejaPremium = etatPremium === "premium";
   // LES FORMULES POUR L'ADMINISTRATION (16/12/2026, demandé : tester l'achat Google sans retirer son propre accès Premium). Un compte
@@ -649,10 +648,6 @@ function PremiumStore() {
                           <span className="block text-[12px] text-muted-3 mt-[5px]">
                             {annuel ? (f.prixMensuel ? `Soit ${f.prixMensuel} / mois` : "Facturé une fois par an") : "Facturation mensuelle · Sans engagement"}
                           </span>
-                          {/* L'ÉCONOMIE (17/12/2026, brief) : calculée sur les prix du store (economieAnnuelle), absente s'ils ne se lisent pas. */}
-                          {annuel && economie && (
-                            <span className="block text-[11px] text-muted leading-[1.45] mt-[6px]">{`Économise ${economie} par rapport au paiement mensuel sur 12 mois.`}</span>
-                          )}
                         </span>
                       </span>
                     </button>

@@ -274,25 +274,6 @@ export function montantDuPrix(prix: string | null | undefined): number | null {
 }
 
 /**
- * L'ÉCONOMIE DE L'ANNUEL (17/12/2026, brief Premium : « Économise 4,89 € par rapport au paiement mensuel sur 12 mois ») : douze
- * mensualités moins le prix annuel, d'après les prix du store, écrite dans le format du prix annuel (sa devise, son séparateur décimal).
- * null si un prix ne se lit pas ou si l'annuel n'est pas moins cher : jamais un chiffre inventé. Pure, testée.
- */
-export function economieAnnuelle(formules: readonly FormuleStore[]): string | null {
-  const annuel = formules.find((f) => f.duree === "annuel");
-  const mensuel = formules.find((f) => f.duree === "mensuel");
-  const a = montantDuPrix(annuel?.prix);
-  const m = montantDuPrix(mensuel?.prix);
-  if (a == null || m == null || !annuel) return null;
-  const centimes = Math.round(m * 1200) - Math.round(a * 100);
-  if (centimes <= 0) return null;
-  const virgule = /\d,\d{1,2}(?!\d)/.test(annuel.prix);
-  const chiffres = (centimes / 100).toFixed(2).replace(".", virgule ? "," : ".");
-  const forme = annuel.prix.match(/\d[\d\s\u00a0\u202f.,]*\d|\d/);
-  return forme ? annuel.prix.replace(forme[0], chiffres) : null;
-}
-
-/**
  * LE BADGE « MEILLEURE VALEUR » (04/12/2026, demandé : « ajoute le badge Meilleure valeur sur l'offre annuelle ») : seulement si
  * l'annuel revient VRAIMENT moins cher par mois que le mensuel, d'après les prix du store. Un prix illisible : pas de badge. Pure, testée.
  */
