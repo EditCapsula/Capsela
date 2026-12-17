@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, droitPremiumStore, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
+import { achatsIntegresIci, acheter, annuelMeilleureValeur, chargerFormules, diagnosticAchats, droitPremiumStore, economieAnnuelle, magasinIci, restaurer, type FormuleStore } from "@/lib/achats";
 import { estAdministrateur } from "@/lib/adminCatalogue";
 import { useAuth } from "@/lib/auth";
 import AppHeader from "@/components/AppHeader";
@@ -88,23 +88,31 @@ const G_ETINCELLE = (
   </>
 );
 
-const AVANTAGES: { glyphe: React.ReactNode; titre: string; desc: string; bientot?: boolean }[] = [
+/*
+ * LES LIMITES GRATUITES À PART (17/12/2026, passe finale du brief Premium : « ne plus intégrer les limites gratuites dans les mêmes
+ * phrases que les avantages Premium ») : `limite` s'affiche en mention secondaire, plus petite et en gris chaud, sous la description.
+ * Les nombres viennent des constantes des règles (premium.ts, miseAPlat.ts) : jamais écrits en dur.
+ */
+const AVANTAGES: { glyphe: React.ReactNode; titre: string; desc: string; limite?: string; bientot?: boolean }[] = [
   {
     glyphe: G_CINTRE,
     titre: "Un dressing sans limites",
-    desc: `Toute ta garde-robe, sans restriction : ajoute autant de pièces que tu le souhaites. Sans abonnement, ${LIMITE_DRESSING_GRATUIT} pièces.`,
+    desc: "Ajoute toutes les pièces de ta garde-robe, sans aucune restriction.",
+    limite: `Version gratuite : jusqu'à ${LIMITE_DRESSING_GRATUIT} pièces.`,
   },
   // « Planifier une tenue » retiré le 17/10/2026 (décidé) : la planification de tenues est gratuite. La valise est gratuite depuis le 30/10/2026 (décidé) : retirée de la liste.
   {
     glyphe: G_ETINCELLE,
     titre: "L'inspiration au quotidien",
-    desc: `Explore de nouvelles associations et compose autant de tenues que tu veux. Sans abonnement, ${GENERATIONS_GRATUITES_PAR_JOUR} par jour.`,
+    desc: "Génère autant de tenues que tu le souhaites et explore toutes les possibilités de ton dressing.",
+    limite: `Version gratuite : ${GENERATIONS_GRATUITES_PAR_JOUR} tenues par jour.`,
   },
   // Les valises au-delà de deux (23/11/2026, premium.ts) : la préparation reste gratuite, le nombre de valises gardées est limité.
   {
     glyphe: G_VALISE,
     titre: "Toutes tes valises",
-    desc: `Prépare tes escapades sans limite de création. Sans abonnement, ${LIMITE_VALISES_GRATUITES} valises à la fois.`,
+    desc: "Prépare tes escapades, crée autant de valises que tu le souhaites et conserve toutes tes sélections.",
+    limite: `Version gratuite : jusqu'à ${LIMITE_VALISES_GRATUITES} valises simultanées.`,
   },
   // La mise à plat sans limite (23/11/2026 ; 2 pièces en offre gratuite) : promise seulement quand elle existe dans l'app
   // (MISE_A_PLAT_DISPONIBLE, plan Photoroom Plus).
@@ -113,7 +121,8 @@ const AVANTAGES: { glyphe: React.ReactNode; titre: string; desc: string; bientot
         {
           glyphe: G_CINTRE,
           titre: "Mise à plat sans limite",
-          desc: `Transforme la photo d'une pièce portée en visuel à plat. Sans abonnement, ${LIMITE_MISES_A_PLAT_GRATUITES} mises à plat offertes.`,
+          desc: "Transforme la photo d'une pièce portée en visuel à plat.",
+          limite: `Version gratuite : ${LIMITE_MISES_A_PLAT_GRATUITES} mises à plat offertes.`,
         },
       ]
     : []),
@@ -121,8 +130,8 @@ const AVANTAGES: { glyphe: React.ReactNode; titre: string; desc: string; bientot
   // il n'est donc jamais « bientôt ». Même promesse que la carte de l'accueil.
   {
     glyphe: G_REGARD,
-    titre: "L'œil de Capsela", // renommé le 30/10/2026 (avant : « Avis de styliste »)
-    desc: "Analyse tes tenues, découvre ce qui te met en valeur et affine ton style.",
+    titre: "L'œil de Capsela", // renommé le 30/10/2026 (avant : « Avis de styliste ») ; gardé le 17/12/2026 (« garde l'œil de Capsela »)
+    desc: "Prends du recul sur tes looks. Analyse tes tenues et découvre comment mieux valoriser ton style.",
   },
   // Premium depuis le 30/10/2026 (décidé : « la fonctionnalité ticket de caisse est premium »), LIRE_TICKET dans autorisations.ts.
   // Masqué tant que le ticket l'est (TICKET_DE_CAISSE_VISIBLE, 16/11/2026) : l'écran ne promet pas ce que l'app ne montre pas.
@@ -443,6 +452,7 @@ function ListeAvantages() {
               <div className="text-[12.5px] text-muted-3 leading-[1.55] mt-[4px]" style={{ textWrap: "pretty" }}>
                 {a.desc}
               </div>
+              {a.limite && <div className="text-[11px] text-muted leading-[1.45] mt-[8px]">{a.limite}</div>}
             </div>
           </div>
         ))}
@@ -519,6 +529,7 @@ function PremiumStore() {
   }, [userId, cle]);
 
   const liste = Array.isArray(formules) ? formules : [];
+  const economie = economieAnnuelle(liste);
   const choisie = liste.find((f) => f.duree === duree) ?? liste[0] ?? null;
   const dejaPremium = etatPremium === "premium";
   // LES FORMULES POUR L'ADMINISTRATION (16/12/2026, demandé : tester l'achat Google sans retirer son propre accès Premium). Un compte
@@ -638,6 +649,10 @@ function PremiumStore() {
                           <span className="block text-[12px] text-muted-3 mt-[5px]">
                             {annuel ? (f.prixMensuel ? `Soit ${f.prixMensuel} / mois` : "Facturé une fois par an") : "Facturation mensuelle · Sans engagement"}
                           </span>
+                          {/* L'ÉCONOMIE (17/12/2026, brief) : calculée sur les prix du store (economieAnnuelle), absente s'ils ne se lisent pas. */}
+                          {annuel && economie && (
+                            <span className="block text-[11px] text-muted leading-[1.45] mt-[6px]">{`Économise ${economie} par rapport au paiement mensuel sur 12 mois.`}</span>
+                          )}
                         </span>
                       </span>
                     </button>
@@ -645,7 +660,8 @@ function PremiumStore() {
                 })}
               </div>
             )}
-            <div className="text-[11px] text-muted leading-[1.5] mt-[14px]" style={{ textWrap: "pretty" }}>
+            {/* Les mentions du store de la plateforme (MOTS_DU_STORE, magasinIci) : Apple sur iOS, Google Play sur Android, jamais l'un pour l'autre. */}
+            <div className="text-[10.5px] text-muted leading-[1.65] mt-[16px]" style={{ textWrap: "pretty" }}>
               {motsDuStore().renouvellement}
             </div>
           </>
