@@ -588,22 +588,35 @@ export function SuiviTechnique() {
               <p className="text-[13px] text-muted-3">Aucun appel sur la période.</p>
             )}
           </Section>
-          <Section titre="Dernières erreurs de génération">
-            {suivi.donnees.erreurs_images.length ? (
-              <Card className="overflow-hidden">
-                {suivi.donnees.erreurs_images.map((e, i) => (
-                  <div key={i} className="px-4 py-[10px] border-b border-divider last:border-b-0">
-                    <div className="text-[11.5px] text-muted-3 tabular-nums">
-                      {date(e.le)} · {e.cle}
-                    </div>
-                    <div className="text-[12.5px] text-ink mt-[2px] break-words">{e.erreur || "Sans message"}</div>
-                  </div>
-                ))}
-              </Card>
-            ) : (
-              <p className="text-[13px] text-muted-3">Aucune erreur sur la période.</p>
-            )}
-          </Section>
+          {/* LES ERREURS DES PIÈCES ENCORE SANS IMAGE (17/12/2026, demandé ; migration 0077) : la base ne rend plus que le dernier échec
+              d'une clé dont une pièce proposée n'a toujours pas d'image, avec ses numéros. Avant la migration, les 20 derniers échecs,
+              sous leur ancien titre : la liste n'affirme rien de faux. */}
+          {(() => {
+            const filtrees = suivi.donnees.erreurs_images.some((e) => Array.isArray(e.pieces));
+            return (
+              <Section titre={filtrees ? "Pièces encore sans image" : "Dernières erreurs de génération"}>
+                {suivi.donnees.erreurs_images.length ? (
+                  <Card className="overflow-hidden">
+                    {suivi.donnees.erreurs_images.map((e, i) => (
+                      <div key={i} className="px-4 py-[10px] border-b border-divider last:border-b-0">
+                        <div className="text-[11.5px] text-muted-3 tabular-nums">
+                          {date(e.le)} · {e.cle}
+                        </div>
+                        {Array.isArray(e.pieces) && e.pieces.length > 0 && (
+                          <div className="text-[12px] text-ink-soft mt-[2px]">
+                            {e.pieces.length > 1 ? "Pièces" : "Pièce"} n° {e.pieces.join(", ")}
+                          </div>
+                        )}
+                        <div className="text-[12.5px] text-ink mt-[2px] break-words">{e.erreur || "Sans message"}</div>
+                      </div>
+                    ))}
+                  </Card>
+                ) : (
+                  <p className="text-[13px] text-muted-3">Aucune erreur sur la période.</p>
+                )}
+              </Section>
+            );
+          })()}
           <Section titre="Sécurité">
             <Card className="overflow-hidden">
               <LigneFiche libelle="Comptes administrateurs" valeur={chiffre(suivi.donnees.administrateurs)} />
