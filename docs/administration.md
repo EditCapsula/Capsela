@@ -93,3 +93,12 @@ comprises, avec les MÊMES règles que l'écran (`editionFetes.ts`) :
 - la liste des pièces de fête, filtrée (pulls de Noël, chaque ambiance, gelées) ; une pièce s'ouvre dans le module Pièces, où l'on peut
   la dégeler après validation de son visuel.
 - Aucun chiffre d'usage de l'édition : l'app n'en enregistre pas.
+
+## Moteur : le bac à sable des règles (17/12/2026)
+
+Module « Moteur » (`AdminMoteur.tsx`, `adminBacASable.ts`), en lecture seule. Un scénario (genre, style, occasion, température,
+pluie, saison de capsule) et ce que le moteur de l'app en fait sur le vrai catalogue, pièces gelées exclues, pour une personne sans
+dressing : la capsule, jusqu'à six tenues distinctes (« Autres tirages » pour la suite), la formalité obtenue et ce que le moteur a dû
+relâcher (formalité abaissée, occasion élargie), ou pourquoi il n'y a aucune tenue. « Pourquoi pas cette pièce ? » donne, pour une
+pièce, la raison de son absence de la capsule (la même que « Pourquoi ? » des pièces partenaires). Aucune règle ne se modifie d'ici.
+
