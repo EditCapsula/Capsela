@@ -376,7 +376,6 @@ const G_METEO_PETIT = svg(
   </>,
   20
 );
-const G_GOUTTE = svg(<path d="M12 3.5s5.5 6 5.5 10a5.5 5.5 0 0 1-11 0c0-4 5.5-10 5.5-10z" {...trait} />, 19);
 const G_AMPOULE = svg(
   <>
     <path d="M9 17.5h6M10 20.5h4M12 3.5a5.5 5.5 0 0 0-3.3 9.9c.6.5 1 1.2 1 2V16h4.6v-.6c0-.8.4-1.5 1-2A5.5 5.5 0 0 0 12 3.5z" {...trait} />
@@ -3365,7 +3364,19 @@ function Resultat({
   return (
     <>
       {/* 1 · OÙ VAIS-JE ? La destination est le premier élément éditorial. */}
-      <div className="t-surtitre text-muted">{libellePeriode(valise.depart, valise.retour)}</div>
+      {/* L'EN-TÊTE ALLÉGÉ (17/12/2026, proposition C choisie : « il y a beaucoup trop de textes ») : les dates et la météo sur une seule
+          ligne au-dessus de la destination ; la synthèse chiffrée passe dans les onglets, les activités dans « L'esprit du séjour », la
+          carte « Environ N pièces de plus » devient la jauge du bagage et un bouton. Le chiffre des indispensables n'est plus affiché
+          (demandé : « on n'a pas besoin du chiffre pour les indispensables »). */}
+      <div className="t-surtitre text-muted">
+        {[
+          libellePeriode(valise.depart, valise.retour),
+          amplitude ? libelleAmplitude(amplitude) : !previsionAttendue && habituelles ? `${libelleAmplitude(habituelles)} habituels` : null,
+          amplitude && pluie ? "pluie annoncée" : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </div>
       <h1 className="t-display text-terracotta mt-[4px] break-words" style={{ textWrap: "balance" }}>
         {valise.destination}
       </h1>
@@ -3383,54 +3394,6 @@ function Resultat({
         )}
       </div>
       {prete && <div className="t-chapeau text-muted-3 mt-[6px]">{"On a sélectionné les tenues et les indispensables pour ton séjour. À toi de les ajuster\u00a0!"}</div>}
-      {/* LA SYNTHÈSE (30/10/2026) : une ligne, des nombres comptés — tenues, vêtements UNIQUES à emporter (sans les suggestions), indispensables. */}
-      <div className="text-[12px] text-muted mt-[8px]">
-        {[
-          libelleDuree(nbJours),
-          `${looks.length} ${looks.length > 1 ? "tenues" : "tenue"}`,
-          libelleQuantite(totalAEmporter),
-          `${affaires.length} ${affaires.length > 1 ? "indispensables" : "indispensable"}`,
-        ].join(" · ")}
-      </div>
-
-      {/* LES ACTIVITÉS PRÉVUES (07/11/2026, refonte) : les sous-occasions du séjour, une fois chacune, sans le trajet. */}
-      {activitesPrevues.length > 0 && <div className="text-[12px] text-muted-3 leading-[1.45] mt-[4px]">{activitesPrevues.join(" · ")}</div>}
-
-      {/* La météo, compacte : celle de la prévision d'aujourd'hui, pour les jours qu'elle couvre ; hors de son horizon (dates passées ou
-          lointaines), les températures habituelles du lieu que le calcul a reçues, dites comme telles (31/10/2026) — rien d'autre. */}
-      {(amplitude || !previsionAttendue) && (
-        <div className="flex flex-wrap gap-x-5 gap-y-[10px] mt-4 text-[12px] text-ink">
-          {amplitude ? (
-            <>
-              <span className="inline-flex items-center gap-[9px]">
-                <span className="text-terracotta">{G_METEO_PETIT}</span>
-                <span className="leading-[1.25]">
-                  <span className="block text-[13px] font-medium">{libelleAmplitude(amplitude)}</span>
-                  <span className="block text-[11px] text-muted">prévus {libellePeriode(meteosPrevues[0].jour, meteosPrevues[meteosPrevues.length - 1].jour)}</span>
-                </span>
-              </span>
-              <span className="inline-flex items-center gap-[9px]">
-                <span className="text-terracotta">{G_GOUTTE}</span>
-                <span className="text-[13px] font-medium leading-[1.25]">{pluie ? "Pluie annoncée" : "Pas de pluie annoncée"}</span>
-              </span>
-            </>
-          ) : habituelles ? (
-            <span className="inline-flex items-center gap-[9px]">
-              <span className="text-terracotta">{G_METEO_PETIT}</span>
-              <span className="leading-[1.25]">
-                <span className="block text-[13px] font-medium">{libelleAmplitude(habituelles)}</span>
-                <span className="block text-[11px] text-muted">températures habituelles à ces dates</span>
-              </span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-[9px]">
-              <span className="text-muted">{G_METEO_PETIT}</span>
-              <span className="text-[13px] leading-[1.25]">Météo non disponible pour ces dates</span>
-            </span>
-          )}
-        </div>
-      )}
-
       {/* LA MÉTÉO PRÉVUE CONTREDIT DES TENUES (30/11/2026, signalé : sandales et débardeur pour l'Italie par 3 à 5° ; arbitré : B). Seulement sur
           la PRÉVISION du moment (jamais les températures habituelles) et seulement pour un look qu'aucun jour prévu ne permet de porter
           (meteoDuLook.ts, les règles dures du moteur). L'action est celle qui existe : recomposer avec le dressing et la capsule. */}
@@ -3448,37 +3411,34 @@ function Resultat({
         </Card>
       )}
 
-      {/* 3 · EST-ELLE ADAPTÉE ? Dit seulement quand c'est vrai (voir sejourCouvert). */}
-      <div className="mt-4">
-        {/* « Ta valise couvre les besoins de ton séjour » répétait le titre (30/10/2026) : seule l'information utile reste. */}
-        {!sejourCouvert && (
+      {/* 3 · EST-ELLE ADAPTÉE ? Sans tenue complète, on le dit ; sinon la jauge du bagage, et le bouton quand des pièces manquent. */}
+      {!sejourCouvert && looks.length === 0 && (
+        <div className="mt-4">
           <CarteInfo glyphe={G_AMPOULE}>
-            {looks.length === 0
-              ? "Aucune tenue complète avec ces pièces pour l'instant : ajoute des pièces à ton dressing, Capsela composera tes tenues avec elles."
-              : manquePieces > 0
-                ? (
-                  <>
-                    {`Environ ${manquePieces} ${manquePieces > 1 ? "pièces" : "pièce"} de plus compléteraient ton ${nomBagage(valise.bagage)} (rempli à ${tauxRemplissage} %).`}
-                    <button onClick={() => setFeuille({ type: "ajouter" })} className="block mt-[6px] t-lien text-terracotta underline underline-offset-[3px] cursor-pointer">
-                      Trouver dans mon dressing
-                    </button>
-                  </>
-                )
-                : "Une sélection pensée pour ton séjour, ta météo et ton dressing."}
+            Aucune tenue complète avec ces pièces pour l&apos;instant : ajoute des pièces à ton dressing, Capsela composera tes tenues avec elles.
           </CarteInfo>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* LA TAILLE ET LA PROVENANCE (maquette V2, 11/10/2026) : « Valise M · 12 pièces », « Changer », et ce qui vient du dressing ou de
-          la capsule. Les nombres sont ceux de la sélection enregistrée. */}
-      <div className="flex items-center justify-between gap-3 mt-5">
-        <span className="t-titre-ligne text-ink">
-          {NomBagage(valise.bagage)} · {depasse ? "trop plein" : `rempli à ${tauxRemplissage}\u00a0%`}
-        </span>
-        <button onClick={() => setTailleOuverte(true)} className="t-lien text-terracotta underline underline-offset-[3px] cursor-pointer min-h-[44px] flex-shrink-0">
-          Changer
-        </button>
-      </div>
+      {/* LA JAUGE DU BAGAGE (17/12/2026) : sa taille, son remplissage, « Changer ». Les nombres sont ceux de la sélection enregistrée. */}
+      <Card className="mt-4 px-[16px] pt-[12px] pb-[14px]">
+        <div className="flex items-center justify-between gap-3">
+          <span className="t-titre-ligne text-ink min-w-0">
+            {NomBagage(valise.bagage)} · {depasse ? "trop plein" : `${tauxRemplissage}\u00a0%`}
+          </span>
+          <button onClick={() => setTailleOuverte(true)} className="t-lien text-terracotta underline underline-offset-[3px] cursor-pointer min-h-[44px] flex-shrink-0">
+            Changer
+          </button>
+        </div>
+        <div className="h-[8px] rounded-full bg-warm-bg overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, tauxRemplissage)} aria-label="Remplissage du bagage">
+          <div className="h-full rounded-full bg-terracotta-deep" style={{ width: `${Math.min(100, Math.max(depasse ? 100 : tauxRemplissage, 2))}%` }} />
+        </div>
+      </Card>
+      {!sejourCouvert && looks.length > 0 && manquePieces > 0 && (
+        <Button variante="contour" className="mt-3" onClick={() => setFeuille({ type: "ajouter" })}>
+          {`Ajouter ${nbPieces(manquePieces)}`}
+        </Button>
+      )}
       {retourTaille && (
         <div role="status" className="text-[12px] text-ink-soft leading-[1.45] mt-2">
           {retourTaille}
@@ -3524,7 +3484,8 @@ function Resultat({
             { key: "looks", label: `Tenues · ${looks.length}` },
             // « Indispensables · 32 » ne tient pas à côté des autres sous 360 px : « Essentiels », le même onglet. Avec l'onglet Conseils
             // (05/12/2026), sous 385 px : mesuré, la rangée tient tout juste à 390 px.
-            { key: "checklist", label: `${typeof window !== "undefined" && etroit ? "Essentiels" : "Indispensables"} · ${affaires.length}` },
+            // Sans chiffre depuis le 17/12/2026 (demandé : « on n'a pas besoin du chiffre pour les indispensables »).
+            { key: "checklist", label: typeof window !== "undefined" && etroit ? "Essentiels" : "Indispensables" },
             // L'ESPRIT DU SÉJOUR (05/12/2026, cahier des charges de la propriétaire) : les conseils de la valise ont leur onglet, sans
             // compteur ; la note et le rappel, qui allongeaient l'en-tête, n'y sont plus.
             { key: "esprit", label: "L'esprit du séjour" },
@@ -3536,7 +3497,7 @@ function Resultat({
 
       {/* 4 · QU'EST-CE QUE JE VAIS PORTER ? Une grande carte éditoriale à la fois. */}
       {/* L'ESPRIT DU SÉJOUR (05/12/2026) : rédigé pour cette valise (conseilsValise.ts), demandé à l'ouverture de l'onglet. */}
-      {onglet === "esprit" && <EspritDuSejour valise={{ ...valise, looks }} pieces={pieces} nbJours={nbJours} />}
+      {onglet === "esprit" && <EspritDuSejour valise={{ ...valise, looks }} pieces={pieces} nbJours={nbJours} activites={activitesPrevues} />}
 
       {onglet === "looks" && (
         <>
@@ -4229,7 +4190,7 @@ const G_ASSOCIER = svg(
  * pas », « L'art d'associer ». Rédigés par l'IA pour cette valise et contrôlés (conseilsValise.ts) ; une rubrique n'apparaît que si elle
  * a été rédigée. Sans réponse de l'IA : les faits du rappel, tels quels — jamais un conseil générique de remplacement.
  */
-function EspritDuSejour({ valise, pieces, nbJours }: { valise: ValiseGardee; pieces: Item[]; nbJours: number }) {
+function EspritDuSejour({ valise, pieces, nbJours, activites = [] }: { valise: ValiseGardee; pieces: Item[]; nbJours: number; activites?: string[] }) {
   const faits = useMemo(() => rappelsDeLaValise(valise, pieces, nbJours), [valise, pieces, nbJours]);
   const donnees = useMemo(() => donneesConseils(valise, pieces, nbJours, faits), [valise, pieces, nbJours, faits]);
   const cle = JSON.stringify(donnees);
@@ -4268,6 +4229,16 @@ function EspritDuSejour({ valise, pieces, nbJours }: { valise: ValiseGardee; pie
       <div className="text-[12px] text-muted mt-[6px]">
         {valise.destination} · {libellePeriode(valise.depart, valise.retour)}
       </div>
+      {/* LES ACTIVITÉS PRÉVUES (17/12/2026) : sorties de l'en-tête, elles disent ici le contexte du séjour, une pastille chacune. */}
+      {activites.length > 0 && (
+        <ul className="flex flex-wrap gap-[6px] mt-[10px]" aria-label="Activités prévues">
+          {activites.map((a) => (
+            <li key={a} className="text-[12px] text-ink-soft bg-card border border-warm-border rounded-full px-[10px] py-[4px]">
+              {a}
+            </li>
+          ))}
+        </ul>
+      )}
       {enAttente ? (
         <div className="mt-[16px] mb-[14px] flex flex-col gap-[8px]" role="status" aria-label="Rédaction des conseils en cours">
           <span className="h-[10px] rounded-full bg-border w-full motion-safe:animate-pulse" />
