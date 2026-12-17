@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionsSousLeLook } from "@/components/CarrouselHero";
 import { signalerAchat } from "@/components/QuestionAchat";
 import { useContexteRepris, useDefilementRepris, useGarderContexte } from "@/lib/memoireEcrans";
 import { t, tn } from "@/lib/langue";
@@ -76,19 +77,6 @@ function PlusIcon() {
 }
 /** La carte de la tenue (12/11/2026) : 564 px avant, plus la signature stylistique sous le flat lay — le flat lay garde sa hauteur. */
 const HAUTEUR_CARTE = 612;
-/** Une action secondaire de la carte (12/11/2026) : du texte et une icône, sans fond ni contour, 44 px de cible. */
-// Des BOUTONS, pas des liens (24/11/2026, retour d'une testeuse : « renforcer le côté bouton… avec un chevron comme Voir tout mais en
-// gras ») : libellé demi-gras et chevron gras à droite (ChevronAction), à la place des glyphes de tête (♡, ✦, ↻) — les deux ne tenaient
-// pas sur la largeur de la carte. Toujours sans fond ni contour : ils ne rivalisent pas avec « Porter cette tenue ».
-const ACTION_SECONDAIRE =
-  "flex items-center justify-center gap-[4px] min-h-[44px] px-[4px] text-[12px] font-semibold leading-[1.2] text-center text-ink cursor-pointer min-[360px]:whitespace-nowrap disabled:cursor-default disabled:opacity-45";
-function ChevronAction() {
-  return (
-    <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" className="flex-shrink-0 text-terracotta" style={{ display: "block" }}>
-      <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 /**
  * Une pièce proposée pour compléter la tenue (14/10/2026) : sa vignette ouvre la fiche, « Choisir » la met dans la tenue. Une pièce de
  * la capsule garde son traitement de suggestion (atténuée, « Suggérée ») pour ne jamais passer pour une pièce possédée — la seule
@@ -1184,26 +1172,19 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
           {/* LES ACTIONS SECONDAIRES (12/11/2026, brief, 4) : Enregistrer, Avis d'un proche, Autre tenue — sur une ligne, en texte, sans fond
               ni contour : elles ne rivalisent pas avec « Choisir cette tenue ». Mêmes actions et mêmes gardes qu'avant. « Autre tenue » ne
               touche ni aux tenues enregistrées ni à une tenue déjà choisie (inscrite au Journal). */}
-          <div className="flex-shrink-0 flex items-center justify-between gap-1 mt-[6px] px-[2px]">
-            <button
-              type="button"
-              className={ACTION_SECONDAIRE}
-              onClick={() => {
+          {/* LES MÊMES ACTIONS QUE L'ACCUEIL (17/12/2026, demandé) : icône au-dessus du libellé, chevron au bout (ActionsSousLeLook).
+              Mêmes gardes qu'avant : sauvegarde dès 2 pièces, « Autre tenue » d'une tenue planifiée passe à la proposition suivante. */}
+          <div className="flex-shrink-0 mt-[8px]">
+            <ActionsSousLeLook
+              sauvegardee={isOutfitSaved}
+              onSauvegarder={() => {
                 if (!canSaveOutfit) return;
                 if (!isOutfitSaved) annoncerTenueSauvegardee(actions.goLooks);
                 actions.toggleSaveOutfitLook(exterieur ? [exterieur.id] : undefined);
               }}
-              disabled={!canSaveOutfit}
-              title={canSaveOutfit ? undefined : t("Ajoute au moins 2 pièces à cette tenue pour l'enregistrer.")}
-              aria-pressed={isOutfitSaved}
-            >
-              {isOutfitSaved ? t("Enregistrée") : t("Enregistrer")}
-              <ChevronAction />
-            </button>
-            <button
-              type="button"
-              className={ACTION_SECONDAIRE}
-              onClick={() =>
+              sauvegardeDesactivee={!canSaveOutfit}
+              titreSauvegarde={canSaveOutfit ? undefined : t("Ajoute au moins 2 pièces à cette tenue pour l'enregistrer.")}
+              onAvis={() =>
                 decalage > 0
                   ? actions.openOpinionShare({
                       pieceIds: outfitIds,
@@ -1214,27 +1195,10 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
                     })
                   : actions.openOpinionShare()
               }
-            >
-              {t("Avis d'un proche")}
-              <ChevronAction />
-            </button>
-            {planApplique ? (
-              <button type="button" className={ACTION_SECONDAIRE} onClick={actions.voirAutreProposition}>
-                {t("Autre tenue")}
-                <ChevronAction />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={ACTION_SECONDAIRE}
-                onClick={autreTenue}
-                disabled={noCompleteOutfit || tirageEnCours}
-                aria-busy={tirageEnCours}
-              >
-                {t("Autre tenue")}
-                <ChevronAction />
-              </button>
-            )}
+              onAutre={planApplique ? actions.voirAutreProposition : autreTenue}
+              autreDesactive={planApplique ? false : noCompleteOutfit || tirageEnCours}
+              autreOccupe={!planApplique && tirageEnCours}
+            />
           </div>
 
     </>

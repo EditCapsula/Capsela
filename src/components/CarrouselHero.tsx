@@ -54,7 +54,11 @@ export const IconeAvis = () => (
  * LES TROIS ACTIONS SOUS « VOIR LE LOOK » (19/11/2026, option B de l'accueil, arbitrée) : Sauvegarder · Avis d'un proche · Autre tenue,
  * trois colonnes égales, l'icône au-dessus du libellé — sur une ligne, les trois libellés ne tiennent pas à 390 px.
  */
-export function ActionsSousLeLook({ sauvegardee, onSauvegarder, onAvis, onAutre, autreDesactive }: { sauvegardee: boolean; onSauvegarder: () => void; onAvis: () => void; onAutre: () => void; autreDesactive?: boolean }) {
+/*
+ * LES MÊMES SUR LA PAGE TENUE (17/12/2026, demandé : « sur la page Tenues affiche exactement de la même façon les 3 liens que sur la
+ * homepage ») : TenuesScreen rend ce composant ; `sauvegardeDesactivee` y garde la règle « au moins 2 pièces pour sauvegarder ».
+ */
+export function ActionsSousLeLook({ sauvegardee, onSauvegarder, onAvis, onAutre, autreDesactive, sauvegardeDesactivee, titreSauvegarde, autreOccupe }: { sauvegardee: boolean; onSauvegarder: () => void; onAvis: () => void; onAutre: () => void; autreDesactive?: boolean; sauvegardeDesactivee?: boolean; titreSauvegarde?: string; autreOccupe?: boolean }) {
   // Calées par le haut : à 320 px, « Avis d'un proche » passe sur deux lignes ; les icônes restent alignées (mesuré le 19/11/2026).
   // Des BOUTONS (24/11/2026, demandé, comme la page Tenue) : libellé demi-gras à l'encre et chevron gras terracotta au bout du libellé.
   const cellule = "flex-auto min-w-0 flex flex-col items-center justify-start gap-[4px] min-h-[52px] pt-[6px] text-[12px] font-semibold leading-[1.25] text-center text-ink cursor-pointer disabled:opacity-50 motion-safe:transition-transform motion-safe:active:scale-[.97]";
@@ -80,7 +84,7 @@ export function ActionsSousLeLook({ sauvegardee, onSauvegarder, onAvis, onAutre,
     // que « Sauvegarder » et « Autre tenue » laissent libre, et tient sur une ligne dès 360 px. Les deux colonnes des bords ne rétrécissent
     // pas : sous 360 px, seul le libellé du milieu passe sur deux lignes.
     <div className="flex justify-between gap-[6px]" aria-live="polite" data-actions-tenue="">
-      <button type="button" onClick={onSauvegarder} aria-pressed={sauvegardee} className={cellule + " shrink-0"}>
+      <button type="button" onClick={onSauvegarder} aria-pressed={sauvegardee} disabled={sauvegardeDesactivee} title={titreSauvegarde} className={cellule + " shrink-0"}>
         <span className="text-ink">
           <IconeCoeur plein={sauvegardee} />
         </span>
@@ -93,7 +97,7 @@ export function ActionsSousLeLook({ sauvegardee, onSauvegarder, onAvis, onAutre,
         {libelle(t("Avis d'un proche"))}
       </button>
       {/* data-tour : la visite guidée de l'accueil (lib/visites.ts) met en évidence celle de la première slide, affichée à l'arrivée. */}
-      <button type="button" data-tour="accueil-autre-tenue" onClick={onAutre} disabled={autreDesactive} aria-label={t("Propose-moi une autre tenue")} className={cellule + " shrink-0"}>
+      <button type="button" data-tour="accueil-autre-tenue" onClick={onAutre} disabled={autreDesactive} aria-busy={autreOccupe || undefined} aria-label={t("Propose-moi une autre tenue")} className={cellule + " shrink-0"}>
         <span className="text-ink">
           <IconeAutre />
         </span>
