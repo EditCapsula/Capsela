@@ -211,6 +211,7 @@ function Screens() {
   // TOUCHER LA NOTIFICATION OUVRE LA TENUE DU JOUR (17/11/2026, signalé : elle ouvrait la Capsule, l'écran retenu). L'écran est aussi
   // retenu comme écran à rouvrir : quand le toucher LANCE l'app, la décision d'ouverture de session (plus bas) arrive après lui et
   // rouvre l'écran retenu — la tenue, désormais. Le jour revient à aujourd'hui.
+  const fetesDemandees = useRef(false);
   const actionsRef = useRef(actions);
   useEffect(() => {
     actionsRef.current = actions;
@@ -224,6 +225,12 @@ function Screens() {
         if (ECRANS_AVANT_CONNEXION.has(ecranRef.current)) return;
         actionsRef.current.choisirJour(0);
         actionsRef.current.goTenues();
+      }, () => {
+        // Un rappel des fêtes (22/12/2026, rappelsFetes.ts) ouvre l'édition, tant qu'elle est ouverte. Cet écran ne se restaure pas : au
+        // lancement, la demande attend la décision d'ouverture de session, plus bas.
+        if (!editionFetesOuverte(new Date())) return;
+        if (ECRANS_AVANT_CONNEXION.has(ecranRef.current)) fetesDemandees.current = true;
+        else actionsRef.current.go("fetes");
       }),
     []
   );
@@ -273,7 +280,11 @@ function Screens() {
       screen: state.screen,
     });
     if (decision === "questionnaire") actions.goProfileSetup(etapeEnregistree ?? PREMIERE_ETAPE);
-    else if (decision === "accueil") actions.go(ecranARestaurer() ?? "home");
+    else if (decision === "accueil") {
+      const versFetes = fetesDemandees.current;
+      fetesDemandees.current = false;
+      actions.go(versFetes ? "fetes" : (ecranARestaurer() ?? "home"));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, signedIn, justSignedUp, auth.profileLoaded, auth.profilIllisible, profileCompleted, etapeEnregistree, state.screen]);
 
