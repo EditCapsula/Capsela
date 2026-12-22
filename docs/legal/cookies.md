@@ -22,6 +22,7 @@ refusés, mais ne servent à rien d'autre.
 | `capsela.valises.…` (stockage local) | Garder tes valises disponibles sur l'appareil | Jusqu'à leur suppression |
 | `capsela.villesRecentes` (stockage local) | Te reproposer les six dernières villes choisies | Jusqu'à la suppression du compte |
 | `capsela.recommandees.…` (stockage local) | Éviter de te reproposer la tenue des jours précédents | Une quinzaine de jours glissants |
+| `capsela.rappelsFetes` (stockage local, application) | Ne t'envoyer qu'une fois chaque rappel des fêtes | Jusqu'aux fêtes suivantes |
 | `capsela.accords.…` (stockage local) | Ne plus te proposer une association de couleurs écartée | Jusqu'à ce que tu changes d'avis, ou la suppression du compte |
 | `capsela-genre` (stockage local, site de présentation) | Retenir les exemples choisis, Femme ou Homme | Jusqu'à ce que tu effaces les données du site |
 | `capsela-site-consentement` (stockage local, site de présentation) | Retenir ton choix sur la mesure d'audience du site | Six mois, puis la question est reposée |

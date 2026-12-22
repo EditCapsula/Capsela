@@ -25,7 +25,9 @@
 
 import { Capacitor } from "@capacitor/core";
 import { momentRappelReprise, periodesAVenir } from "./conges";
+import { langue } from "./langue";
 import type { ProfilePrefs } from "./profile";
+import { garderRappels, IDS_RAPPELS_FETES, lireRappelsGardes, ouvreLesFetes, rappelsDesFetes } from "./rappelsFetes";
 
 /** Les identifiants des notifications de la tenue du jour : 1 à JOURS_PROGRAMMES, un par jour, remplacés à chaque reprogrammation. */
 export const ID_TENUE_DU_JOUR = 1;
@@ -81,7 +83,7 @@ export function ouvreLaTenueDuJour(id: number | undefined | null): boolean {
  * Écoute le toucher d'une notification ; rend de quoi arrêter l'écoute. Le module garde l'événement jusqu'à ce qu'on l'écoute
  * (retainUntilConsumed) : un toucher qui LANCE l'app est donc reçu même si l'écoute démarre après le chargement.
  */
-export function ecouterToucherNotification(surTenue: () => void): () => void {
+export function ecouterToucherNotification(surTenue: () => void, surFetes: () => void): () => void {
   if (!notificationsDisponiblesIci()) return () => {};
   let fini = false;
   let retirer: (() => void) | null = null;
@@ -89,6 +91,7 @@ export function ecouterToucherNotification(surTenue: () => void): () => void {
     .then(({ LocalNotifications }) =>
       LocalNotifications.addListener("localNotificationActionPerformed", (action) => {
         if (ouvreLaTenueDuJour(action?.notification?.id)) surTenue();
+        else if (ouvreLesFetes(action?.notification?.id)) surFetes();
       })
     )
     .then((h) => {
@@ -123,14 +126,17 @@ export async function synchroniserNotifications(
   try {
     const { LocalNotifications } = await import("@capacitor/local-notifications");
     await LocalNotifications.cancel({
-      notifications: [...Array.from({ length: JOURS_PROGRAMMES }, (_, i) => ({ id: ID_TENUE_DU_JOUR + i })), ...Array.from({ length: NB_REPRISES_MAX }, (_, i) => ({ id: ID_REPRISE_PREMIER + i }))],
+      notifications: [...Array.from({ length: JOURS_PROGRAMMES }, (_, i) => ({ id: ID_TENUE_DU_JOUR + i })), ...Array.from({ length: NB_REPRISES_MAX }, (_, i) => ({ id: ID_REPRISE_PREMIER + i })), ...IDS_RAPPELS_FETES.map((id) => ({ id }))],
     });
     const heure = prefs.notifEnabled ? heureDeNotification(prefs.notifTime) : null;
     const reprises = periodesAVenir(prefs.conges)
       .map((p) => momentRappelReprise(p))
       .filter((d): d is Date => d !== null)
       .slice(0, NB_REPRISES_MAX);
-    if (!heure && reprises.length === 0) return "desactivee";
+    // Les rappels des fêtes (22/12/2026, rappelsFetes.ts) suivent l'interrupteur des notifications : qui l'a coupé n'en reçoit pas.
+    const maintenant = new Date();
+    const fetes = prefs.notifEnabled ? rappelsDesFetes(maintenant, lireRappelsGardes(), langue()) : [];
+    if (!heure && reprises.length === 0 && fetes.length === 0) return "desactivee";
 
     let permission = (await LocalNotifications.checkPermissions())?.display;
     if (permission !== "granted" && demander) permission = (await LocalNotifications.requestPermissions())?.display;
@@ -155,8 +161,10 @@ export async function synchroniserNotifications(
           schedule: { at, allowWhileIdle: true },
           ...commun,
         })),
+        ...fetes.map((r) => ({ id: r.id, title: r.titre, body: r.texte, schedule: { at: r.at, allowWhileIdle: true }, ...commun })),
       ],
     });
+    garderRappels(fetes, maintenant);
     return heure ? "programmee" : "desactivee";
   } catch (e) {
     console.warn("[notifications] programmation impossible", e);
