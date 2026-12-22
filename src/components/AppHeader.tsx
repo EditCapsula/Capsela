@@ -88,6 +88,7 @@ export default function AppHeader({
   const boutonCalendrier = (
     <button
       onClick={actions.goCalendrier}
+      data-tour="calendrier"
       aria-label={rappelValise ? "Ouvrir mon calendrier, un départ approche" : "Ouvrir mon calendrier"}
       className="relative w-[34px] h-[34px] flex items-center justify-center rounded-full text-ink cursor-pointer active:opacity-70 after:absolute after:content-[''] after:-inset-x-[4px] after:-inset-y-[5px]"
     >

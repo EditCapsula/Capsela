@@ -350,7 +350,7 @@ function CartePlanifier({
           {description}
         </span>
         <span className="block text-[12px] text-muted leading-[1.45] mt-[8px]">{ligne}</span>
-        <span className="mt-[16px] flex items-center justify-center min-h-[52px] rounded-full bg-terracotta-deep text-cream t-bouton">{cta}</span>
+        <span data-tour="planifier-creer" className="mt-[16px] flex items-center justify-center min-h-[52px] rounded-full bg-terracotta-deep text-cream t-bouton">{cta}</span>
       </button>
       {children && <div className="border-t border-divider px-[18px] pt-[12px] pb-[8px]">{children}</div>}
     </div>
@@ -1641,7 +1641,7 @@ export default function PlanifierScreen() {
                 sont pas suffisamment visibles »). Le sélecteur à deux segments, discret, devient deux tuiles côte à côte : le visuel
                 éditorial de chacune (celui qui ouvrait sa carte, qui ne le répète plus), son nom et une ligne. La tuile choisie se marque
                 par la bordure terracotta et le fond de sélection, comme les autres choix de l'app ; elle ouvre toujours sa carte dessous. */}
-            <div className="grid grid-cols-2 gap-[10px] mt-5" role="tablist" aria-label="Ce que tu veux planifier">
+            <div data-tour="planifier-entrees" className="grid grid-cols-2 gap-[10px] mt-5" role="tablist" aria-label="Ce que tu veux planifier">
               {(
                 [
                   ["tenue", "Tenue", "Une occasion à venir"],
