@@ -121,14 +121,14 @@ export default function BarreDuJour({
                 <LoadingSpinner size={20} />
               </span>
             )}
-            {/* La météo ouvre les prévisions sur 10 jours (04/12/2026, FeuillePrevisions) ; une tenue passée garde sa météo enregistrée. */}
+            {/* La météo ouvre les prévisions jour par jour (04/12/2026, FeuillePrevisions ; leur nombre suit ce que la prévision couvre) ; une tenue passée garde sa météo enregistrée. */}
             {!enAttente && temp != null && (
               <button
                 type="button"
                 onClick={enRetro ? undefined : () => setPrevisionsOuvertes(true)}
                 disabled={enRetro}
                 className={"inline-flex items-center gap-[6px] whitespace-nowrap min-h-[32px] " + (enRetro ? "cursor-default" : "cursor-pointer")}
-                aria-label={`${degres(temp)}${label ? `, ${libelle(label)}` : ""}${amplitude ? `, de ${degres(amplitude.min)} à ${degres(amplitude.max)}` : ""}${enRetro ? "" : ". Voir les prévisions sur 10 jours"}`}
+                aria-label={`${degres(temp)}${label ? `, ${libelle(label)}` : ""}${amplitude ? `, de ${degres(amplitude.min)} à ${degres(amplitude.max)}` : ""}${enRetro ? "" : ". Voir les prévisions jour par jour"}`}
               >
                 <span aria-hidden="true" className="text-terracotta">
                   <IconeTuile nom={soleil ? "apresmidi" : "nuage"} taille={18} />

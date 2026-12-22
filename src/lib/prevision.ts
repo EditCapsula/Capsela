@@ -71,9 +71,14 @@ export function momentPossible(m: MomentJournee, ecartJours: number, maintenant:
  * moins nombreux (fin de journée, réponse partielle). Cette constante ne sert
  * qu'à ce qu'on peut dire AVANT l'appel ; elle ne le remplace jamais.
  *
- * ═══ 09/2026 : 15 JOURS. La fonction Edge interroge désormais Open-Meteo (16 jours, par heure, journées PLEINES à partir d'aujourd'hui) ;
- * OpenWeather (5 jours, ce qui suit) n'est plus que le repli. Si le repli répond, `joursCouverts` dit le vrai dernier jour couvert et
- * l'écran bascule sur « températures habituelles » au-delà. ═══
+ * ═══ 22/12/2026 : 8 JOURS. La fonction Edge interroge MET Norway à la place d'Open-Meteo (dont l'offre gratuite exclut un usage
+ * commercial ; arbitré par la propriétaire). Sa prévision va de l'heure en cours à environ 9 jours et demi : un point par heure les
+ * ~2,5 premiers jours, puis un toutes les 6 h. Mesuré le 22/12/2026 sur Paris, Bangkok, Bogota, Sydney et Mumbai : J+8 a toujours ses
+ * quatre points de la journée, J+9 n'en a qu'un à trois (sa soirée manque souvent) — 8, pour la même raison que 4 et non 5 en 09/2026.
+ * Au-delà, les températures habituelles (NASA POWER). OpenWeather (5 jours) reste le repli ; s'il répond, `joursCouverts` dit le vrai
+ * dernier jour couvert. ═══
+ *
+ * (Historique) 09/2026 → 22/12/2026 : 15 jours, avec Open-Meteo (16 jours, par heure).
  *
  * (Historique) 4 ET NON 5 (recette du 26/09/2026). Les 40 créneaux couvrent 120 h À
  * PARTIR DE MAINTENANT, pas cinq journées pleines à partir de demain : J+5
@@ -81,7 +86,7 @@ export function momentPossible(m: MomentJournee, ecartJours: number, maintenant:
  * donnée ; demandé à 1 h, presque rien). J+4 l'est toujours. Annoncer J+5
  * dans « Météo prévue » promettait une prévision qui manquait souvent.
  */
-export const HORIZON_PREVISION_JOURS = 15;
+export const HORIZON_PREVISION_JOURS = 8;
 
 const FENETRES: Record<MomentJournee, [number, number]> = {
   Matin: [6, 12],

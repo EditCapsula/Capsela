@@ -1,6 +1,6 @@
 # Mentions légales
 
-*Dernière mise à jour : 17 décembre 2026*
+*Dernière mise à jour : 22 décembre 2026*
 
 ## Éditeur
 
@@ -50,6 +50,10 @@ générales d'utilisation, « Tes contenus »).
 
 Liste des pays : world-countries (mledoze/countries), sous licence Open
 Database License (ODbL).
+
+Prévisions météo : MET Norway (Meteorologisk institutt), sous licence
+Creative Commons BY 4.0. Températures habituelles : NASA Langley Research
+Center, projet POWER. Météo du jour : OpenWeather.
 
 ## Données personnelles
 

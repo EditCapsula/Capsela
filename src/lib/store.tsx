@@ -715,7 +715,7 @@ interface CapselaContextValue {
   sourceMeteo: SourceMeteo;
   /** La météo de la ville tarde (plus de 4 s) : la tenue est composée sur le repli de saison, la réponse est encore attendue. */
   meteoEnRetard: boolean;
-  /** La prévision de la ville de la météo (16 jours, par créneaux de 3 h) ; null tant qu'elle n'a pas répondu (04/12/2026, FeuillePrevisions). */
+  /** La prévision de la ville de la météo (environ 9 jours, MET Norway) ; null tant qu'elle n'a pas répondu (04/12/2026, FeuillePrevisions). */
   previsionVille: Prevision | null;
   /** Météo du jour consulté — celle que la tenue reçoit ; `weather` aujourd'hui (cf. docs/navigation-par-date.md). */
   meteoDuJour: Weather;

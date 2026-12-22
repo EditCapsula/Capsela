@@ -16,7 +16,7 @@ import type { OccasionKey } from "./types";
  */
 
 /**
- * Jours consultables sur l'Accueil et Tenue : 4, comme avant. L'horizon de la prévision est passé à 15 jours (prevision.ts) pour Planifier,
+ * Jours consultables sur l'Accueil et Tenue : 4, comme avant. L'horizon de la prévision est de 8 jours (prevision.ts, MET Norway depuis le 22/12/2026) pour Planifier,
  * Mon planning et la Valise ; la navigation par date de l'Accueil, dessinée pour cinq jours, ne suit pas — décision séparée.
  */
 export const JOUR_MAX = 4;
