@@ -6,6 +6,7 @@
 // Le sujet (le produit, sa couleur, sa matière, sa coupe) est celui de buildImagePrompt, inchangé : un blazer reste un blazer.
 // Seul le gabarit de PRÉSENTATION change — vue du dessus, pose naturelle, fond transparent même pour une pièce claire (le hero
 // est terracotta : un T-shirt blanc s'y détache, contrairement au fond blanc de l'app qui imposait un gris).
+import { opaciteCollants } from "./collants.ts";
 import { buildImagePrompt, type BuiltPrompt, type TrendRule, type VestiaireRow } from "./imagePrompt.ts";
 
 /**
@@ -64,20 +65,9 @@ export function buildHeroImagePrompt(row: VestiaireRow, trend?: TrendRule | null
     .filter((l) => /^No (?!person|model|mannequin|visible body|body parts|hanger|furniture|props|text|logo|brand|additional)/.test(l));
   // LES COLLANTS, DÉPLIÉS À PLAT (16/11/2026, brief « Présentation des collants », photo de référence de la propriétaire : la ceinture
   // repliée en haut, les deux jambes posées à plat l'une à côté de l'autre, les pieds en bas). Le pliage en rectangle, essayé le même jour,
-  // ne se reconnaissait pas. L'opacité suit le DEN du nom : jamais inventée au-delà des données du catalogue.
+  // ne se reconnaissait pas. L'opacité suit le DEN du nom (collants.ts).
   const collants = /collant/i.test(`${row.sous_type ?? ""} ${row.name ?? ""}`);
-  const den = Number((`${row.name ?? ""}`.match(/(\d+)\s*(?:\+|–|-)?\s*(?:\d+\s*)?DEN/i) ?? [])[1] ?? NaN);
-  // LA TEINTE SUIT LE DEN (16/11/2026, arbitré : « des teintes différentes selon les deniers » — la couleur du catalogue reste la même,
-  // seule son intensité perçue change) : d'un voile fumé et transparent à 15–20 DEN jusqu'à un noir profond et mat à 100 DEN et plus.
-  const opacite = !Number.isFinite(den)
-    ? "Keep the exact opacity of the product."
-    : den <= 20
-      ? "Sheer, transparent nylon in a light smoky tint of the product color — clearly the lightest of the range: the surface behind shows through softly, with a light sheen."
-      : den <= 40
-        ? "Semi-opaque, in a veiled, softened shade of the product color — lighter than opaque tights, darker than sheer ones: slightly see-through, the fine knit texture visible."
-        : den <= 80
-          ? "Opaque, in the full matte shade of the product color: dense, even, uniform fabric."
-          : "Very opaque, thick and warm, in the deepest, richest shade of the product color — the darkest of the range: dense, soft, matte knit.";
+  const opacite = opaciteCollants(row.name);
   const presentation = collants
     ? [
         // FORME DE LA PHOTO DE RÉFÉRENCE (16/11/2026) : la première version (« jambes côte à côte, symétriques, ceinture visible »)
