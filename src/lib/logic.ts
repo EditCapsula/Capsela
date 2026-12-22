@@ -2772,16 +2772,24 @@ export function candidatsDeRemplacement(
   soireeHabillee = false,
   /**
    * « REMPLACER » ACCEPTE CE QUE LE TIRAGE ACCEPTE (22/12/2026, signalé une seconde fois : « Aucune autre pièce ne convient » à la place
-   * d'une chemise, par 9°). Deux souplesses du tirage manquaient ici, et vidaient la liste :
+   * d'une chemise, par 9°). Trois souplesses du tirage manquaient ici, et vidaient la liste :
    *  · une pièce légère sous sa température minimale reste possible, une couche ou des collants la complétant (R-B18, R-B19) — ici, si
    *    la tenue les garde ou si la pièce remplacée était déjà dans ce cas ; et si rien d'autre ne convient, un haut ou une robe légers,
    *    « Pour l'extérieur » conseillant déjà la couche ;
+   *  · par temps froid, une maille de rôle « base » vaut un haut (R-S37), et inversement ;
    *  · faute de pièce au plancher de formalité de l'occasion, les paliers de repli (FORMALITY_FALLBACK_CHAIN), un par un.
    * Les autres appels (alerte météo, suggestions, valise) gardent les bornes strictes : ils cherchent une pièce adaptée au temps qu'il fait.
    */
   replis?: ReplisDeRemplacement
 ): Item[] {
   const catGroup = groupeDeRemplacement(cat);
+  // « Remplacer » par temps froid : une maille de rôle « base » peut être le haut principal (R-S37), donc remplacer le haut, et l'inverse
+  // — seulement si la tenue ne garde ni autre haut ni autre maille.
+  const garde = outfitItems.filter((i) => i.id !== pieceId);
+  const hautOuMaille = Boolean(
+    replis && weather && weather.temp <= SEUIL_MANTEAU && TOP_LAYER_CATS.includes(cat) && !garde.some((i) => TOP_LAYER_CATS.includes(i.cat) || i.cat === "robe" || i.cat === "combinaison")
+  );
+  const dansLeGroupe = (i: Item) => (hautOuMaille ? i.cat === "haut" || (i.cat === "pull" && rolePieceOf(i) === "base") : catGroup.includes(i.cat));
   // Signalé le 22/09/2026 : échanger un accessoire empilait « Gourde de sport »
   // trois fois dans la même tenue. `catGroup` regroupe accessoire/bijou/sac,
   // donc une tenue en porte plusieurs à la fois — et seule la pièce échangée
@@ -2791,7 +2799,7 @@ export function candidatsDeRemplacement(
   // lignes. Écarter tout ce que la tenue porte déjà est la seule garantie qui
   // tienne quelle que soit la catégorie.
   const dejaPortees = new Set(outfitItems.filter((i) => i.id !== pieceId).map((i) => i.id));
-  let candidates = pool.filter((i) => catGroup.includes(i.cat) && i.id !== pieceId && !dejaPortees.has(i.id));
+  let candidates = pool.filter((i) => dansLeGroupe(i) && i.id !== pieceId && !dejaPortees.has(i.id));
   // R-S22 — symétrique du tirage : en Cocooning, pas d'écharpe proposée en accessoire.
   if (occasion === "cocooning") candidates = candidates.filter((i) => i.accessoireType !== "Écharpe");
   // R-B26 — symétrique du tirage : sur une robe pull, aucune pièce de la catégorie pull (pull, gilet, cardigan).

@@ -122,6 +122,18 @@ describe("Remplacer accepte ce que le tirage accepte (22/12/2026, signalé une s
     const sport = item({ id: 12, category: "hauts", name: "T-shirt technique", sous_type: "T-shirt", saison_capsule: T, niveau_formalite: "sport", occasions: "sport" });
     expect(pour(actuelle, [actuelle, pantalon, ballerines], [casual, sport], contexte(9, "travail_formel"))).toEqual([casual.id]);
   });
+  it("par temps froid, une maille remplace le seul haut de la capsule ; jamais un gilet, ni par temps doux, ni sur une autre maille", () => {
+    const actuelle = chemise(1, "Chemise satinée colorée", "Prune", null, "habille");
+    const maille = (id: number, name: string, role: string) =>
+      item({ id, category: "pulls_gilets", name, sous_type: "Pull", couleur_dominante: "Noir", saison_capsule: T, niveau_formalite: "business casual", role_piece: role });
+    const pull = maille(14, "Pull jacquard", "base");
+    const gilet = maille(15, "Gilet boutonné", "calque");
+    const look = [actuelle, pantalon, ballerines];
+    expect(pour(actuelle, look, [pull, gilet], contexte(9, "travail_formel"))).toEqual([pull.id]);
+    expect(pour(pull, [pull, pantalon, ballerines], [actuelle], contexte(9, "travail_formel"))).toEqual([actuelle.id]);
+    expect(pour(actuelle, look, [pull], contexte(18, "travail_formel"))).toEqual([]);
+    expect(pour(actuelle, [...look, maille(16, "Pull col V", "base")], [pull], contexte(9, "travail_formel"))).toEqual([]);
+  });
   it("une jupe sous sa température minimale ne remplace pas un pantalon sans collants", () => {
     const actuelle = chemise(1, "Chemise satinée prune", "Prune", 5);
     const jupe = item({ id: 13, category: "jupes", name: "Jupe satinée", couleur_dominante: "Noir", saison_capsule: T, meteo_min_temp: 16 });
