@@ -20,7 +20,14 @@ compte ». Nous supprimons ton compte dans un délai d'un mois et te le
 confirmons par e-mail. Nous pouvons te demander de justifier ton identité si
 un doute existe.
 
-## Ce qui est supprimé
+## Supprimer seulement une partie de tes données
+
+Tu peux effacer une pièce et sa photo, un look, une tenue planifiée ou une
+valise directement dans l'application, sans supprimer ton compte. Pour toute
+autre donnée, écris à capsela.app@gmail.com : nous te répondons dans un délai
+d'un mois.
+
+## Ce qui est supprimé avec ton compte
 
 Tout ce que contient ton compte, immédiatement et sans possibilité de le
 récupérer :
