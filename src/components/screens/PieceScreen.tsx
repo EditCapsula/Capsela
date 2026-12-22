@@ -18,6 +18,8 @@ import { libelleCouche, libelleLongueur } from "@/lib/forme";
 import { libelleSaisons, saisonsDe } from "@/lib/saisons";
 import { participePorte, participePorteMaj } from "@/lib/logic";
 import { useCapsela } from "@/lib/store";
+import { MentionIllustration } from "@/components/PhotoPiece";
+import { t } from "@/lib/langue";
 import { fondPhotoPiece, resolveItemImage } from "@/lib/catalogImages";
 import { dressingPhotoPath, estPhotoMiseAPlat, type CodeMiseAPlat } from "@/lib/dressing";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -331,6 +333,19 @@ export default function PieceScreen({ onFermer }: { onFermer?: () => void } = {}
               {resolvedImage.kind === "placeholder" && active.imageStatus === "generating" && (
                 <span className="absolute inset-0 animate-pulse" style={{ background: "rgba(243,238,229,.35)" }} />
               )}
+              {/* UNE PIÈCE SANS PHOTO (22/12/2026, illustrations.ts) : l'image montrée n'est pas la sienne, la fiche le dit et propose d'ajouter
+                  la vraie. À la place de « Mettre la photo à plat », qui suppose une photo. */}
+              {(resolvedImage.kind === "illustration" || resolvedImage.kind === "placeholder") && (
+                <button
+                  type="button"
+                  onClick={() => actions.startEditItem(active)}
+                  className="absolute left-[18px] bottom-[40px] z-10 h-[40px] px-[14px] rounded-full inline-flex items-center gap-[7px] text-[12.5px] font-medium text-ink cursor-pointer"
+                  style={{ background: "rgba(251,248,243,.94)", border: "1px solid var(--color-border)", boxShadow: "0 2px 8px rgba(29,26,22,.12)" }}
+                >
+                  <CameraIcon /> {t("Ajouter ma photo")}
+                </button>
+              )}
+              {resolvedImage.kind === "illustration" && <MentionIllustration className="right-[18px] bottom-[50px]" />}
               {/* « METTRE LA PHOTO À PLAT » SUR LA PHOTO (14/10/2026, demandé : plus dans le menu « ••• ») : visible dès que la photo n'est pas
                   à plat — personnelle, détourable, pas déjà mise à plat. Même parcours qu'avant (feuille de comparaison, rien n'est remplacé sans accord). */}
               {peutMettreAPlat && (

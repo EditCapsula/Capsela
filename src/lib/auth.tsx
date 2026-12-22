@@ -9,6 +9,7 @@ import { getSupabase, isSupabaseConfigured } from "./supabase";
 import { DEFAULT_PREFS, EMPTY_PROFILE, stylesDuGenre, type Profile } from "./profile";
 import { estTrancheAge, trancheDepuisNaissance, type TrancheAge } from "./ageMinimum";
 import { effacerDonneesLocales } from "./donneesLocales";
+import { synchroniserActualites } from "./actualites";
 import { compteToutJusteCree, consumeSignupIntent, forgetSignupIntent } from "./signupIntent";
 import { lireRetourLien, messageErreurNouveauMotDePasse, PARAM_RECUPERATION } from "./motDePasse";
 import { lireErreurConnexion, urlSansErreur } from "./retourConnexion";
@@ -447,6 +448,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // serveur à ce stade, cet appel échouerait silencieusement sans
       // conséquence si le token est déjà invalidé.
       effacerDonneesLocales(user.id);
+      // L'identifiant de notification du téléphone chez Google part avec le compte (22/12/2026, actualites.ts).
+      void synchroniserActualites(false, false);
       await getSupabase().auth.signOut();
       return true;
     } catch (e) {

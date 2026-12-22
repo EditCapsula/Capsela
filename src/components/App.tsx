@@ -22,6 +22,9 @@ if (typeof document !== "undefined" && Capacitor.getPlatform() === "ios") {
 }
 import { arreterPublicite, demarrerPublicite } from "@/lib/publicite";
 import { ecouterToucherNotification, synchroniserNotifications } from "@/lib/notifications";
+import { ecouterToucherActualite, synchroniserActualites } from "@/lib/actualites";
+import type { Screen } from "@/lib/types";
+import DemandeActualites from "./DemandeActualites";
 import { anneeEditionFetes, notifEditionFetes, notificationsDesValises, notifPolitiqueConfidentialite, notifProfilACompleter, prevenirDeLaPolitique } from "@/lib/centreNotifications";
 import { actualiserNotificationsDuProfil, demarrerNotifications, noterNotifications } from "@/lib/notificationsStore";
 import { prochaineActionProfil } from "@/lib/profile";
@@ -211,7 +214,14 @@ function Screens() {
   // TOUCHER LA NOTIFICATION OUVRE LA TENUE DU JOUR (17/11/2026, signalé : elle ouvrait la Capsule, l'écran retenu). L'écran est aussi
   // retenu comme écran à rouvrir : quand le toucher LANCE l'app, la décision d'ouverture de session (plus bas) arrive après lui et
   // rouvre l'écran retenu — la tenue, désormais. Le jour revient à aujourd'hui.
-  const fetesDemandees = useRef(false);
+  // L'écran demandé par le toucher d'une notification qui LANCE l'app (rappel des fêtes, actualité) : ouvert avec la session.
+  const ecranDemande = useRef<Screen | null>(null);
+  const ouvrirDepuisNotification = useRef((ecran: Screen) => {
+    // L'édition fêtes ne s'ouvre que pendant son ouverture ; un message lu après elle mène à l'accueil.
+    const cible = ecran === "fetes" && !editionFetesOuverte(new Date()) ? "home" : ecran;
+    if (ECRANS_AVANT_CONNEXION.has(ecranRef.current)) ecranDemande.current = cible;
+    else actionsRef.current.go(cible);
+  });
   const actionsRef = useRef(actions);
   useEffect(() => {
     actionsRef.current = actions;
@@ -226,14 +236,18 @@ function Screens() {
         actionsRef.current.choisirJour(0);
         actionsRef.current.goTenues();
       }, () => {
-        // Un rappel des fêtes (22/12/2026, rappelsFetes.ts) ouvre l'édition, tant qu'elle est ouverte. Cet écran ne se restaure pas : au
-        // lancement, la demande attend la décision d'ouverture de session, plus bas.
-        if (!editionFetesOuverte(new Date())) return;
-        if (ECRANS_AVANT_CONNEXION.has(ecranRef.current)) fetesDemandees.current = true;
-        else actionsRef.current.go("fetes");
+        // Un rappel des fêtes (22/12/2026, rappelsFetes.ts) ouvre l'édition.
+        ouvrirDepuisNotification.current("fetes");
       }),
     []
   );
+  // LES ACTUALITÉS DE CAPSELA (22/12/2026, actualites.ts) : le toucher ouvre l'écran choisi dans la console ; le téléphone est remis en
+  // accord avec le choix du compte à chaque ouverture de session, sans jamais demander d'autorisation.
+  useEffect(() => ecouterToucherActualite((ecran) => ouvrirDepuisNotification.current(ecran)), []);
+  const choixActualites = prefsNotif.actualites;
+  useEffect(() => {
+    if (auth.signedIn && profilCompletPub) void synchroniserActualites(choixActualites, false);
+  }, [auth.signedIn, profilCompletPub, choixActualites]);
 
   useEffect(() => {
     const gerer = () => {
@@ -281,9 +295,9 @@ function Screens() {
     });
     if (decision === "questionnaire") actions.goProfileSetup(etapeEnregistree ?? PREMIERE_ETAPE);
     else if (decision === "accueil") {
-      const versFetes = fetesDemandees.current;
-      fetesDemandees.current = false;
-      actions.go(versFetes ? "fetes" : (ecranARestaurer() ?? "home"));
+      const demande = ecranDemande.current;
+      ecranDemande.current = null;
+      actions.go(demande ?? ecranARestaurer() ?? "home");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, signedIn, justSignedUp, auth.profileLoaded, auth.profilIllisible, profileCompleted, etapeEnregistree, state.screen]);
@@ -404,6 +418,7 @@ function Screens() {
       {/* La feuille courte d'une pièce vue dans un look qui ne se modifie pas (13/11/2026). */}
       <FeuillePieceGlobale />
       <QuestionAchat />
+      <DemandeActualites />
       {/* Le message de confirmation, un seul pour toute l'app (« Pièce remplacée », « Annuler »…), 13/11/2026. */}
       <ToastCapsela />
       {/* Les visites guidées (lib/visites.ts) : un seul composant, le seul qui manipule Driver.js. */}

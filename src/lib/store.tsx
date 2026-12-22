@@ -12,6 +12,7 @@ import type { Humeur } from "./humeur";
 import { computeDefaultCapsule, currentSeasonKey, saisonCalendairePour, saisonCapsuleDuJour, CHALEUR_HORS_SAISON, temperatureDeSaison, weatherForDay } from "./capsule";
 import { borneJour, dateDuJour, occasionParDefaut } from "./jourConsulte";
 import { sansPullDeNoelHorsNoel } from "./editionFetes";
+import { avecIllustrations } from "./illustrations";
 import { estPlanValise, loinDeLaValise, looksValiseDuJour, lookSuivantConforme, piecesDeLaValisePourLeJour, selonLaMeteo, valisePeutHabiller, valiseDuJour, PREFIXE_PLAN_VALISE, type ValiseDuJourConsulte } from "./valiseDuJour";
 import { previsionPour, type MeteoMoment, type MomentJournee, type Prevision } from "./prevision";
 import { fetchTenuesPlanifiees, plansDuJour, type TenuePlanifiee } from "./planifier";
@@ -861,7 +862,12 @@ const DELAI_POSITION_MS = 10_000;
 
 export function CapselaProvider({ children }: { children: React.ReactNode }) {
   const { profile, ready, userId } = useAuth();
-  const [state, setState] = useState<AppState>(buildInitialState);
+  const [etat, setState] = useState<AppState>(buildInitialState);
+  const [vestiairePool, setVestiairePool] = useState<CatalogItem[]>(CATALOG);
+  // LES PIÈCES SANS PHOTO, ILLUSTRÉES (22/12/2026, illustrations.ts) : dès l'état, pour que tout ce qui en découle (tenues, planches, valise)
+  // montre la même image. `setState` travaille sur l'état d'origine : l'illustration est recalculée, jamais gardée comme une donnée.
+  const itemsIllustres = useMemo(() => avecIllustrations(etat.items, vestiairePool, profile.gender), [etat.items, vestiairePool, profile.gender]);
+  const state = useMemo(() => (itemsIllustres === etat.items ? etat : { ...etat, items: itemsIllustres }), [etat, itemsIllustres]);
   const stateRef = useRef(state);
   /** « id|pièces » du dernier plan appliqué comme tenue du jour — pour ne pas défaire les retouches de la personne (doitAppliquerPlan). */
   const planAppliqueCleRef = useRef<string | null>(null);
@@ -1317,7 +1323,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   // est disponible. En mode démo, si la requête échoue, ou si la table/les
   // colonnes ne sont pas encore en place, on retombe silencieusement sur le
   // catalogue statique (CATALOG) — jamais d'écran vide en attendant.
-  const [vestiairePool, setVestiairePool] = useState<CatalogItem[]>(CATALOG);
+  // (`vestiairePool`, déclaré en tête : il illustre les pièces du dressing sans photo.)
   /**
    * Le vestiaire Supabase a répondu (lignes, vide ou échec). La première
    * tenue l'attend (recette du 26/09/2026) : générée sur CATALOG, le repli
@@ -2779,7 +2785,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
       setState((s) => ({ ...s, suggestedExcluded: [...s.suggestedExcluded, id] })),
     startReplace: (item, retour) =>
       setState((s) => {
-        const img = resolveItemImage(item);
+        const visuel = resolveItemImage(item);
+        // L'illustration d'une pièce sans photo n'est pas SA photo : le formulaire s'ouvre sans photo (22/12/2026).
+        const img = visuel.kind === "illustration" ? { url: undefined } : visuel;
         return {
           ...s,
           ...(retour ? { addReturn: retour } : {}),
@@ -2859,7 +2867,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     },
     startEditItem: (item) =>
       setState((s) => {
-        const img = resolveItemImage(item);
+        const visuel = resolveItemImage(item);
+        // L'illustration d'une pièce sans photo n'est pas SA photo : le formulaire s'ouvre sans photo (22/12/2026).
+        const img = visuel.kind === "illustration" ? { url: undefined } : visuel;
         return {
           ...s,
           editingId: item.id,

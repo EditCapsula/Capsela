@@ -188,6 +188,7 @@ export default function TabBar() {
         return (
           <button
             key={tab.screen}
+            data-tour={tab.screen === "planifier" ? "onglet-planifier" : undefined}
             onClick={onClick}
             aria-current={active ? "page" : undefined}
             className={"relative flex flex-col items-center justify-center gap-[2px] flex-1 min-w-0 h-[50px] rounded-full cursor-pointer transition-colors duration-150 " + (active ? "bg-warm-bg" : "")}

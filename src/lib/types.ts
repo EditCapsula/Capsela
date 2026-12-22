@@ -219,6 +219,8 @@ export interface Item {
   affiliateImageUrl?: string;
   /** Visuel « hero » du catalogue (colonne url_image_hero, migration 0049) : la pièce posée à plat avec des plis naturels, pour le flat lay du hero de l'accueil. Ne remplace jamais imageUrl ; absent = on garde le visuel standard. */
   imageHeroUrl?: string;
+  /** Visuel de la pièce du catalogue la plus proche, pour une pièce du dressing sans photo (22/12/2026, illustrations.ts). Calculé à l'affichage, jamais enregistré ; ce n'est pas une photo de la pièce. */
+  illustrationUrl?: string;
   /** Niveau de tendance visuelle pour la génération d'image (source : vestiaire_universel, recette 19/08/2026) — "contemporain" si absent. */
   niveauTendance?: "intemporel" | "contemporain" | "tendance";
   /** Silhouette/détails éditoriaux explicites pour la génération d'image — priment sur toute règle tendances_mode déduite. */

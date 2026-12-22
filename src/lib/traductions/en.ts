@@ -252,6 +252,15 @@ export const EN: Record<string, string> = {
   "Découvrir Aujourd'hui": "Discover Today",
   "Découvrir ton Dressing": "Discover your Wardrobe",
   "Découvrir ta Capsule": "Discover your Capsule",
+  "Découvrir Planifier": "Discover Plan",
+  "Planifie à l'avance": "Plan ahead",
+  "Un événement, un voyage : prépare ta tenue ou ta valise dans Planifier.": "An event, a trip: prepare your outfit or your suitcase in Plan.",
+  "Une tenue ou une valise": "An outfit or a suitcase",
+  "Choisis ce que tu veux préparer : la tenue d'un jour précis, ou la valise d'un voyage.": "Choose what you want to prepare: an outfit for a specific day, or a suitcase for a trip.",
+  "Planifie en deux étapes": "Plan in two steps",
+  "Indique l'occasion, puis la date et le lieu : Capsela compose ta tenue selon la météo.": "Enter the occasion, then the date and place: Capsela puts together your outfit based on the weather.",
+  "Tout dans ton calendrier": "Everything in your calendar",
+  "Retrouve ici tes tenues planifiées et tes voyages, jour après jour.": "Find your planned outfits and trips here, day by day.",
   "Ta tenue du jour": "Your outfit of the day",
   "Chaque matin, découvre une tenue composée à partir de tes pièces, de la météo et de ton programme.\nFais glisser pour découvrir d'autres propositions.":
     "Every morning, discover an outfit put together from your pieces, the weather and your plans.\nSwipe to see other suggestions.",
@@ -684,4 +693,17 @@ export const EN: Record<string, string> = {
   "Ton compte n'a pas pu être supprimé. Vérifie ta connexion, puis réessaie.": "Your account couldn't be deleted. Check your connection, then try again.",
   "Ton profil n'a pas pu être enregistré. Vérifie ta connexion, puis réessaie.": "Your profile couldn't be saved. Check your connection, then try again.",
   "Ta colorimétrie n'a pas pu être enregistrée. Vérifie ta connexion, puis réessaie.": "Your colour analysis couldn't be saved. Check your connection, then try again.",
+
+  // --- Actualités de Capsela (22/12/2026, DemandeActualites, Réglages › Notifications) ---
+  "C'est noté : tu recevras les actus Capsela.": "Noted: you'll receive Capsela news.",
+  "Les actus Capsela": "Capsela news",
+  "Veux-tu recevoir une notification pour les nouveautés et les éditions spéciales, comme celle des fêtes ? Tu peux changer d'avis dans Réglages, Notifications.": "Would you like a notification for new features and special editions, like the holiday one? You can change your mind in Settings, Notifications.",
+  "Oui, me prévenir": "Yes, notify me",
+  "Non merci": "No thanks",
+  "Les nouveautés et les éditions spéciales": "New features and special editions",
+  "Recevoir les actus Capsela": "Receive Capsela news",
+
+  // --- Pièces sans photo (22/12/2026, illustrations.ts) ---
+  "Illustration": "Illustration",
+  "Ajouter ma photo": "Add my photo",
 };

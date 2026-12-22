@@ -68,6 +68,23 @@ jobs:
       - name: Installer les dépendances
         run: npm ci
 
+      # LES ACTUALITÉS DE CAPSELA (22/12/2026, src/lib/actualites.ts) : la configuration Firebase, gardée hors du dépôt, qui est public.
+      # Sans le secret GOOGLE_SERVICES_JSON, l'app se construit sans elles : réglage et question ne s'affichent pas.
+      - name: Poser la configuration Firebase
+        env:
+          FIREBASE: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$FIREBASE" ]; then
+            echo "::warning::Secret GOOGLE_SERVICES_JSON absent : l'app est construite sans les actualités de Capsela."
+            exit 0
+          fi
+          printf '%s' "$FIREBASE" > android/app/google-services.json
+          if ! jq -e '.client[].client_info.android_client_info.package_name == "app.capsela"' android/app/google-services.json >/dev/null; then
+            echo "::error::Le secret GOOGLE_SERVICES_JSON n'est pas le fichier google-services.json de l'app app.capsela."
+            exit 1
+          fi
+          echo "NEXT_PUBLIC_ACTUALITES=1" >> "$GITHUB_ENV"
+
       # Le même site que sur le web, avec les adresses publiques de Supabase (elles sont dans le site livré, ce ne sont pas des secrets
       # au sens propre ; elles passent par les secrets pour ne pas être recopiées ici).
       - name: Construire le site et le copier dans le projet Android

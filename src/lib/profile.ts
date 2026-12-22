@@ -24,6 +24,8 @@ export interface ProfilePrefs {
   visitesVues?: string[];
   /** L'étape du questionnaire d'inscription atteinte (12/11/2026, onboarding.ts) : en base dans `profiles.prefs`, sans migration. Absente une fois le profil terminé. */
   onboardingEtape?: string;
+  /** Recevoir les actualités de Capsela (22/12/2026, actualites.ts) : en base dans `profiles.prefs`, sans migration. Absent : question pas encore posée. */
+  actualites?: boolean;
 }
 
 export type Affinite = "Tons chauds" | "Tons froids" | "Les deux" | "Je ne sais pas";

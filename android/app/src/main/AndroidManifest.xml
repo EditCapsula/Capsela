@@ -15,6 +15,12 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${admobAppId}"/>
 
+        <!-- Les actualités de Capsela (22/12/2026, src/lib/actualites.ts, Firebase Cloud Messaging) : aucun identifiant n'est créé chez
+             Google avant l'accord de la personne (register, puis unregister pour l'effacer). L'icône et le canal des messages. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_capsela" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="actualites" />
+
         <!-- Plus de verrou portrait (11/11/2026, alerte de la Play Console) : Android 16 l'ignore sur tablettes et pliables, et
              l'app, une colonne centrée de 480 px au plus, reste lisible en paysage. -->
         <activity

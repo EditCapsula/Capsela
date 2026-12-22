@@ -38,3 +38,11 @@ describe("visite de la Capsule (06/11/2026)", () => {
     expect(capsule.etapes[0].cote).toBeUndefined();
   });
 });
+
+describe("visite de Planifier (22/12/2026)", () => {
+  it("à la première ouverture de Planifier, et annoncée à la fin de celle de l'accueil", () => {
+    expect(visiteAMontrer("planifier", ["accueil"], true)?.etapes.map((e) => e.cible)).toEqual(["planifier-entrees", "planifier-creer", "calendrier"]);
+    expect(visiteAMontrer("planifier", ["planifier"], true)).toBeNull();
+    expect(VISITES.find((v) => v.id === "accueil")!.etapes.at(-1)!.cible).toBe("onglet-planifier");
+  });
+});

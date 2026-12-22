@@ -35,6 +35,7 @@ import { DEFAULT_PREFS, WORK_DAYS, type ProfilePrefs } from "@/lib/profile";
 import { ajouterPeriode, jourLocal, libellePeriode, periodesAVenir, periodesDe, periodeValide, retirerPeriode } from "@/lib/conges";
 import Input from "@/components/Input";
 import { batterieLibre, batterieReglableIci, ouvrirReglagesBatterie } from "@/lib/reglagesBatterie";
+import { actualitesDisponiblesIci, synchroniserActualites, type EtatActualites } from "@/lib/actualites";
 import { diagnostiquerNotifications, envoyerNotificationEssai, erreurNotifications, notificationsDisponiblesIci, synchroniserNotifications, type DiagnosticNotifications, type EtatNotifications } from "@/lib/notifications";
 import { useCapsela } from "@/lib/store";
 import type { VueReglages } from "@/lib/types";
@@ -276,6 +277,7 @@ export default function PreferencesScreen() {
   // La notification suit le réglage (04/11/2026, notifications.ts) : chaque changement de l'interrupteur ou de l'heure la
   // reprogramme. `etatNotif` dit ce que le téléphone a répondu — autorisation refusée, ou web, où rien n'est envoyé.
   const [etatNotif, setEtatNotif] = useState<EtatNotifications | null>(null);
+  const [etatActualites, setEtatActualites] = useState<EtatActualites | null>(null);
   // LE DIAGNOSTIC (13/11/2026, notifications.ts) : lu à l'ouverture de la page, sans rien demander — avant, un refus n'était dit
   // qu'après un changement de réglage. `essai` : le résultat de la notification d'essai.
   const [diagNotif, setDiagNotif] = useState<DiagnosticNotifications | null>(null);
@@ -291,6 +293,7 @@ export default function PreferencesScreen() {
     if ("notifEnabled" in p || "notifTime" in p || "conges" in p) {
       void synchroniserNotifications(suivantes, true).then(setEtatNotif);
     }
+    if ("actualites" in p) void synchroniserActualites(suivantes.actualites, true).then(setEtatActualites);
   };
   // Signalé le 15/10/2026 : « Réinitialiser ne fait rien ». Elle agissait, mais sur des réglages déjà d'origine, et sans rien dire.
   // La ligne le dit désormais : réglages déjà d'origine (rien à réinitialiser), ou réinitialisation faite. Les jours se comparent
@@ -516,6 +519,23 @@ export default function PreferencesScreen() {
           {/* La phrase « Les notifications arrivent dans l'application Capsela sur Android. Le site n'en envoie pas. », affichée
               sur le site, a été retirée le 05/11/2026 (demandé : « cette phrase ne sert à rien »). */}
           {prefs.notifEnabled && (etatNotif === "refusee" || (etatNotif === null && diagNotif && !diagNotif.autorisee)) && (
+            <div className="px-4 py-[12px] text-[11px] text-rust leading-[1.45]" role="alert">
+              Ton téléphone bloque les notifications de Capsela. Autorise-les dans ses réglages (Applications, Capsela, Notifications).
+            </div>
+          )}
+        </Card>
+      )}
+      {/* Les actualités de Capsela (22/12/2026, actualites.ts) : un choix à part de la tenue du jour. Dans l'app Android configurée seulement. */}
+      {vue === "notifications" && actualitesDisponiblesIci() && (
+        <Card className="overflow-hidden mt-4">
+          <Ligne>
+            <span className="text-[13px] text-ink">
+              {t("Les actus Capsela")}
+              <span className="block text-[11px] text-muted mt-[2px]">{t("Les nouveautés et les éditions spéciales")}</span>
+            </span>
+            <Toggle on={Boolean(prefs.actualites)} onClick={() => setPrefs({ actualites: !prefs.actualites })} label={t("Recevoir les actus Capsela")} />
+          </Ligne>
+          {prefs.actualites && etatActualites === "refusee" && (
             <div className="px-4 py-[12px] text-[11px] text-rust leading-[1.45]" role="alert">
               Ton téléphone bloque les notifications de Capsela. Autorise-les dans ses réglages (Applications, Capsela, Notifications).
             </div>
@@ -791,7 +811,8 @@ export default function PreferencesScreen() {
             setConfirmerReinit(false);
             setReinitFaite(true);
             // Les visites guidées vues ne sont pas une préférence : la réinitialisation ne les fait pas revenir (05/11/2026).
-            saveProfile({ ...profile, prefs: { ...DEFAULT_PREFS, ...(prefs.visitesVues ? { visitesVues: prefs.visitesVues } : {}) } });
+            saveProfile({ ...profile, prefs: { ...DEFAULT_PREFS, ...(prefs.visitesVues ? { visitesVues: prefs.visitesVues } : {}), ...(prefs.actualites === undefined ? {} : { actualites: false }) } });
+            // Les actualités reviennent à « non », sans reposer la question (22/12/2026).
             void synchroniserNotifications(DEFAULT_PREFS, false).then(setEtatNotif);
           }}
         >

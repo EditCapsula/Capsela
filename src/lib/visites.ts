@@ -8,7 +8,7 @@ import type { Screen } from "./types";
  * src/components/VisiteGuidee.tsx. Docs : docs/visites-guidees.md.
  */
 
-export type IdVisite = "accueil" | "dressing" | "capsule";
+export type IdVisite = "accueil" | "dressing" | "capsule" | "planifier";
 
 export interface EtapeVisite {
   /** La valeur de l'attribut `data-tour` de l'élément mis en évidence. */
@@ -62,6 +62,14 @@ export const VISITES: readonly Visite[] = [
         titre: aTraduire("Anticipe tes prochaines tenues"),
         texte: aTraduire("Utilise les flèches pour découvrir les tenues proposées pour les prochains jours et consulter la météo associée."),
       },
+      {
+        // La planification dès la première visite (22/12/2026, demandé : « il faudrait en ajouter pour la planification »).
+        cible: "onglet-planifier",
+        cote: "top",
+        inactif: true,
+        titre: aTraduire("Planifie à l'avance"),
+        texte: aTraduire("Un événement, un voyage : prépare ta tenue ou ta valise dans Planifier."),
+      },
     ],
   },
   {
@@ -103,6 +111,32 @@ export const VISITES: readonly Visite[] = [
         cote: "top",
         titre: aTraduire("Compose ta tenue"),
         texte: aTraduire("Choisis une catégorie pour découvrir les pièces de ta capsule, puis sélectionne celles qui composeront ton look."),
+      },
+    ],
+  },
+  {
+    // 22/12/2026. Sur le hub seulement : ouvert sur un parcours, Planifier n'a aucune de ces cibles, et la visite attend.
+    id: "planifier",
+    ecran: "planifier",
+    nom: aTraduire("Découvrir Planifier"),
+    etapes: [
+      {
+        cible: "planifier-entrees",
+        titre: aTraduire("Une tenue ou une valise"),
+        texte: aTraduire("Choisis ce que tu veux préparer : la tenue d'un jour précis, ou la valise d'un voyage."),
+      },
+      {
+        cible: "planifier-creer",
+        cote: "top",
+        inactif: true,
+        titre: aTraduire("Planifie en deux étapes"),
+        texte: aTraduire("Indique l'occasion, puis la date et le lieu : Capsela compose ta tenue selon la météo."),
+      },
+      {
+        cible: "calendrier",
+        inactif: true,
+        titre: aTraduire("Tout dans ton calendrier"),
+        texte: aTraduire("Retrouve ici tes tenues planifiées et tes voyages, jour après jour."),
       },
     ],
   },

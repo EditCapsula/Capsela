@@ -69,7 +69,7 @@ export default function DernieresPiecesScreen() {
     const ligne = libelleLooksPossibles(n);
     return (
       <button key={p.id} onClick={() => actions.openItem(p.id)} className="block w-full text-left cursor-pointer active:opacity-80 min-w-0 self-start">
-        <PhotoPiece piece={p} ratio={0.8} rayon={20} />
+        <PhotoPiece piece={p} ratio={0.8} rayon={20} mention />
         {/* Nom et légende réservent deux lignes : d'une carte à sa voisine, photo, nom, légende et « looks possibles » restent alignés. */}
         <div className="t-titre-vignette text-ink mt-[10px] px-[2px] line-clamp-2" style={{ minHeight: "2.6em" }}>{p.name}</div>
         <div className="text-[12px] text-muted mt-[2px] px-[2px] line-clamp-2" style={{ lineHeight: 1.35, minHeight: "2.7em" }}>

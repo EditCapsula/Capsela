@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import SilhouettePiece from "@/components/SilhouettePiece";
 import { dessinSilhouette } from "@/lib/silhouetteFlatLay";
 import { useAuth } from "@/lib/auth";
 import { margesDe, objectBounds, ratioHero, type Marges } from "@/lib/catalogMarges";
@@ -134,7 +135,10 @@ export function FlatLayCapsela({
     });
     // Une pièce sans visuel ne laisse ni vide ni pastille de couleur (calibrage du 08/10/2026) : elle sort de la planche, qui se
     // recalcule avec les pièces qui ont une image. Aucune n'en a (mode démo, catalogue hors ligne) : on garde les pastilles.
-    const avecImage = toutes.filter(({ img }) => img.url);
+    // Depuis le 22/12/2026, elle reste si sa catégorie a un dessin : sa silhouette, dans sa couleur, vaut mieux qu'une tenue amputée. Seules
+    // les pièces sans image NI dessin (bijoux, accessoires) sortent encore de la planche.
+    const montrable = (it: Item, url: string | undefined) => Boolean(url || dessinSilhouette(it.cat, { homme }));
+    const avecImage = toutes.filter(({ it, img }) => montrable(it, img.url));
     const base = avecImage.length ? avecImage : toutes;
     const ombres = fantomes.flatMap((cat, i) => {
       // Une pièce manquante posée en silhouette prend le dessin du profil (15/10/2026) : la veste d'un homme est un blazer droit.
@@ -147,7 +151,7 @@ export function FlatLayCapsela({
       .filter(({ item }) => !items.some((i) => i.id === item.id))
       .map(({ item, onAjouter }) => ({ it: item, img: resolveHeroImage(item), fantome: undefined as number | undefined, ajout: onAjouter }))
       // Comme les pièces de la tenue : sans visuel, la pièce n'est posée que si AUCUNE pièce n'en a (pastilles du mode démo).
-      .filter(({ img }) => img.url || avecImage.length === 0);
+      .filter(({ it, img }) => montrable(it, img.url) || avecImage.length === 0);
     return [...base.map((e) => ({ ...e, fantome: undefined as number | undefined, ajout: undefined as (() => void) | undefined })), ...ombres.map((o) => ({ ...o, ajout: undefined as (() => void) | undefined })), ...conseils];
   }, [items, context, fantomes, ajouts, homme]);
   // LA FORME RÉELLE D'UNE PHOTO DU DRESSING (05/11/2026, margesMesurees.ts) : une image hors du tableau des marges et sans format dans son
@@ -191,13 +195,13 @@ export function FlatLayCapsela({
           // La boîte réelle de l'objet (objectBounds) : son format fait la taille. Photo du dressing sans boîte connue : un portrait courant ; sans visuel : un carré.
           const b = objectBounds(img.url);
           const mesure = img.url ? mesures.get(img.url) : undefined;
-          const ratio = mesure ? ratioPiece(mesure) : b ? (b.width * (ratioHero(img.url) ?? 1)) / b.height : img.kind === "placeholder" ? 1 : 0.8;
+          const ratio = mesure ? ratioPiece(mesure) : b ? (b.width * (ratioHero(img.url) ?? 1)) / b.height : img.kind === "placeholder" ? (dessinSilhouette(it.cat, { homme, sacType: it.sacType })?.ratio ?? 1) : 0.8;
           return { id: it.id, cat: catDePlanche(it), ratio, accessoireType: it.accessoireType, photoBrute: img.kind === "photo", coucheVisible: estCoucheVisible(it) };
         }),
         graine,
         { contexte: context, template, piecesEnPlus: images.filter((e) => e.ajout).length, hauteurZone: HAUTEUR, afficherCouche }
       ).pieces,
-    [images, graine, context, template, HAUTEUR, mesures, afficherCouche]
+    [images, graine, context, template, HAUTEUR, mesures, afficherCouche, homme]
   );
 
   // Toutes les images chargées (ou en échec) : la planche est prête.
@@ -340,6 +344,14 @@ export function FlatLayCapsela({
               </div>
             );
           }
+          // Sans aucun visuel : la silhouette de sa catégorie dans sa couleur (22/12/2026, avant : un rectangle de couleur) ; le rectangle
+          // reste pour les catégories sans dessin (bijoux, accessoires).
+          if (dessinSilhouette(it.cat, { homme }))
+            return (
+              <div key={it.id} data-peint="" role={onPiece ? "button" : "img"} aria-label={it.name} {...(onPiece ? { tabIndex: 0, onClick: () => onPiece(it) } : {})} style={{ ...base, cursor: onPiece ? "pointer" : undefined }}>
+                <SilhouettePiece piece={it} homme={homme} />
+              </div>
+            );
           return <div key={it.id} data-peint="" role={onPiece ? "button" : "img"} aria-label={it.name} {...(onPiece ? { tabIndex: 0, onClick: () => onPiece(it) } : {})} style={{ ...base, borderRadius: 14, background: it.hex, opacity: 0.9, cursor: onPiece ? "pointer" : undefined }} />;
         })}
         {/* LES « + » DANS UN CALQUE AU-DESSUS DE LA PLANCHE (14/10/2026) : posés dans leur pièce, ils prenaient sa profondeur et passaient

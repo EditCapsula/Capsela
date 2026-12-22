@@ -5,7 +5,7 @@ import type { Item } from "./types";
 import { VESTIAIRE_ID_OFFSET, isVestiaireId } from "./vestiaire";
 
 export interface ResolvedItemImage {
-  kind: "photo" | "detouree" | "affiliate" | "generated" | "placeholder";
+  kind: "photo" | "detouree" | "affiliate" | "generated" | "illustration" | "placeholder";
   url?: string;
 }
 
@@ -26,7 +26,9 @@ export function resolveItemImage(item: Item): ResolvedItemImage {
   // catalogue se montre partout — fiche, rangées, vignettes — avec le visuel du flat lay, quand elle en a un. Les deux visuels avaient été
   // générés séparément et ne représentaient pas toujours la même pièce : le standard de la « Robe noire » (473, robe à bretelles) montre
   // une robe à manches ballon, faute de sous-type dans sa consigne ; le hero, conforme, est généré avec. Le standard reste le repli.
-  return visuelCatalogue(item);
+  const visuel = visuelCatalogue(item);
+  // Une pièce du dressing sans photo : le visuel du catalogue le plus proche (22/12/2026, illustrations.ts), dit « Illustration ».
+  return visuel.kind === "placeholder" && item.illustrationUrl ? { kind: "illustration", url: item.illustrationUrl } : visuel;
 }
 
 /** Le visuel d'une pièce : photo réelle, sinon produit affilié, sinon visuel hero du catalogue, sinon visuel standard, sinon placeholder. */

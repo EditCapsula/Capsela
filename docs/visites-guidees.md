@@ -7,9 +7,10 @@ progressive et non intrusive — une courte visite par écran clé, à la premi�
 
 | Visite | Écran | Étapes (cible `data-tour`) |
 | --- | --- | --- |
-| Découvrir Aujourd'hui | Accueil | `accueil-tenue` · `accueil-autre-tenue` · `jour-meteo` |
+| Découvrir Aujourd'hui | Accueil | `accueil-tenue` · `accueil-autre-tenue` · `jour-meteo` · `onglet-planifier` (22/12/2026) |
 | Découvrir ton Dressing | Dressing | `dressing-ajouter` · `dressing-filtres` |
 | Découvrir ta Capsule | Capsule | `capsule-saison` · `capsule-onglets` · `capsule-categories` (infobulle au-dessus) |
+| Découvrir Planifier (22/12/2026) | Planifier, vue d'accueil | `planifier-entrees` · `planifier-creer` · `calendrier` |
 
 Les textes sont dans `src/lib/visites.ts` (traduits par `src/lib/traductions/en.ts`). Boutons : « Suivant », « Retour »,
 « C'est parti » (dernière étape), « Passer » (à tout moment).
