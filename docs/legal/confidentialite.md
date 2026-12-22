@@ -139,6 +139,12 @@ gardées sur ton appareil pour te les reproposer.
   l'identifiant de ton compte Capsela, qui lui sert seulement à nous confirmer
   que la vidéo a été vue en entier. Il ne reçoit ni ton nom, ni ton e-mail, ni
   tes photos, ni ton dressing ;
+- **Les actus Capsela (application Android)**, seulement si tu l'acceptes :
+  Google (Firebase) attribue à l'application un identifiant de notification,
+  qui sert à t'envoyer nos nouveautés. Il ne reçoit ni ton nom, ni ton e-mail,
+  ni ton identifiant Capsela. Tu peux arrêter à tout moment dans Réglages,
+  Notifications : l'identifiant est alors effacé. Il l'est aussi avec ton
+  compte ;
 - **Rapports d'erreur** : quand l'application rencontre un problème, un
   rapport technique est envoyé (type d'erreur, écran, navigateur). Il ne
   contient ni ton nom, ni ton e-mail, ni ton identifiant, ni tes photos.
@@ -240,6 +246,7 @@ d'assistance ou corriger un problème.
 | OpenWeather Ltd | Météo du jour, fuseau horaire d'un lieu, recherche de ville et prévisions de secours | Ta ville, ou les coordonnées de ta position si tu l'as autorisée | Royaume-Uni |
 | Google Ireland Ltd | Connexion avec Google (si tu la choisis) ; mesure d'audience (si tu l'acceptes) | Données de connexion ; données d'usage | Irlande, avec transferts possibles vers les États-Unis |
 | Google Ireland Ltd (AdMob) [À VÉRIFIER — Google agit en responsable de traitement distinct pour la publicité personnalisée] | Vidéos publicitaires que tu choisis de regarder (application Android) | Identifiant publicitaire et données techniques de l'appareil, adresse IP, interactions avec la publicité ; identifiant de ton compte Capsela, pour confirmer la vidéo vue — jamais ton nom ni ton e-mail | Irlande, avec transferts possibles vers les États-Unis |
+| Google Ireland Ltd (Firebase Cloud Messaging) [À VÉRIFIER — entité contractante] | Envoi des actus Capsela, si tu les acceptes (application Android) | Identifiant de notification de l'application, données techniques de l'appareil — jamais ton nom, ton e-mail ni ton identifiant Capsela | Irlande, avec transferts possibles vers les États-Unis |
 | Functional Software Inc. (Sentry) | Rapports d'erreur | Données techniques de l'erreur, sans identifiant | États-Unis |
 | RevenueCat, Inc. [À VÉRIFIER — entité contractante et contrat de traitement des données] | Gestion de l'abonnement Premium acheté dans l'App Store ou Google Play (vérification des achats, renouvellements, restauration) | Identifiant de ton compte Capsela, informations d'achat transmises par Apple ou Google, données techniques de l'appareil — jamais ton nom ni ton e-mail | États-Unis |
 

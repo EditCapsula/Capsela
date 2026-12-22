@@ -62,7 +62,8 @@ captures/
 .cxx/
 
 # Google Services (e.g. APIs or Firebase)
-# google-services.json
+# Hors du dépôt, qui est public : le build l'écrit depuis le secret GOOGLE_SERVICES_JSON (android-construire.yml).
+google-services.json
 
 # Freeline
 freeline.py
