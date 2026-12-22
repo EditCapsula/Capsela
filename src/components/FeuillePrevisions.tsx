@@ -4,7 +4,7 @@ import BottomSheet from "@/components/BottomSheet";
 import { IconeTuile, type IconePlanifier } from "@/components/PlanifierUI";
 import { JOUR_MAX } from "@/lib/jourConsulte";
 import { langue } from "@/lib/langue";
-import { joursPrevision } from "@/lib/prevision";
+import { HORIZON_PREVISION_JOURS, joursPrevision } from "@/lib/prevision";
 import { useCapsela } from "@/lib/store";
 import { libelle } from "@/lib/traductions/libellesDonnees";
 import { degres } from "@/lib/unites";
@@ -14,6 +14,9 @@ import { degres } from "@/lib/unites";
  * Ouverte depuis la météo de la barre du jour. Un jour par ligne : son pictogramme, le jour et sa date, le temps, la maximale et la
  * minimale — seulement ce que la prévision du service contient (joursPrevision) : ni risque de pluie, ni vent, ni UV, qu'il ne fournit
  * pas. Les jours que l'app sait consulter (jusqu'à JOUR_MAX) ouvrent leur tenue ; les suivants se lisent seulement.
+ *
+ * 22/12/2026 (MET Norway) : aujourd'hui et les HORIZON_PREVISION_JOURS suivants, soit 9 jours — le jour d'après n'a qu'une partie de sa
+ * journée, sa minimale et sa maximale seraient fausses. La source est nommée sous la liste : la licence CC BY 4.0 de MET Norway le demande.
  */
 
 const JOURS = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
@@ -62,11 +65,11 @@ const cleLocale = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).pa
 export default function FeuillePrevisions({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { previsionVille, geoCity, actions } = useCapsela();
   const aujourdHui = new Date();
-  const jours = previsionVille ? joursPrevision(previsionVille, cleLocale(aujourdHui), 10) : [];
+  const jours = previsionVille ? joursPrevision(previsionVille, cleLocale(aujourdHui), HORIZON_PREVISION_JOURS + 1) : [];
   const anglais = langue() === "en";
 
   return (
-    <BottomSheet title={`Prévisions sur ${jours.length || 10} jours`} open={open} onClose={onClose}>
+    <BottomSheet title={`Prévisions sur ${jours.length || HORIZON_PREVISION_JOURS + 1} jours`} open={open} onClose={onClose}>
       <div className="text-[13px] text-muted -mt-[6px] mb-[10px]">{previsionVille?.city || geoCity.city}</div>
       {jours.length === 0 ? (
         <p className="text-[13px] text-muted-3 leading-[1.5] py-4">Les prévisions ne sont pas disponibles pour le moment. Réessaie dans un instant.</p>
@@ -120,6 +123,9 @@ export default function FeuillePrevisions({ open, onClose }: { open: boolean; on
           })}
         </ul>
       )}
+      {/* Les deux services qui fournissent la météo de l'app (fonction `weather`) : MET Norway pour la prévision, OpenWeather pour la
+          météo du jour et en repli. */}
+      <p className="text-[11px] text-muted-3 mt-[10px]">{anglais ? "Weather data: MET Norway and OpenWeather" : "Données météo : MET Norway et OpenWeather"}</p>
     </BottomSheet>
   );
 }

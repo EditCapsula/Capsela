@@ -67,86 +67,109 @@ const corsHeaders = {
 
 
 // ------------------------------------------------------------------
-// 09/2026 — PRÉVISIONS JUSQU'À 16 JOURS ET CLIMATOLOGIE, via Open-Meteo (gratuit, sans clé).
+// 22/12/2026 — PRÉVISIONS PAR MET NORWAY, CLIMATOLOGIE PAR NASA POWER (remplacent Open-Meteo).
 //
-// Pourquoi : le palier gratuit d'OpenWeather ne donne que 5 jours de prévision (4 retenus par l'app). Open-Meteo en donne 16, par
-// heure, avec les mêmes coordonnées — et un historique (1940 →) dont on tire la CLIMATOLOGIE d'un lieu à une date : au-delà de 16 jours,
-// aucune prévision fiable n'existe, l'app dit « températures habituelles ».
+// Pourquoi : l'offre gratuite d'Open-Meteo (09/2026 → 22/12/2026) est réservée à un usage NON commercial, et ses conditions classent
+// expressément comme commerciale une app qui vend des abonnements ou affiche de la publicité — Capsela fait les deux. Arbitré le
+// 22/12/2026 par la propriétaire : passer à MET Norway (gratuit y compris en usage commercial, licence CC BY 4.0) plutôt que de payer
+// l'offre commerciale d'Open-Meteo.
 //
-// COMPATIBILITÉ : `mode=forecast` garde exactement sa forme de réponse ({ city, country, timezone, slots }) ; les créneaux sont toujours
-// des points de ts/temp/label, le client ne change pas de lecture. Si Open-Meteo échoue, la branche OpenWeather d'origine répond (5 jours).
-// `mode=climate` est nouveau : une fonction non redéployée l'ignore, le client le détecte par la FORME de la réponse (`climat`).
+// CE QUE ÇA CHANGE (mesuré le 22/12/2026 sur Paris, Bangkok, Bogota et Sydney, mêmes réponses dans les quatre cas) :
+// - l'horizon passe de 16 jours à environ 9 jours et demi : un point par heure sur les ~2,5 premiers jours, puis un toutes les 6 h ;
+// - le RISQUE DE PLUIE (%) n'existe pas hors des pays nordiques : `jours` n'est plus renvoyé, le client n'affiche rien (il le prévoit) ;
+// - l'indice UV n'est donné que « par ciel clair » et sur les ~2,5 premiers jours : ce n'est pas l'indice du jour, il n'est pas renvoyé ;
+// - MET Norway ne donne ni le fuseau du lieu ni de recherche de ville : les deux viennent d'OpenWeather (même clé, palier gratuit).
 //
-// LICENCE : Open-Meteo est gratuit pour un usage NON commercial ; un usage commercial demande son plan payant (open-meteo.com/en/pricing).
+// CONDITIONS DE MET NORWAY (docs.api.met.no/doc/TermsOfService) : un User-Agent qui nomme l'application (un User-Agent générique est
+// bloqué, pas ralenti), des coordonnées à 4 décimales au plus, la mention de la source (CC BY 4.0 : Mentions légales de l'app).
+// NASA POWER : données publiques, à citer ; même mention.
+//
+// COMPATIBILITÉ : `mode=forecast` garde sa forme ({ city, country, timezone, slots }) ; si MET Norway échoue, la branche OpenWeather
+// d'origine répond (5 jours). `mode=climate` garde sa forme ({ climat }).
 
-/** Codes météo WMO → les libellés que l'app reconnaît déjà (isRainy, labelPrecipitation, isSunny). */
-function libelleWmo(code: number): string {
-  if (code === 0) return "Ensoleillé";
-  if (code === 1 || code === 2) return "Éclaircies";
-  if (code === 3) return "Nuageux";
-  if (code === 45 || code === 48) return "Brumeux";
-  if (code >= 51 && code <= 57) return "Pluie légère";
-  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return "Pluvieux";
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "Neigeux";
-  if (code >= 95) return "Orageux";
+/** Nomme l'application auprès de MET Norway et de la NASA, comme leurs conditions le demandent. */
+const USER_AGENT = "Capsela/2.8 +https://www.capsela.app";
+
+/**
+ * Un point au centième de degré (environ 1 km) pour MET Norway et la NASA : assez pour la météo, sans leur donner la position exacte.
+ * MET Norway refuse au-delà de 4 décimales.
+ */
+function pointApproche(v: string): string {
+  const n = Number(v);
+  return Number.isFinite(n) ? String(Math.round(n * 100) / 100) : "";
+}
+
+/** Codes de symbole MET Norway (« lightrainshowers_day »…) → les libellés que l'app reconnaît déjà (isRainy, labelPrecipitation, isSunny). */
+function libelleSymbole(code: string): string {
+  const c = code.replace(/_(day|night|polartwilight)$/, "");
+  if (c.includes("thunder")) return "Orageux";
+  if (c.includes("snow")) return "Neigeux";
+  // Le grésil (« sleet ») est de la pluie mêlée de neige : traité comme de la pluie, ce qui garde les chaussures fermées.
+  if (c.includes("sleet")) return c.startsWith("light") ? "Pluie légère" : "Pluvieux";
+  if (c.includes("rain")) return c.startsWith("light") ? "Pluie légère" : "Pluvieux";
+  if (c === "fog") return "Brumeux";
+  if (c === "clearsky") return "Ensoleillé";
+  if (c === "fair" || c === "partlycloudy") return "Éclaircies";
   return "Nuageux";
 }
 
-async function geocoderParNom(nom: string): Promise<{ lat: number; lon: number; name: string; country: string } | null> {
+/** Un lieu cherché par son nom (OpenWeather, /geo/1.0/direct, le premier résultat). Le nom français quand il existe. */
+async function geocoderParNom(nom: string, apiKey: string): Promise<{ lat: number; lon: number; name: string; country: string } | null> {
   try {
-    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nom)}&count=1&language=fr&format=json`);
+    const res = await fetch(`https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(nom)}&limit=1&appid=${apiKey}`);
     if (!res.ok) return null;
     const d = await res.json();
-    const r = Array.isArray(d.results) ? d.results[0] : null;
-    if (!r || typeof r.latitude !== "number" || typeof r.longitude !== "number") return null;
-    return { lat: r.latitude, lon: r.longitude, name: r.name || nom, country: r.country_code || "" };
+    const r = Array.isArray(d) ? d[0] : null;
+    if (!r || typeof r.lat !== "number" || typeof r.lon !== "number") return null;
+    const locales = r.local_names as Record<string, string> | undefined;
+    return { lat: r.lat, lon: r.lon, name: locales?.fr || r.name || nom, country: typeof r.country === "string" ? r.country : "" };
   } catch {
     return null;
   }
 }
 
 /**
- * Prévision horaire sur 16 jours, ramenée à un point toutes les 3 h (la forme d'OpenWeather) : ts en secondes UTC, au fuseau du LIEU.
- * LE RISQUE DE PLUIE ET L'INDICE UV DE CHAQUE JOUR (04/12/2026, demandé pour les prévisions sur 10 jours et la météo de la valise) :
- * `jours`, une entrée par date locale (« AAAA-MM-JJ ») — probabilité de précipitation maximale du jour (%) et indice UV maximal. Champ
- * ajouté : la forme d'avant ({ timezone, slots }) ne change pas, un client d'avant l'ignore.
+ * Décalage horaire du LIEU en secondes, que MET Norway ne donne pas (ses heures sont en UTC) : celui de la météo actuelle d'OpenWeather.
+ * Un seul décalage pour toute la prévision, comme avant avec Open-Meteo : un changement d'heure pendant les 9 jours décale d'une heure
+ * les jours qui le suivent, sans changer leur date.
  */
-async function previsionOpenMeteo(
-  lat: string,
-  lon: string
-): Promise<{ timezone: number; slots: { ts: number; temp: number; label: string }[]; jours: { date: string; pluie: number | null; uv: number | null }[] } | null> {
+async function decalageDuLieu(lat: string, lon: string, apiKey: string): Promise<number | null> {
   try {
     const res = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}` +
-        `&hourly=temperature_2m,weather_code&daily=precipitation_probability_max,uv_index_max&forecast_days=16&timezone=auto&timeformat=unixtime`
+      `https://api.openweathermap.org/data/2.5/weather?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&appid=${apiKey}`
     );
     if (!res.ok) return null;
     const d = await res.json();
-    const t: unknown[] = d?.hourly?.time ?? [];
-    const temps: unknown[] = d?.hourly?.temperature_2m ?? [];
-    const codes: unknown[] = d?.hourly?.weather_code ?? [];
+    return typeof d?.timezone === "number" ? d.timezone : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Prévision de MET Norway (Locationforecast 2.0) : ts en secondes UTC, température et libellé de chaque point. TOUS les points sont
+ * gardés (un par heure, puis un toutes les 6 h) : le client agrège par fenêtres de la journée et ne suppose aucun pas. Le libellé d'un
+ * point est le temps de la période qui le suit (l'heure, sinon les 6 h) ; le dernier point, qui n'en a pas, n'est pas gardé.
+ */
+async function previsionMetNorway(lat: string, lon: string): Promise<{ ts: number; temp: number; label: string }[] | null> {
+  try {
+    const res = await fetch(
+      `https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${pointApproche(lat)}&lon=${pointApproche(lon)}`,
+      { headers: { "User-Agent": USER_AGENT } }
+    );
+    if (!res.ok) return null;
+    const d = await res.json();
+    const serie: unknown[] = Array.isArray(d?.properties?.timeseries) ? d.properties.timeseries : [];
     const slots: { ts: number; temp: number; label: string }[] = [];
-    for (let i = 0; i < t.length; i++) {
-      const ts = t[i], temp = temps[i], code = codes[i];
-      if (typeof ts !== "number" || typeof temp !== "number" || typeof code !== "number") continue;
-      // Un point sur trois (0 h, 3 h, 6 h…, heure locale) : le client agrège par fenêtres et n'a pas besoin du pas horaire.
-      if (((ts + (d.utc_offset_seconds ?? 0)) / 3600) % 3 !== 0) continue;
-      slots.push({ ts, temp: Math.round(temp), label: libelleWmo(code) });
+    for (const brut of serie) {
+      const e = brut as { time?: string; data?: Record<string, { summary?: { symbol_code?: string }; details?: Record<string, unknown> }> };
+      const ts = e.time ? Date.parse(e.time) / 1000 : NaN;
+      const temp = e.data?.instant?.details?.air_temperature;
+      const symbole = e.data?.next_1_hours?.summary?.symbol_code ?? e.data?.next_6_hours?.summary?.symbol_code;
+      if (!Number.isFinite(ts) || typeof temp !== "number" || typeof symbole !== "string") continue;
+      slots.push({ ts, temp: Math.round(temp), label: libelleSymbole(symbole) });
     }
-    const decalage = typeof d.utc_offset_seconds === "number" ? d.utc_offset_seconds : 0;
-    const jt: unknown[] = d?.daily?.time ?? [];
-    const pluies: unknown[] = d?.daily?.precipitation_probability_max ?? [];
-    const uvs: unknown[] = d?.daily?.uv_index_max ?? [];
-    const jours: { date: string; pluie: number | null; uv: number | null }[] = [];
-    for (let i = 0; i < jt.length; i++) {
-      const ts = jt[i];
-      if (typeof ts !== "number") continue;
-      // `time` est le minuit LOCAL, en secondes UTC : décalé du fuseau du lieu, la date du jour au lieu.
-      const date = new Date((ts + decalage) * 1000).toISOString().slice(0, 10);
-      const pluie = pluies[i], uv = uvs[i];
-      jours.push({ date, pluie: typeof pluie === "number" ? Math.round(pluie) : null, uv: typeof uv === "number" ? Math.round(uv) : null });
-    }
-    return slots.length ? { timezone: decalage, slots, jours } : null;
+    return slots.length ? slots : null;
   } catch {
     return null;
   }
@@ -155,30 +178,35 @@ async function previsionOpenMeteo(
 /**
  * CLIMATOLOGIE d'un lieu à une date : les cinq années précédentes, fenêtre de ± 3 jours autour de la même date, moyenne des
  * minimales et maximales et part des jours de pluie (≥ 1 mm). Rien n'est inventé : ce sont des mesures passées, dites comme telles.
+ * Source : NASA POWER (données journalières, mondiales, publiques) depuis le 22/12/2026 ; même méthode qu'avec Open-Meteo.
  */
 async function climatologie(lat: string, lon: string, mois: number, jour: number): Promise<{ tempMin: number; tempMax: number; pluie: number; annees: number } | null> {
   const an = new Date().getUTCFullYear();
+  const jourNasa = (ms: number) => new Date(ms).toISOString().slice(0, 10).replaceAll("-", "");
   const requetes = [1, 2, 3, 4, 5].map(async (k) => {
     const centre = Date.UTC(an - k, mois - 1, jour);
-    const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
     try {
       const res = await fetch(
-        `https://archive-api.open-meteo.com/v1/archive?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}` +
-          `&start_date=${iso(centre - 3 * 86400000)}&end_date=${iso(centre + 3 * 86400000)}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`
+        `https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX,T2M_MIN,PRECTOTCORR&community=RE` +
+          `&latitude=${pointApproche(lat)}&longitude=${pointApproche(lon)}` +
+          `&start=${jourNasa(centre - 3 * 86400000)}&end=${jourNasa(centre + 3 * 86400000)}&format=JSON`,
+        { headers: { "User-Agent": USER_AGENT } }
       );
       if (!res.ok) return null;
       const d = await res.json();
-      return d?.daily ?? null;
+      return (d?.properties?.parameter as Record<string, Record<string, unknown>> | undefined) ?? null;
     } catch {
       return null;
     }
   });
   const reponses = (await Promise.all(requetes)).filter((r) => r);
+  // -999 est la valeur de remplissage de NASA POWER (donnée manquante) : écartée, jamais moyennée.
+  const valeurs = (o: Record<string, unknown> | undefined) => Object.values(o ?? {}).filter((v): v is number => typeof v === "number" && v > -900);
   const maxs: number[] = [], mins: number[] = [], pluies: number[] = [];
   for (const r of reponses) {
-    for (const v of r.temperature_2m_max ?? []) if (typeof v === "number") maxs.push(v);
-    for (const v of r.temperature_2m_min ?? []) if (typeof v === "number") mins.push(v);
-    for (const v of r.precipitation_sum ?? []) if (typeof v === "number") pluies.push(v >= 1 ? 1 : 0);
+    maxs.push(...valeurs(r!.T2M_MAX));
+    mins.push(...valeurs(r!.T2M_MIN));
+    pluies.push(...valeurs(r!.PRECTOTCORR).map((v) => (v >= 1 ? 1 : 0)));
   }
   if (!maxs.length || !mins.length) return null;
   const moy = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
@@ -350,11 +378,13 @@ Deno.serve(async (req) => {
     return climat ? json({ climat }) : json({ error: "Climatologie indisponible" }, 502);
   }
 
-  // mode=forecast : d'abord Open-Meteo (16 jours) ; sans coordonnées, le nom est géocodé. Échec : la branche OpenWeather ci-dessous (5 jours).
+  // mode=forecast : d'abord MET Norway (environ 9 jours) ; sans coordonnées, le nom est géocodé. Échec : la branche OpenWeather
+  // ci-dessous (5 jours). Le fuseau du lieu est demandé à OpenWeather EN MÊME TEMPS que la prévision : sans lui, pas de prévision
+  // MET Norway (les dates seraient celles d'UTC, pas celles du lieu), et la branche OpenWeather répond.
   if (mode === "forecast") {
     let la = lat, lo = lon, nom = city || "", pays = "";
     if ((!la || !lo) && city) {
-      const g = await geocoderParNom(city);
+      const g = await geocoderParNom(city, apiKey);
       if (g) {
         la = String(g.lat);
         lo = String(g.lon);
@@ -363,8 +393,8 @@ Deno.serve(async (req) => {
       }
     }
     if (la && lo) {
-      const p = await previsionOpenMeteo(la, lo);
-      if (p) return json({ city: nom, country: pays, timezone: p.timezone, slots: p.slots, jours: p.jours });
+      const [slots, timezone] = await Promise.all([previsionMetNorway(la, lo), decalageDuLieu(la, lo, apiKey)]);
+      if (slots && timezone != null) return json({ city: nom, country: pays, timezone, slots });
     }
   }
 

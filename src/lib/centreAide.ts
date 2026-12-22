@@ -96,9 +96,9 @@ export const CENTRE_AIDE: readonly ThemeAide[] = [
     questions: [
       {
         question: "Puis-je préparer une tenue pour un autre jour ?",
-        // Planifier ; HORIZON_PREVISION_JOURS = 15 (prevision.ts), au-delà les températures habituelles (climat).
+        // Planifier ; HORIZON_PREVISION_JOURS = 8 (prevision.ts), au-delà les températures habituelles (climat).
         reponse:
-          "Oui, depuis Planifier : choisis la date, le moment et le lieu. Jusqu'à 15 jours à l'avance, la tenue suit la prévision météo ; au-delà, les températures habituelles du lieu à cette date.",
+          "Oui, depuis Planifier : choisis la date, le moment et le lieu. Jusqu'à 8 jours à l'avance, la tenue suit la prévision météo ; au-delà, les températures habituelles du lieu à cette date.",
       },
     ],
   },

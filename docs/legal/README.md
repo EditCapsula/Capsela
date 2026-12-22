@@ -132,8 +132,10 @@ l'appareil). Ce qui avait changé depuis le 30/09, et ce qui a été fait :
   abonnements Apple. CGV finalisées pour l'App Store (version B retirée) et ajoutées aux « Informations légales ».
 - **Photoroom** : contrat de traitement des données (annoncé seulement en offre Enterprise), hébergement sans résidence
   européenne annoncée, durée réelle de conservation des images (cf. `docs/detourage.md`).
-- **Open-Meteo** : gratuit pour un usage NON commercial seulement. Une app avec abonnement payant relève du plan commercial :
-  à souscrire avant le lancement, avec ses conditions de traitement.
+- ~~**Open-Meteo**~~ : retiré le 22/12/2026. Son offre gratuite exclut un usage commercial (abonnements, publicité). Remplacé par
+  **MET Norway** (prévisions, CC BY 4.0, usage commercial permis, User-Agent qui nomme l'app) et **NASA POWER** (températures
+  habituelles, données publiques à citer) ; les deux sont crédités dans les Mentions légales et sous les prévisions de l'app.
+  Politique de confidentialité mise à jour (tableau des destinataires).
 - ~~**restcountries.com**~~ : retiré le 11/11/2026. Sa version v3.1 a fermé ; les pays viennent d'une liste intégrée à
   l'app (`src/lib/paysData.ts`, world-countries, licence ODbL, mentionnée dans les Mentions légales). Plus aucun service
   tiers n'est appelé depuis l'appareil pour la recherche de ville. Retiré de la Politique de confidentialité.
