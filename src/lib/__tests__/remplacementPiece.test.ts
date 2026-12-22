@@ -55,3 +55,38 @@ describe("alternativesClassees", () => {
     expect(alts[0]?.cat).toBe("pantalon");
   });
 });
+
+describe("la capsule reste proposée quand le dressing n'a rien qui convienne (22/12/2026)", () => {
+  // Signalé : « pourquoi je ne peux pas remplacer la chemise alors qu'il y a d'autres hauts du même type dans ma capsule ? »
+  const w = at(8, "Automne / Hiver");
+  const c: ContexteLook = { occasion: "travail_formel", workMode: "Présentiel", dateContext: "Verre", weather: w, palette: [], morphology: null, colorimetrie: null, gender: "femme" };
+  const chemise = (id: number, name: string, couleur: string) => item({ id, category: "hauts", name, sous_type: "Chemise", couleur_dominante: couleur, saison_capsule: T, niveau_formalite: "business casual" });
+  const actuelle = chemise(1, "Chemise satinée prune", "Prune");
+  const autres = [chemise(11, "Chemise blanche", "Blanc"), chemise(12, "Chemise ivoire", "Ivoire")];
+  const look = [
+    actuelle,
+    item({ id: 2, category: "pulls_gilets", name: "Pull col V marine", sous_type: "Pull", couleur_dominante: "Marine", saison_capsule: T, niveau_formalite: "business casual" }),
+    item({ id: 3, category: "pantalons", name: "Pantalon marron", couleur_dominante: "Marron", saison_capsule: T, niveau_formalite: "business casual" }),
+    item({ id: 4, category: "chaussures", name: "Ballerines noires", sous_type: "Ballerines", couleur_dominante: "Noir", saison_capsule: T }),
+  ];
+  const ids = (dressingPerso: Item[]) => alternativesClassees(look, actuelle, poolDeRemplacement(actuelle, dressingPerso, [actuelle, ...autres]), c).map((p) => p.id);
+  const capsule = autres.map((p) => p.id).sort();
+
+  it("sans haut dans le dressing : les chemises de la capsule", () => {
+    expect(ids([]).sort()).toEqual(capsule);
+  });
+  it("un haut du dressing qui ne convient pas ne les efface pas", () => {
+    expect(ids([{ ...dressing(1, "haut", "Sweat de sport"), season: "Toutes saisons", subtype: "T-shirt", niveauFormalite: 0, occasion: ["sport"] } as Item]).sort()).toEqual(capsule);
+  });
+  it("un haut du dressing qui convient passe d'abord, la capsule ensuite", () => {
+    const perso = { ...dressing(7, "haut", "Chemise blanche", "Blanc", "#FFFFFF"), season: "Toutes saisons", subtype: "Chemise", niveauFormalite: 3 } as Item;
+    const r = ids([perso]);
+    expect(r[0]).toBe(7);
+    expect(r.slice(1).sort()).toEqual(capsule);
+  });
+  it("une pièce du dressing ne se remplace toujours que dans le dressing", () => {
+    const perso = { ...dressing(7, "haut", "Chemise blanche", "Blanc", "#FFFFFF"), season: "Toutes saisons", subtype: "Chemise", niveauFormalite: 3 } as Item;
+    const tenue = [perso, ...look.slice(1)];
+    expect(alternativesClassees(tenue, perso, poolDeRemplacement(perso, [perso], autres), c)).toEqual([]);
+  });
+});
