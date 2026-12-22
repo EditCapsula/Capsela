@@ -1,18 +1,25 @@
 "use client";
 
+import SilhouettePiece from "@/components/SilhouettePiece";
+import { useAuth } from "@/lib/auth";
 import { fondPhotoPiece, resolveItemImage } from "@/lib/catalogImages";
+import { t } from "@/lib/langue";
+import { dessinSilhouette } from "@/lib/silhouetteFlatLay";
 import type { CategoryKey, Item } from "@/lib/types";
 
 /**
- * Une pièce montrée par sa vraie photo (cadrée), ou son fond doux et l'icône de sa catégorie quand elle n'en a pas — jamais une image de stock.
+ * Une pièce montrée par sa vraie photo (cadrée). Sans photo, le visuel du catalogue le plus proche, dit « Illustration », sinon sa
+ * silhouette dans sa couleur (`mention` : écrite dans le Dressing ; illisible sur une petite vignette, la fiche la dit) (22/12/2026, illustrations.ts ; avant : l'icône de sa catégorie, « jamais une image de stock »).
  *
  * `entiere` (12/11/2026, signalé en capture : « les photos des pièces sur la fiche ne sont pas mises en valeur ») : la pièce se montre EN
  * ENTIER, posée sur le fond de tuile avec de l'air autour, au lieu d'être recadrée pour remplir la case — un pantalon y perdait ses jambes.
  * Pour les vues où la pièce est le sujet (la feuille d'une pièce du look et ses alternatives) ; les grilles gardent le cadrage d'avant.
  */
-export default function PhotoPiece({ piece, ratio, rayon, className = "", entiere = false }: { piece: Item; ratio: number; rayon: number; className?: string; entiere?: boolean }) {
+export default function PhotoPiece({ piece, ratio, rayon, className = "", entiere = false, mention = false }: { piece: Item; ratio: number; rayon: number; className?: string; entiere?: boolean; mention?: boolean }) {
+  const homme = useAuth().profile.gender === "homme";
   const img = resolveItemImage(piece);
-  if (entiere && img.url) {
+  const illustration = img.kind === "illustration";
+  if ((entiere || illustration) && img.url) {
     return (
       <div
         role="img"
@@ -22,6 +29,7 @@ export default function PhotoPiece({ piece, ratio, rayon, className = "", entier
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={img.url} alt="" decoding="async" className="absolute inset-0 w-full h-full object-contain" style={{ padding: "9%" }} />
+        {illustration && mention && <MentionIllustration />}
       </div>
     );
   }
@@ -32,9 +40,21 @@ export default function PhotoPiece({ piece, ratio, rayon, className = "", entier
       className={`relative w-full overflow-hidden flex items-center justify-center ${className}`}
       style={{ aspectRatio: String(ratio), borderRadius: rayon, background: "var(--color-warm-bg)", ...(img.url ? fondPhotoPiece(img.url, img.kind === "detouree") : null) }}
     >
-      {!img.url && <IconeCategorie cat={piece.cat} />}
+      {!img.url &&
+        (dessinSilhouette(piece.cat) ? (
+          <span className="absolute inset-[16%]" style={{ filter: "drop-shadow(0 2px 5px rgba(29,26,22,.18))" }}>
+            <SilhouettePiece piece={piece} homme={homme} />
+          </span>
+        ) : (
+          <IconeCategorie cat={piece.cat} />
+        ))}
     </div>
   );
+}
+
+/** La mention d'une image qui n'est pas la photo de la pièce. */
+export function MentionIllustration({ className = "left-[7px] bottom-[7px]" }: { className?: string }) {
+  return <span className={`absolute rounded-full bg-cream/95 border border-border px-[8px] py-[2px] text-[10px] text-ink-soft ${className}`}>{t("Illustration")}</span>;
 }
 
 /** Icône linéaire (trait 1.6) de la catégorie — le repli d'une photo absente. */

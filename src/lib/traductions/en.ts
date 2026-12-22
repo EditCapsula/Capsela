@@ -702,4 +702,8 @@ export const EN: Record<string, string> = {
   "Non merci": "No thanks",
   "Les nouveautés et les éditions spéciales": "New features and special editions",
   "Recevoir les actus Capsela": "Receive Capsela news",
+
+  // --- Pièces sans photo (22/12/2026, illustrations.ts) ---
+  "Illustration": "Illustration",
+  "Ajouter ma photo": "Add my photo",
 };

@@ -544,7 +544,7 @@ function PanneauDressing() {
                   className="block min-w-0 text-left text-ink cursor-pointer select-none [-webkit-touch-callout:none]"
                 >
                   <div className="relative">
-                    <PhotoPiece piece={p} ratio={0.8} rayon={14} />
+                    <PhotoPiece piece={p} ratio={0.8} rayon={14} mention />
                     {selectionMode && (
                       <span
                         className="absolute top-[7px] left-[7px] w-[22px] h-[22px] rounded-full border flex items-center justify-center text-[12px]"
@@ -598,7 +598,7 @@ function PanneauDressing() {
                 aria-label="À redécouvrir"
               >
                 <span className="flex-none" style={{ width: 76 }}>
-                  <PhotoPiece piece={aRedecouvrirUne.piece} ratio={0.82} rayon={14} />
+                  <PhotoPiece piece={aRedecouvrirUne.piece} ratio={0.82} rayon={14} mention />
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block t-surtitre text-terracotta-hover">À redécouvrir · {weather.saisons?.length ? weather.saisons.join(" · ") : saisonDeLaDate(maintenant)}</span>
