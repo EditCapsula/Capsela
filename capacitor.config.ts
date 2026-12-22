@@ -37,6 +37,8 @@ const config: CapacitorConfig = {
     // Icônes sombres dans les barres système, sur le crème de l'app (05/11/2026) ; l'écran d'accueil, sombre, les éclaircit
     // (src/lib/fondSysteme.ts). La page reste entre les barres : rien ne passe sous l'encoche ni sous les boutons de navigation.
     SystemBars: { style: "LIGHT" },
+    // La petite icône et l'accent des notifications locales, les mêmes que ceux des actus (22/12/2026, AndroidManifest.xml).
+    LocalNotifications: { smallIcon: "ic_stat_capsela", iconColor: "#502634" },
     // Une actualité reçue app ouverte s'affiche aussi (22/12/2026, src/lib/actualites.ts). Android seulement : le plugin n'est pas dans
     // `includePlugins` d'iOS, qui demande encore la clé Apple et le SDK Firebase.
     PushNotifications: { presentationOptions: ["alert", "sound"] },

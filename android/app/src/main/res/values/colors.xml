@@ -3,4 +3,6 @@
     <!-- Les couleurs de l'app (globals.css) : crème du fond, encre de l'écran d'accueil. Sous les barres système (FondSysteme.java). -->
     <color name="creme">#FBF6EE</color>
     <color name="encre">#302520</color>
+    <!-- L'accent des notifications (22/12/2026) : la prune des boutons (color-terracotta-deep de globals.css). -->
+    <color name="prune">#502634</color>
 </resources>
