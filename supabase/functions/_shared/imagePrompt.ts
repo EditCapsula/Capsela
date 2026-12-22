@@ -23,6 +23,7 @@
 // depuis sous_type/category, indépendamment du niveau de tendance.
 // 15/10/2026 (audit des visuels) : le nom fournit désormais les DÉTAILS visibles — motif, aspect, longueur, encolure — par
 // detailsDuNom.ts, jamais le sujet : la règle du 18/08 tient pour le type de pièce.
+import { opaciteCollants } from "./collants.ts";
 import { detailsDuNom } from "./detailsDuNom.ts";
 
 export interface VestiaireRow {
@@ -858,17 +859,20 @@ export function buildImagePrompt(row: VestiaireRow, trend?: TrendRule | null): B
   // catégorie et marge anti-crop des catégories hautes (recette 19/08/2026,
   // correctif images coupées) conservées comme garde-fous structurels
   // existants, insérées au fil du template commun plutôt qu'en doublon.
+  const collants = noun === "tights";
   const commonTemplate = [
     "Single fashion item only.",
     "Complete garment or product fully visible.",
     composition,
     "Entire product must remain inside the frame with no cropped part.",
     "Generous empty margin on all four sides.",
-    ...(TALL_CATEGORIES.has(canonCategory)
+    // Les collants (22/12/2026, signalé : pieds et taille coupés sur l'accueil), rangés en accessoires, sont aussi longs qu'un pantalon.
+    ...(TALL_CATEGORIES.has(canonCategory) || collants
       ? [
           "This is a visually tall/long garment: scale it down further than usual so the very top and the very bottom both sit well within the frame, with clear empty space above and below — never let the top or bottom edge touch or extend past the image border.",
         ]
       : []),
+    ...(collants ? ["The whole waistband and both complete feet, toes included, are visible.", opaciteCollants(row.name)] : []),
     "Perfectly centered.",
     "Front view or very slight three-quarter view.",
     "No person.",
