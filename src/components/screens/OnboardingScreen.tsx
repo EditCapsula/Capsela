@@ -381,7 +381,11 @@ export default function OnboardingScreen() {
       className="absolute inset-0 flex flex-col"
       // La hauteur que se partagent les visuels à hauteur réglable : l'écran moins l'en-tête, le texte et le pied, bornée.
       style={{
-        ["--h-zone" as string]: `clamp(${ZONE_MIN}px, calc(100svh - ${RESERVE_TEXTE}px), ${ZONE_MAX}px)`,
+        // Au dernier écran, le second bouton prend 62 px au pied (22/12/2026) : sous 760 px de haut, le visuel lui cède la place, sinon le texte
+        // passerait sous le pied. Plus haut, la zone est la même que sur les autres écrans.
+        ["--h-zone" as string]: dernier
+          ? `min(clamp(${ZONE_MIN}px, calc(100svh - ${RESERVE_TEXTE}px), ${ZONE_MAX}px), max(${ZONE_MIN - 150}px, calc(100svh - ${750 - ZONE_MIN}px)))`
+          : `clamp(${ZONE_MIN}px, calc(100svh - ${RESERVE_TEXTE}px), ${ZONE_MAX}px)`,
         ["--h-visuel" as string]: `calc(var(--h-zone) - ${HABILLAGE_VISUEL[indice]}px)`,
       }}
     >
@@ -431,13 +435,6 @@ export default function OnboardingScreen() {
               <p className="text-[14px] [@media(max-height:700px)]:text-[13px] text-muted mt-3 [@media(max-height:700px)]:mt-2 leading-[1.5]" style={{ textWrap: "pretty" }}>
                 {t(slide.body)}
               </p>
-              {/* « Déjà un compte » en lien discret (21/11/2026, demandé), sous le texte et non dans le pied : le pied garde la même forme
-                  sur les six écrans, et « Créer mon compte » est exactement à la place de « Continuer ». */}
-              {dernier && (
-                <button type="button" onClick={actions.goLogin} className="mt-3 text-[13px] text-muted cursor-pointer py-2">
-                  {t("Déjà un compte")} · <span className="text-terracotta">{t("Se connecter")}</span>
-                </button>
-              )}
             </div>
           </div>
         </div>
@@ -471,8 +468,9 @@ export default function OnboardingScreen() {
           // LES BOUTONS DU BAS ALIGNÉS D'UN ÉCRAN À L'AUTRE (21/11/2026, demandé : « fais en sorte que les CTA du bas soient bien
           // alignés »). Avant : les points à gauche et un « Continuer » compact à droite, puis, au dernier écran, les points centrés au-dessus
           // de deux boutons pleine largeur — le bouton principal changeait de taille et de place. Désormais, sur tous les écrans, la même
-          // forme : les points centrés, puis le bouton principal en pleine largeur, à la même place. « Déjà un compte » est un lien discret
-          // sous le texte du dernier écran (21/11/2026) : le pied ne change pas.
+          // forme : les points centrés, puis le bouton principal en pleine largeur, à la même place. Le dernier écran reprend la paire de
+          // boutons de l'accueil (WelcomeScreen : « Commencer », « J'ai déjà un compte Capsela »), même forme et même libellé (22/12/2026,
+          // demandé, capture à l'appui : « fais pareil qu'ici ») ; le lien discret « Déjà un compte » du 21/11/2026 passait inaperçu.
           return (
             <div className="flex flex-col gap-[10px] pt-4">
               <div className="flex justify-center pb-[2px]">{points}</div>
@@ -480,6 +478,11 @@ export default function OnboardingScreen() {
               <Button variante="principal" onClick={actions.onbNext}>
                 {dernier ? t("Créer mon compte") : t("Continuer")}
               </Button>
+              {dernier && (
+                <Button variante="secondaire" onClick={actions.goLogin}>
+                  {t("J'ai déjà un compte Capsela")}
+                </Button>
+              )}
             </div>
           );
         })()}
