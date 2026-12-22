@@ -14,7 +14,8 @@ import { estDansLUnivers } from "./univers";
  * Aucun moteur de plus : les alternatives sont celles que le moteur unique accepte déjà pour un remplacement
  * (`candidatsDeRemplacement` : occasion, saison et saison déclarée, météo, formalité, sport et cocooning, harmonie avec le reste du look),
  * puis CLASSÉES par le score du look entier une fois la pièce échangée (`computeLookScore` : palette, morphologie, colorimétrie, accords
- * de couleurs, cohérence des pièces entre elles). La même catégorie passe avant les catégories voisines (un pantalon avant une jupe).
+ * de couleurs, cohérence des pièces entre elles). La même catégorie passe avant les catégories voisines (un pantalon avant une jupe),
+ * puis les pièces du dressing avant celles de la capsule (la priorité au réel du moteur), chacune gardée si elle convient (22/12/2026).
  *
  * D'où viennent les alternatives (point 7 du brief) : une pièce du DRESSING se remplace par une pièce du dressing ; une SUGGESTION de la
  * capsule, par une pièce du dressing ou une autre pièce de la capsule. La provenance de chaque pièce ne change jamais : une pièce du
@@ -43,12 +44,13 @@ export function poolDeRemplacement(piece: Item, dressing: readonly Item[], sugge
 /** Les alternatives classées, la meilleure d'abord ; `max` au plus. */
 export function alternativesClassees(look: readonly Item[], piece: Item, pool: readonly Item[], c: ContexteLook, max = 12): Item[] {
   const tenue = [...look];
-  const candidats = candidatsDeRemplacement(tenue, [...pool], piece.id, piece.cat, c.occasion, c.workMode, c.dateContext, c.weather).filter(
+  const candidats = candidatsDeRemplacement(tenue, [...pool], piece.id, piece.cat, c.occasion, c.workMode, c.dateContext, c.weather, false, estSuggestion(piece)).filter(
     (p) => p.id !== piece.id && !tenue.some((t) => t.id === p.id) && estDansLUnivers(p, c.gender)
   );
   const notes = candidats.map((p) => ({
     p,
     memeCategorie: p.cat === piece.cat ? 1 : 0,
+    aToi: estSuggestion(p) ? 0 : 1,
     score: computeLookScore(
       tenue.map((t) => (t.id === piece.id ? p : t)),
       c.occasion,
@@ -62,7 +64,7 @@ export function alternativesClassees(look: readonly Item[], piece: Item, pool: r
       c.colorimetrie
     ).score,
   }));
-  notes.sort((a, b) => b.memeCategorie - a.memeCategorie || b.score - a.score || a.p.id - b.p.id);
+  notes.sort((a, b) => b.memeCategorie - a.memeCategorie || b.aToi - a.aToi || b.score - a.score || a.p.id - b.p.id);
   return notes.slice(0, max).map((n) => n.p);
 }
 

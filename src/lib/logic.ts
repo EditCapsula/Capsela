@@ -2740,6 +2740,10 @@ export function generateOutfitWithFallback(
   };
 }
 
+/** Les catégories où chercher à la place d'une pièce : un bas pour un bas, un accessoire, un bijou ou un sac l'un pour l'autre. */
+const groupeDeRemplacement = (cat: CategoryKey): CategoryKey[] =>
+  BAS_CATS.includes(cat) ? BOTTOMS : cat === "accessoire" ? ["accessoire", "bijou", "sac"] : [cat];
+
 /**
  * Les CANDIDATES de remplacement d'une pièce de la tenue (ou d'ajout : `pieceId` qui n'est dans la tenue), toutes les règles du moteur
  * appliquées : saison, sport/cocooning, plancher de formalité de l'occasion, baskets en tenue habillée (R-B6), soleil (R-B15), shorts
@@ -2756,11 +2760,11 @@ export function candidatsDeRemplacement(
   dateContext: DateContext = "Verre",
   weather?: Weather,
   /** Soirée habillée (occasions.ts) : les règles de l'ancienne « Sortie festive » s'appliquent au remplacement comme au tirage. */
-  soireeHabillee = false
+  soireeHabillee = false,
+  /** « Remplacer » une suggestion (remplacementPiece.ts) : le dressing ET la capsule, le dressing d'abord. Sinon, la capsule en repli. */
+  capsuleAussi = false
 ): Item[] {
-  const soireeHabilleeSwap = occasion === "soiree" && soireeHabillee;
-  const catGroup: CategoryKey[] =
-    BAS_CATS.includes(cat) ? BOTTOMS : cat === "accessoire" ? ["accessoire", "bijou", "sac"] : [cat];
+  const catGroup = groupeDeRemplacement(cat);
   // Signalé le 22/09/2026 : échanger un accessoire empilait « Gourde de sport »
   // trois fois dans la même tenue. `catGroup` regroupe accessoire/bijou/sac,
   // donc une tenue en porte plusieurs à la fois — et seule la pièce échangée
@@ -2787,11 +2791,34 @@ export function candidatsDeRemplacement(
   }
   // La saison déclarée d'une pièce du dressing est une règle dure (08/10/2026) — symétrique du filtre de generateOutfit.
   if (weather) candidates = candidates.filter((i) => isCatalogId(i.id) || estDeSaison(i, weather));
-  // Priorité au réel sur le groupe accessoire/bijou/sac — même correctif
-  // 22/08/2026 que dans generateOutfit (cf. son commentaire) : pas
+  // Priorité au réel sur le groupe accessoire/bijou/sac — même correctif 22/08/2026 que dans generateOutfit (cf. son commentaire) : pas
   // seulement à la génération automatique, aussi lors d'un remplacement manuel.
-  const realCandidates = candidates.filter((i) => !isCatalogId(i.id));
-  if (realCandidates.length) candidates = realCandidates;
+  // CORRIGÉ LE 22/12/2026 (signalé : « pourquoi je ne peux pas remplacer la chemise alors qu'il y a d'autres hauts du même type dans ma
+  // capsule ? ») : la capsule était écartée AVANT les règles ci-dessous. Un haut du dressing qui n'en passait aucune (trop décontracté,
+  // hors température) vidait donc la liste, capsule comprise. Le réel garde la priorité s'il en RESTE après les règles ; sinon, la capsule.
+  const reelles = candidates.filter((i) => !isCatalogId(i.id));
+  const selonLesRegles = (liste: Item[]) => reglesDeRemplacement(liste, outfitItems, pieceId, cat, occasion, workMode, dateContext, weather, soireeHabillee);
+  if (!reelles.length) return selonLesRegles(candidates);
+  const convenables = selonLesRegles(reelles);
+  if (capsuleAussi) return [...convenables, ...selonLesRegles(candidates.filter((i) => isCatalogId(i.id)))];
+  return convenables.length ? convenables : selonLesRegles(candidates);
+}
+
+/** La seconde moitié de candidatsDeRemplacement : les règles appliquées à une liste déjà choisie (dressing, ou capsule). */
+function reglesDeRemplacement(
+  liste: Item[],
+  outfitItems: Item[],
+  pieceId: number,
+  cat: CategoryKey,
+  occasion: OccasionKey,
+  workMode: WorkMode,
+  dateContext: DateContext,
+  weather: Weather | undefined,
+  soireeHabillee: boolean
+): Item[] {
+  let candidates = liste;
+  const soireeHabilleeSwap = occasion === "soiree" && soireeHabillee;
+  const catGroup = groupeDeRemplacement(cat);
   // Correctif 21/08/2026 (signalé : deux sacs dans la même tenue) — "sac" est
   // regroupé avec accessoire/bijou pour élargir les options d'échange, mais
   // jamais si un sac est déjà présent ailleurs dans la tenue.
