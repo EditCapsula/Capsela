@@ -19,6 +19,7 @@
              Google avant l'accord de la personne (register, puis unregister pour l'effacer). L'icône et le canal des messages. -->
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_capsela" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/prune" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="actualites" />
 
         <!-- Plus de verrou portrait (11/11/2026, alerte de la Play Console) : Android 16 l'ignore sur tablettes et pliables, et
