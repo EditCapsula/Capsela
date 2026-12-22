@@ -90,3 +90,41 @@ describe("la capsule reste proposée quand le dressing n'a rien qui convienne (2
     expect(alternativesClassees(tenue, perso, poolDeRemplacement(perso, [perso], autres), c)).toEqual([]);
   });
 });
+
+describe("Remplacer accepte ce que le tirage accepte (22/12/2026, signalé une seconde fois)", () => {
+  // « Aucune autre pièce ne convient à ce look » à la place d'une chemise satinée, par 9° : les autres hauts étaient tous sous leur
+  // température minimale, ou sous le plancher de formalité, alors que le moteur compose avec eux.
+  const contexte = (temp: number, occasion: ContexteLook["occasion"]): ContexteLook => ({
+    occasion, workMode: "Présentiel", dateContext: "Verre", weather: at(temp, "Automne / Hiver"), palette: [], morphology: null, colorimetrie: null, gender: "femme",
+  });
+  const chemise = (id: number, name: string, couleur: string, min: number | null, formalite = "business casual") =>
+    item({ id, category: "hauts", name, sous_type: "Chemise", couleur_dominante: couleur, saison_capsule: T, niveau_formalite: formalite, meteo_min_temp: min, manches: "longues" });
+  const pantalon = item({ id: 3, category: "pantalons", name: "Pantalon marron", couleur_dominante: "Marron", saison_capsule: T, niveau_formalite: "business casual" });
+  const ballerines = item({ id: 4, category: "chaussures", name: "Ballerines noires", sous_type: "Ballerines", saison_capsule: T });
+  const pour = (piece: Item, look: Item[], pool: Item[], c: ContexteLook) => alternativesClassees(look, piece, poolDeRemplacement(piece, [], pool), c).map((p) => p.id);
+
+  it("une chemise légère remplace une chemise légère", () => {
+    const actuelle = chemise(1, "Chemise satinée prune", "Prune", 12);
+    const autre = chemise(11, "Chemise blanche", "Blanc", 20);
+    expect(pour(actuelle, [actuelle, pantalon, ballerines], [autre], contexte(9, "quotidien"))).toEqual([autre.id]);
+  });
+  it("une chemise à la bonne température passe avant une chemise trop légère, proposée seulement faute de mieux", () => {
+    const actuelle = chemise(1, "Chemise satinée prune", "Prune", 5);
+    const chaude = chemise(11, "Chemise en flanelle", "Blanc", 5);
+    const legere = chemise(12, "Chemise ivoire", "Ivoire", 20);
+    const look = [actuelle, pantalon, ballerines];
+    expect(pour(actuelle, look, [chaude, legere], contexte(9, "quotidien"))).toEqual([chaude.id]);
+    expect(pour(actuelle, look, [legere], contexte(9, "quotidien"))).toEqual([legere.id]);
+  });
+  it("faute de haut au plancher de l'occasion, le palier de repli du moteur ; jamais pour une pièce de sport", () => {
+    const actuelle = chemise(1, "Chemise satinée prune", "Prune", 5);
+    const casual = chemise(11, "Chemise en coton", "Blanc", 5, "casual chic");
+    const sport = item({ id: 12, category: "hauts", name: "T-shirt technique", sous_type: "T-shirt", saison_capsule: T, niveau_formalite: "sport", occasions: "sport" });
+    expect(pour(actuelle, [actuelle, pantalon, ballerines], [casual, sport], contexte(9, "travail_formel"))).toEqual([casual.id]);
+  });
+  it("une jupe sous sa température minimale ne remplace pas un pantalon sans collants", () => {
+    const actuelle = chemise(1, "Chemise satinée prune", "Prune", 5);
+    const jupe = item({ id: 13, category: "jupes", name: "Jupe satinée", couleur_dominante: "Noir", saison_capsule: T, meteo_min_temp: 16 });
+    expect(pour(pantalon, [actuelle, pantalon, ballerines], [jupe], contexte(9, "quotidien"))).toEqual([]);
+  });
+});
