@@ -41,6 +41,10 @@ import {
 const BOTTOMS: CategoryKey[] = [...BAS_CATS, "jupe"];
 /** Catégories haut du corps concernées par le rôle base/calque (R-B8, R-S11/S12). Exporté pour CreateLookScreen (règle "jamais 2 pièces base", brief design section 4). */
 export const TOP_LAYER_CATS: CategoryKey[] = ["haut", "pull"];
+/** Les catégories jamais écartées pour être sous leur température minimale : une couche ou des collants les complètent (R-B18, R-B19). */
+const TEMP_COMPENSATED_CATS: CategoryKey[] = [...TOP_LAYER_CATS, "robe", "combinaison", "jupe", "short"];
+/** Parmi elles, celles qu'une couche posée dessus complète ; la jupe et le short, eux, demandent des collants. */
+const COMPLETEES_PAR_UNE_COUCHE: CategoryKey[] = [...TOP_LAYER_CATS, "robe", "combinaison"];
 const TOP_OR_BOTTOM_CATS: CategoryKey[] = [...TOP_LAYER_CATS, ...BAS_CATS, "jupe"];
 /** Pièces qui constituent une base valide sous une veste/un manteau (R-B9). */
 const BASE_GARMENT_CATS: CategoryKey[] = ["haut", "robe", "combinaison"];
@@ -1417,7 +1421,6 @@ export function generateOutfit(
   // Même raisonnement que pour haut/pull/robe : jamais d'exclusion
   // silencieuse quand une autre pièce peut compenser. Le plafond
   // meteo_max_temp reste appliqué normalement.
-  const TEMP_COMPENSATED_CATS: CategoryKey[] = [...TOP_LAYER_CATS, "robe", "combinaison", "jupe", "short"];
   const applyTempFilter = (items: Item[]): Item[] =>
     items.filter((i) => {
       if (i.meteoMinTemp != null && weather.temp < i.meteoMinTemp && !TEMP_COMPENSATED_CATS.includes(i.cat)) return false;
@@ -2740,6 +2743,12 @@ export function generateOutfitWithFallback(
   };
 }
 
+/** « Remplacer » une pièce (remplacementPiece.ts), à la différence d'une suggestion ou d'une adaptation à la météo. */
+export interface ReplisDeRemplacement {
+  /** Une suggestion se remplace dans le dressing ET la capsule, le dressing d'abord. Sinon, la capsule seulement en repli. */
+  capsuleAussi: boolean;
+}
+
 /** Les catégories où chercher à la place d'une pièce : un bas pour un bas, un accessoire, un bijou ou un sac l'un pour l'autre. */
 const groupeDeRemplacement = (cat: CategoryKey): CategoryKey[] =>
   BAS_CATS.includes(cat) ? BOTTOMS : cat === "accessoire" ? ["accessoire", "bijou", "sac"] : [cat];
@@ -2761,10 +2770,26 @@ export function candidatsDeRemplacement(
   weather?: Weather,
   /** Soirée habillée (occasions.ts) : les règles de l'ancienne « Sortie festive » s'appliquent au remplacement comme au tirage. */
   soireeHabillee = false,
-  /** « Remplacer » une suggestion (remplacementPiece.ts) : le dressing ET la capsule, le dressing d'abord. Sinon, la capsule en repli. */
-  capsuleAussi = false
+  /**
+   * « REMPLACER » ACCEPTE CE QUE LE TIRAGE ACCEPTE (22/12/2026, signalé une seconde fois : « Aucune autre pièce ne convient » à la place
+   * d'une chemise, par 9°). Trois souplesses du tirage manquaient ici, et vidaient la liste :
+   *  · une pièce légère sous sa température minimale reste possible, une couche ou des collants la complétant (R-B18, R-B19) — ici, si
+   *    la tenue les garde ou si la pièce remplacée était déjà dans ce cas ; et si rien d'autre ne convient, un haut ou une robe légers,
+   *    « Pour l'extérieur » conseillant déjà la couche ;
+   *  · par temps froid, une maille de rôle « base » vaut un haut (R-S37), et inversement ;
+   *  · faute de pièce au plancher de formalité de l'occasion, les paliers de repli (FORMALITY_FALLBACK_CHAIN), un par un.
+   * Les autres appels (alerte météo, suggestions, valise) gardent les bornes strictes : ils cherchent une pièce adaptée au temps qu'il fait.
+   */
+  replis?: ReplisDeRemplacement
 ): Item[] {
   const catGroup = groupeDeRemplacement(cat);
+  // « Remplacer » par temps froid : une maille de rôle « base » peut être le haut principal (R-S37), donc remplacer le haut, et l'inverse
+  // — seulement si la tenue ne garde ni autre haut ni autre maille.
+  const garde = outfitItems.filter((i) => i.id !== pieceId);
+  const hautOuMaille = Boolean(
+    replis && weather && weather.temp <= SEUIL_MANTEAU && TOP_LAYER_CATS.includes(cat) && !garde.some((i) => TOP_LAYER_CATS.includes(i.cat) || i.cat === "robe" || i.cat === "combinaison")
+  );
+  const dansLeGroupe = (i: Item) => (hautOuMaille ? i.cat === "haut" || (i.cat === "pull" && rolePieceOf(i) === "base") : catGroup.includes(i.cat));
   // Signalé le 22/09/2026 : échanger un accessoire empilait « Gourde de sport »
   // trois fois dans la même tenue. `catGroup` regroupe accessoire/bijou/sac,
   // donc une tenue en porte plusieurs à la fois — et seule la pièce échangée
@@ -2774,7 +2799,7 @@ export function candidatsDeRemplacement(
   // lignes. Écarter tout ce que la tenue porte déjà est la seule garantie qui
   // tienne quelle que soit la catégorie.
   const dejaPortees = new Set(outfitItems.filter((i) => i.id !== pieceId).map((i) => i.id));
-  let candidates = pool.filter((i) => catGroup.includes(i.cat) && i.id !== pieceId && !dejaPortees.has(i.id));
+  let candidates = pool.filter((i) => dansLeGroupe(i) && i.id !== pieceId && !dejaPortees.has(i.id));
   // R-S22 — symétrique du tirage : en Cocooning, pas d'écharpe proposée en accessoire.
   if (occasion === "cocooning") candidates = candidates.filter((i) => i.accessoireType !== "Écharpe");
   // R-B26 — symétrique du tirage : sur une robe pull, aucune pièce de la catégorie pull (pull, gilet, cardigan).
@@ -2797,12 +2822,29 @@ export function candidatsDeRemplacement(
   // capsule ? ») : la capsule était écartée AVANT les règles ci-dessous. Un haut du dressing qui n'en passait aucune (trop décontracté,
   // hors température) vidait donc la liste, capsule comprise. Le réel garde la priorité s'il en RESTE après les règles ; sinon, la capsule.
   const reelles = candidates.filter((i) => !isCatalogId(i.id));
-  const selonLesRegles = (liste: Item[]) => reglesDeRemplacement(liste, outfitItems, pieceId, cat, occasion, workMode, dateContext, weather, soireeHabillee);
-  if (!reelles.length) return selonLesRegles(candidates);
-  const convenables = selonLesRegles(reelles);
-  if (capsuleAussi) return [...convenables, ...selonLesRegles(candidates.filter((i) => isCatalogId(i.id)))];
-  return convenables.length ? convenables : selonLesRegles(candidates);
+  const chercher = (legeres: PiecesLegeres, plancher?: number): Item[] => {
+    const selonLesRegles = (liste: Item[]) =>
+      reglesDeRemplacement(liste, outfitItems, pieceId, cat, occasion, workMode, dateContext, weather, soireeHabillee, legeres, plancher);
+    if (!reelles.length) return selonLesRegles(candidates);
+    const convenables = selonLesRegles(reelles);
+    if (replis?.capsuleAussi) return [...convenables, ...selonLesRegles(candidates.filter((i) => isCatalogId(i.id)))];
+    return convenables.length ? convenables : selonLesRegles(candidates);
+  };
+  if (!replis) return chercher("jamais");
+  const completees = chercher("completees");
+  if (completees.length) return completees;
+  const aCompleter = chercher("aCompleter");
+  if (aCompleter.length || occasion === "all") return aCompleter;
+  const demande = effectiveFormality(occasion, workMode, dateContext, occasion === "soiree" && soireeHabillee);
+  for (const palier of (FORMALITY_FALLBACK_CHAIN[demande] ?? []).slice(1)) {
+    const repli = chercher("aCompleter", palier);
+    if (repli.length) return repli;
+  }
+  return [];
 }
+
+/** Les pièces sous leur température minimale : jamais, si la tenue les complète déjà, ou même s'il reste une couche à ajouter. */
+type PiecesLegeres = "jamais" | "completees" | "aCompleter";
 
 /** La seconde moitié de candidatsDeRemplacement : les règles appliquées à une liste déjà choisie (dressing, ou capsule). */
 function reglesDeRemplacement(
@@ -2814,7 +2856,10 @@ function reglesDeRemplacement(
   workMode: WorkMode,
   dateContext: DateContext,
   weather: Weather | undefined,
-  soireeHabillee: boolean
+  soireeHabillee: boolean,
+  legeres: PiecesLegeres,
+  /** Le palier de formalité d'un repli ; absent : celui de l'occasion. */
+  plancher?: number
 ): Item[] {
   let candidates = liste;
   const soireeHabilleeSwap = occasion === "soiree" && soireeHabillee;
@@ -2841,7 +2886,7 @@ function reglesDeRemplacement(
   // explicitement — sinon un remplacement manuel pouvait exclure une pièce
   // que l'utilisatrice avait pourtant explicitement associée à cette occasion.
   if (occasion !== "all") {
-    const minFormality = effectiveFormality(occasion, workMode, dateContext, soireeHabilleeSwap);
+    const minFormality = plancher ?? effectiveFormality(occasion, workMode, dateContext, soireeHabilleeSwap);
     const hasCompensatingVeste = outfitItems.some(
       (i) => i.id !== pieceId && i.cat === "veste" && formalityOf(i) >= minFormality
     );
@@ -2964,8 +3009,18 @@ function reglesDeRemplacement(
   }
   // Plage de température — symétrique du filtre appliqué dans generateOutfit.
   if (weather) {
+    const tropFroidPour = (i: Item) => i.meteoMinTemp != null && weather.temp < i.meteoMinTemp;
+    const garde = outfitItems.filter((i) => i.id !== pieceId);
+    const dejaLegere = outfitItems.some((i) => i.id === pieceId && tropFroidPour(i));
+    const coucheGardee = garde.some((i) => i.cat === "pull" || OUTERWEAR_CATS.includes(i.cat));
+    const collantsGardes = garde.some((i) => i.accessoireType === "Collants");
+    const admise = (i: Item): boolean => {
+      if (legeres === "jamais" || !TEMP_COMPENSATED_CATS.includes(i.cat)) return false;
+      if (COMPLETEES_PAR_UNE_COUCHE.includes(i.cat)) return legeres === "aCompleter" || dejaLegere || coucheGardee;
+      return collantsGardes;
+    };
     candidates = candidates.filter((i) => {
-      if (i.meteoMinTemp != null && weather.temp < i.meteoMinTemp) return false;
+      if (tropFroidPour(i) && !admise(i)) return false;
       if (i.meteoMaxTemp != null && weather.temp > i.meteoMaxTemp) return false;
       if (exterieurTropChaud(i, weather.temp)) return false;
       return true;

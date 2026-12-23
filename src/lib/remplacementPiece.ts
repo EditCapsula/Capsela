@@ -44,7 +44,7 @@ export function poolDeRemplacement(piece: Item, dressing: readonly Item[], sugge
 /** Les alternatives classées, la meilleure d'abord ; `max` au plus. */
 export function alternativesClassees(look: readonly Item[], piece: Item, pool: readonly Item[], c: ContexteLook, max = 12): Item[] {
   const tenue = [...look];
-  const candidats = candidatsDeRemplacement(tenue, [...pool], piece.id, piece.cat, c.occasion, c.workMode, c.dateContext, c.weather, false, estSuggestion(piece)).filter(
+  const candidats = candidatsDeRemplacement(tenue, [...pool], piece.id, piece.cat, c.occasion, c.workMode, c.dateContext, c.weather, false, { capsuleAussi: estSuggestion(piece) }).filter(
     (p) => p.id !== piece.id && !tenue.some((t) => t.id === p.id) && estDansLUnivers(p, c.gender)
   );
   const notes = candidats.map((p) => ({
