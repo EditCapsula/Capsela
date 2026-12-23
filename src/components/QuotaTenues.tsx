@@ -68,9 +68,12 @@ export function useQuotaTenues() {
   // appelant, et gardé pour le cas où l'accord arrive après une vidéo.
   const rejouerRef = useRef<() => void>(() => {});
 
-  const demander = async (rejouer: () => void) => {
+  const demander = async (rejouer: () => void, existe?: () => boolean) => {
     rejouerRef.current = rejouer;
     if (tirageEnCours) return;
+    // UN ESSAI NE SE DÉCOMPTE QUE S'IL Y A UNE AUTRE TENUE À MONTRER (23/12/2026) : avant, l'essai gratuit partait, ou l'abonnement était
+    // proposé, pour rendre la même tenue. Rien de différent : l'action s'exécute sans décompte, et dit elle-même qu'il n'y en a pas.
+    if (existe && !existe()) return rejouer();
     setTirageEnCours(true);
     try {
       const quota = await consommerGeneration();

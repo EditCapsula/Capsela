@@ -92,3 +92,32 @@ travaillés de même météo, capsule d'hiver, dressing vide), même exécution 
 **DÉMONTRÉ** dans ce scénario seulement. La carte Soirée n'y gagne rien : la
 capsule d'hiver n'offre que 4 à 5 pièces principales de soirée par style. Non
 mesuré sur un vrai dressing.
+
+## « Autre tenue » vraiment autre, partout (23/12/2026)
+
+Signalé en capture : sur une carte de l'accueil, « Autre tenue » rendait la même robe, les mêmes mocassins et une autre veste — alors que
+les essais gratuits sont limités à deux par jour. Les cartes retenaient, parmi leurs tirages, la tenue la plus garnie ; seule la page
+Tenue exigeait un autre socle (01/11/2026).
+
+- **Cartes** (`plusDifferente`, `alternativesTenue.ts`) : un autre socle obligatoire ; puis, dans l'ordre, un socle jamais vu ces derniers jours (la
+  même robe avec d'autres chaussures ne compte pas comme nouvelle), un socle absent
+  des autres cartes, le moins de pièces principales reprises (chaussures et vestes comprises), la plus garnie. Même secours par la
+  capsule que la page Tenue. La tenue quittée est retenue comme vue.
+- **Page Tenue** (`choisirVariation`, `comparer`) : jusqu'à quatre tenues nouvelles comparées, celle qui reprend le moins de pièces.
+- **Quota** (`useQuotaTenues`) : l'autre tenue est cherchée AVANT le décompte. S'il n'y en a pas de vraiment différente, l'essai n'est
+  pas décompté, l'abonnement n'est pas proposé, et l'écran le dit.
+
+Le moteur et ses règles ne changent pas : on choisit autrement parmi ce qu'il compose.
+
+Mesure, même exécution, mêmes graines (5 × 5 « Autre tenue » de suite, capsule Créatif femme d'hiver de `revue.json`, 8°) :
+
+| | même base que la précédente | pièces principales reprises par tirage | base déjà montrée dans la série |
+|---|---|---|---|
+| quotidien, dressing vide | 3/25 → 0 | 3,2 → 1,0 | 9 → 0 |
+| travail, dressing vide | 7/25 → 0 | 3,6 → 1,6 | 12 → 0 |
+| soirée, dressing vide | 1/25 → 0 | 1,0 → 1,0 | 20 → 20 |
+| quotidien, une robe, une paire, un sac | 4/25 → 0 | 3,8 → 1,8 | 13 → 1 |
+| travail, une robe, une paire, un sac | 4/25 → 0 | 4,0 → 1,8 | 12 → 4 |
+
+**DÉMONTRÉ** dans ce scénario seulement (les valeurs peuvent varier avec le catalogue). La soirée reste limitée par la capsule : cinq
+pièces principales. Non mesuré sur un vrai dressing.

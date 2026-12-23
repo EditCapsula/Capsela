@@ -239,7 +239,7 @@ export default function TenuesScreen({ disposition, traitement = "flatlay" }: { 
     if (state.exploredStyleId) actions.viewExploredOutfit();
     else actions.regenOutfit();
   };
-  const autreTenue = () => quota.demander(rejouer);
+  const autreTenue = () => quota.demander(rejouer, state.exploredStyleId ? undefined : actions.autreTenueExiste);
   // La tenue planifiée devenue tenue du jour (option C, 30/09/2026).
   const planApplique = usePlanApplique();
   const ouvrirPiece = useOuvrirPiece();
