@@ -39,6 +39,16 @@ const AUCUN_AJOUT: { item: Item; onAjouter: () => void }[] = [];
 /** Ce que dit le bouton d'une silhouette actionnable (lecteur d'écran) : seules les catégories posées en silhouette par un écran. */
 const LIBELLE_AJOUT: Partial<Record<CategoryKey, string>> = { veste: "une veste", manteau: "un manteau", chaussures: "une paire de chaussures" };
 
+/** L'image d'une pièce telle que la planche la pose : recadrée sur la pièce, à sa forme réelle. Null sans visuel (Composer, 23/12/2026). */
+export function formeAffichee(it: Item): { url: string; ratio: number; marges: Marges | null } | null {
+  const { url } = resolveHeroImage(it);
+  if (!url) return null;
+  const mesure = mesureConnue(url);
+  const b = objectBounds(url);
+  const ratio = mesure ? ratioPiece(mesure) : b ? (b.width * (ratioHero(url) ?? 1)) / b.height : 0.8;
+  return { url, ratio, marges: margesDe(url) ?? mesure?.marges ?? null };
+}
+
 export function FlatLayCapsela({
   items,
   context = "hero-home",
@@ -302,7 +312,7 @@ export function FlatLayCapsela({
             const lc = m ? 1 - m.g - m.d : 1;
             const hc = m ? 1 - m.h - m.b : 1;
             return (
-              <div key={it.id} data-peint="" style={{ ...base, overflow: "visible" }}>
+              <div key={it.id} data-peint="" data-piece={it.id} style={{ ...base, overflow: "visible" }}>
                 <div {...cliquable} style={{ position: "absolute", inset: 0, overflow: "hidden", opacity: 0.55, cursor: onPiece ? "pointer" : undefined, ...(img.url ? {} : { borderRadius: 14, background: it.hex }) }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {img.url && <img
@@ -324,7 +334,7 @@ export function FlatLayCapsela({
             const lc = 1 - m.g - m.d;
             const hc = 1 - m.h - m.b;
             return (
-              <div key={it.id} data-peint="" {...cliquable} style={{ ...base, overflow: "hidden", cursor: onPiece ? "pointer" : undefined }}>
+              <div key={it.id} data-peint="" data-piece={it.id} {...cliquable} style={{ ...base, overflow: "hidden", cursor: onPiece ? "pointer" : undefined }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={img.url}
@@ -338,7 +348,7 @@ export function FlatLayCapsela({
           }
           if (img.url) {
             return (
-              <div key={it.id} data-peint="" {...cliquable} style={{ ...base, borderRadius: img.kind === "photo" ? 14 : undefined, overflow: "hidden", cursor: onPiece ? "pointer" : undefined }}>
+              <div key={it.id} data-peint="" data-piece={it.id} {...cliquable} style={{ ...base, borderRadius: img.kind === "photo" ? 14 : undefined, overflow: "hidden", cursor: onPiece ? "pointer" : undefined }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img.url} alt={it.name} onLoad={aCharge} onError={aCharge} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />
               </div>
@@ -348,11 +358,11 @@ export function FlatLayCapsela({
           // reste pour les catégories sans dessin (bijoux, accessoires).
           if (dessinSilhouette(it.cat, { homme }))
             return (
-              <div key={it.id} data-peint="" role={onPiece ? "button" : "img"} aria-label={it.name} {...(onPiece ? { tabIndex: 0, onClick: () => onPiece(it) } : {})} style={{ ...base, cursor: onPiece ? "pointer" : undefined }}>
+              <div key={it.id} data-peint="" data-piece={it.id} role={onPiece ? "button" : "img"} aria-label={it.name} {...(onPiece ? { tabIndex: 0, onClick: () => onPiece(it) } : {})} style={{ ...base, cursor: onPiece ? "pointer" : undefined }}>
                 <SilhouettePiece piece={it} homme={homme} />
               </div>
             );
-          return <div key={it.id} data-peint="" role={onPiece ? "button" : "img"} aria-label={it.name} {...(onPiece ? { tabIndex: 0, onClick: () => onPiece(it) } : {})} style={{ ...base, borderRadius: 14, background: it.hex, opacity: 0.9, cursor: onPiece ? "pointer" : undefined }} />;
+          return <div key={it.id} data-peint="" data-piece={it.id} role={onPiece ? "button" : "img"} aria-label={it.name} {...(onPiece ? { tabIndex: 0, onClick: () => onPiece(it) } : {})} style={{ ...base, borderRadius: 14, background: it.hex, opacity: 0.9, cursor: onPiece ? "pointer" : undefined }} />;
         })}
         {/* LES « + » DANS UN CALQUE AU-DESSUS DE LA PLANCHE (14/10/2026) : posés dans leur pièce, ils prenaient sa profondeur et passaient
             sous les pièces voisines (capture : la silhouette de veste, son « + » couvert par le haut). Au coin haut droit de la boîte de la

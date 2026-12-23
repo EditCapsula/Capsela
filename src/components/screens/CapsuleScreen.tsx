@@ -4,14 +4,17 @@ import { sansPullDeNoelHorsNoel } from "@/lib/editionFetes";
 import { ActionRonde, IconeAutre } from "@/components/CarrouselHero";
 import { useVotesSuggestion } from "@/components/useVotesSuggestion";
 import TitrePage from "@/components/TitrePage";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useContexteRepris, useDefilementRepris, useGarderContexte } from "@/lib/memoireEcrans";
 import AppHeader from "@/components/AppHeader";
 import BottomSheet from "@/components/BottomSheet";
 import OptionRow from "@/components/OptionRow";
 import SegmentedControl, { type Segment } from "@/components/SegmentedControl";
-import { FlatLayCapsela } from "@/components/FlatLayCapsela";
+import { FlatLayCapsela, formeAffichee } from "@/components/FlatLayCapsela";
 import GlyphePiece from "@/components/GlyphePiece";
+import ChiffreDefile from "@/components/ChiffreDefile";
+import { useMouvementPlanche } from "@/components/useMouvementPlanche";
+import { changementAuLacher, COURBE, DUREE, mouvementReduit, sensDuGeste } from "@/lib/mouvement";
 import Vignette from "@/components/VignettePiece";
 import FicheSuggestion, { type AssociationFiche } from "@/components/FicheSuggestion";
 import { calculerIdeesTenues, poolPourIdees } from "@/components/screens/ItemOutfitsScreen";
@@ -367,6 +370,7 @@ export default function CapsuleScreen() {
   );
   /** « Autre tenue » : le tirage suivant du moteur ; la retouche manuelle en cours est oubliée. */
   const autreTenueComposer = () => {
+    mouvement.annoncer({ type: "cascade" });
     setTirage((n) => n + 1);
     setComposition(null);
   };
@@ -379,21 +383,93 @@ export default function CapsuleScreen() {
   const composees = useMemo(() => piecesComposees(groupes, selection), [groupes, selection]);
   const piecesTenue = useMemo(() => composees.map((e) => e.item), [composees]);
   const cleTenue = clePieces(piecesTenue.map((it) => it.id)).join(",");
+  // Les pièces qui bougent (23/12/2026, useMouvementPlanche) : le geste, la sortie et l'entrée, la cascade d'« Autre tenue ».
+  const planche = useRef<HTMLDivElement>(null);
+  const calqueSorties = useRef<HTMLDivElement>(null);
+  const mouvement = useMouvementPlanche(cleTenue, planche, calqueSorties);
   const tenueEnregistree = state.savedLooks.some((l) => clePieces(l.pieceIds).join(",") === cleTenue);
 
   useGarderContexte("capsule", (): ContexteCapsule => ({ onglet, filtres, grille, composition, defilement: defilement.position.current, parcours: parcoursAGarder.lire(), tirage }));
 
-  const avancerActif = (pas: 1 | -1) => {
-    if (!emplacementActif) return;
+  /** `cle` : l'emplacement à faire varier (l'actif par défaut) ; `decalage` : le chemin déjà fait par la pièce sous le doigt. */
+  const avancerActif = (pas: 1 | -1, cle: CleEmplacement | undefined = emplacementActif?.cle, decalage = 0) => {
+    if (!cle) return;
     // Au bout des pièces de l'emplacement, la flèche passe à l'emplacement voisin (05/11/2026, avancerOuChanger).
-    const r = avancerOuChanger(selection, emplacementActif.cle, presents.map((e) => e.cle), groupes, pas);
+    const r = avancerOuChanger(selection, cle, presents.map((e) => e.cle), groupes, pas);
+    const entrantes = new Set(groupes[r.actif].map((e) => e.item.id));
+    mouvement.annoncer({
+      type: "glisse",
+      sens: pas,
+      decalage: r.actif === cle ? decalage : 0,
+      sortantes: piecesTenue.filter((it) => emplacementDe(it.cat) === r.actif).map((it) => it.id),
+      entrante: (id) => entrantes.has(id),
+    });
     changerSelection(r.sel, r.actif);
   };
-  // Le glissement horizontal sur la planche change la pièce de l'emplacement actif ; un geste surtout vertical reste un défilement.
-  const toucher = useRef<{ x: number; y: number } | null>(null);
+  /** Choisir l'emplacement à faire varier : sa pièce se soulève un instant, pour montrer laquelle. */
+  const activerEmplacement = (cle: CleEmplacement) => {
+    if (cle !== emplacementActif?.cle) mouvement.soulever(piecesTenue.find((it) => emplacementDe(it.cat) === cle)?.id);
+    changerSelection(selection, cle);
+  };
+  // Le glissement horizontal sur la planche change une pièce ; un geste surtout vertical reste un défilement. Depuis le 23/12/2026, c'est
+  // la pièce SOUS LE DOIGT qui varie, et elle le suit ; à côté des pièces, celle de l'emplacement actif, comme avant.
+  const toucher = useRef<{ x: number; y: number; t: number; el: HTMLElement | null; cle: CleEmplacement | undefined; glisse: boolean } | null>(null);
+  const debutToucher = (e: React.TouchEvent) => {
+    if (e.touches.length > 1 || (e.target as HTMLElement).closest("button")) return void lacherToucher(e, true);
+    const { clientX: x, clientY: y } = e.touches[0];
+    const touchee = (e.target as HTMLElement).closest<HTMLElement>("[data-piece]");
+    const piece = touchee ? piecesTenue.find((it) => it.id === Number(touchee.dataset.piece)) : undefined;
+    const cle = (piece && emplacementDe(piece.cat)) ?? emplacementActif?.cle;
+    const idActif = piece?.id ?? piecesTenue.find((it) => emplacementDe(it.cat) === cle)?.id;
+    toucher.current = { x, y, t: e.timeStamp, el: touchee ?? planche.current?.querySelector<HTMLElement>(`[data-piece="${idActif}"]`) ?? null, cle, glisse: false };
+  };
+  /** La pièce que ce geste ferait venir ; aucune au bout de l'emplacement (le suivant prend le relais) ni pour « Sans ». */
+  const pieceVoisine = (cle: CleEmplacement, pas: 1 | -1) => {
+    const r = avancerOuChanger(selection, cle, presents.map((e) => e.cle), groupes, pas);
+    const it = r.actif === cle ? groupes[cle][r.sel[cle] ?? -1]?.item : undefined;
+    const forme = it && formeAffichee(it);
+    return it && forme ? { id: it.id, ...forme } : null;
+  };
+  const suivreToucher = (e: React.TouchEvent) => {
+    const g = toucher.current;
+    if (!g) return;
+    const dx = e.touches[0].clientX - g.x;
+    if (!g.glisse) {
+      const sens = sensDuGeste(dx, e.touches[0].clientY - g.y);
+      if (sens === "defile") toucher.current = null;
+      if (sens !== "glisse") return;
+      g.glisse = true;
+    }
+    mouvement.suivre(g.el, dx, g.cle ? pieceVoisine(g.cle, dx < 0 ? 1 : -1) : null);
+  };
+  const lacherToucher = (e: React.TouchEvent, abandon = false) => {
+    const g = toucher.current;
+    toucher.current = null;
+    if (!g?.glisse) return;
+    const dx = abandon ? 0 : e.changedTouches[0].clientX - g.x;
+    const pas = changementAuLacher(dx, e.timeStamp - g.t, planche.current?.clientWidth ?? 1);
+    if (pas) avancerActif(pas, g.cle, dx);
+    else mouvement.revenir(g.el);
+  };
   // La tuile de l'emplacement actif reste visible dans la rangée qui défile (05/11/2026) : choisi depuis la planche, un emplacement
   // pouvait devenir actif hors de l'écran.
   const cleActive = emplacementActif?.cle;
+  // Le fond prune se pose sur la carte active : tout de suite au premier affichage, en glissant ensuite.
+  const cartes = useRef<HTMLDivElement>(null);
+  const fondActif = useRef<HTMLSpanElement>(null);
+  const fondPose = useRef(false);
+  const nbCartes = presents.length;
+  useLayoutEffect(() => {
+    const fond = fondActif.current;
+    const carte = cartes.current?.querySelector<HTMLElement>(`[data-emplacement="${cleActive}"]`);
+    if (!fond || !carte) {
+      fondPose.current = false;
+      return;
+    }
+    fond.style.transition = fondPose.current && !mouvementReduit() ? `transform ${DUREE.glisse}ms ${COURBE}` : "none";
+    Object.assign(fond.style, { width: `${carte.offsetWidth}px`, height: `${carte.offsetHeight}px`, transform: `translate(${carte.offsetLeft}px, ${carte.offsetTop}px)` });
+    fondPose.current = true;
+  }, [cleActive, nbCartes, onglet]);
   const cleVue = useRef(cleActive);
   useEffect(() => {
     // Seulement quand l'emplacement CHANGE : au premier affichage, la page ne doit pas sauter jusqu'aux tuiles.
@@ -803,17 +879,13 @@ export default function CapsuleScreen() {
                 la carte porte la planche puis, dessous sur le même fond, l'action ronde de l'accueil et de la page Tenue (ActionRonde). */}
             <div className="rounded-feuille overflow-hidden" style={{ background: "var(--color-hero-background)" }}>
             <div
+              ref={planche}
               className="relative"
               style={{ aspectRatio: "100 / 100", touchAction: "pan-y" }}
-              onTouchStart={(e) => (toucher.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
-              onTouchEnd={(e) => {
-                const debut = toucher.current;
-                toucher.current = null;
-                if (!debut) return;
-                const dx = e.changedTouches[0].clientX - debut.x;
-                const dy = e.changedTouches[0].clientY - debut.y;
-                if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) avancerActif(dx < 0 ? 1 : -1);
-              }}
+              onTouchStart={debutToucher}
+              onTouchMove={suivreToucher}
+              onTouchEnd={(e) => lacherToucher(e)}
+              onTouchCancel={(e) => lacherToucher(e, true)}
             >
               {/* Un groupe et non une image (25/11/2026, audit d'accessibilité) : une image masque ses enfants aux lecteurs d'écran, or chaque pièce de la planche se touche. */}
               <div className="absolute inset-0" role="group" aria-label={"Composition : " + piecesTenue.map((p) => p.name).join(", ")}>
@@ -830,12 +902,14 @@ export default function CapsuleScreen() {
                     // ouvre sa fiche, comme avant.
                     onPiece={(it) => {
                       const cle = emplacementDe(it.cat);
-                      if (cle && cle !== emplacementActif?.cle && groupes[cle].length) changerSelection(selection, cle);
+                      if (cle && cle !== emplacementActif?.cle && groupes[cle].length) activerEmplacement(cle);
                       else ouvrir(it, composees.find((e) => e.item.id === it.id)?.possedee ?? false);
                     }}
                   />
                 )}
               </div>
+              {/* Le calque des pièces qui sortent : vide pour React, rempli et vidé par useMouvementPlanche. */}
+              <div ref={calqueSorties} aria-hidden="true" className="absolute pointer-events-none isolate" />
               {/*
                 L'EN-TÊTE DE LA PLANCHE (maquette du 05/11/2026) : « Ta sélection du moment », le nombre de pièces posées, et le cœur
                 qui enregistre la tenue dans « Mes looks » — la même action que le bouton dessous (basculerIdeeLook), pas un second état.
@@ -893,10 +967,14 @@ export default function CapsuleScreen() {
             {/* data-tour : la 3e étape de la visite guidée de la Capsule (lib/visites.ts). */}
             <div
               data-tour="capsule-categories"
-              className="scrollarea -mx-6 px-6 flex gap-[8px] overflow-x-auto mt-[12px] pb-[2px]"
+              ref={cartes}
+              className="scrollarea relative -mx-6 px-6 flex gap-[8px] overflow-x-auto mt-[12px] pb-[2px]"
               role="tablist"
               aria-label="Pièce à faire varier"
             >
+              {/* Le fond de la carte choisie, d'un seul tenant : il glisse d'une carte à l'autre (23/12/2026). Au-dessus du fond des cartes,
+                  sous leur contenu. */}
+              <span ref={fondActif} aria-hidden="true" className="absolute left-0 top-0 z-[1] rounded-tuile border border-terracotta pointer-events-none" style={{ background: "var(--color-chip-soft-bg)" }} />
               {presents.map((e) => {
                 const n = groupes[e.cle].length;
                 const p = position(selection, e.cle, n);
@@ -907,16 +985,17 @@ export default function CapsuleScreen() {
                     role="tab"
                     aria-selected={on}
                     data-emplacement={e.cle}
-                    onClick={() => changerSelection(selection, e.cle)}
+                    onClick={() => activerEmplacement(e.cle)}
                     className={
-                      "flex-none w-[66px] rounded-tuile border py-[7px] flex flex-col items-center gap-[2px] cursor-pointer motion-safe:transition-colors motion-safe:duration-200 motion-safe:active:scale-[.97] " +
-                      (on ? "border-terracotta text-terracotta" : "border-border bg-card text-ink")
+                      "flex-none w-[66px] rounded-tuile border py-[7px] flex flex-col items-center gap-[2px] cursor-pointer bg-card motion-safe:transition motion-safe:duration-150 motion-safe:active:scale-[.94] " +
+                      (on ? "border-transparent text-terracotta" : "border-border text-ink")
                     }
-                    style={on ? { background: "var(--color-chip-soft-bg)" } : undefined}
                   >
-                    <GlyphePiece cle={e.cle} taille={22} />
-                    <span className="text-[11px] leading-[14px]">{e.libelle}</span>
-                    <span className={"text-[10px] leading-[12px] " + (on ? "text-terracotta" : "text-muted")}>{p < 0 ? `Sans · ${n}` : `${p + 1} / ${n}`}</span>
+                    <span className="relative z-[2]"><GlyphePiece cle={e.cle} taille={22} /></span>
+                    <span className="relative z-[2] text-[11px] leading-[14px]">{e.libelle}</span>
+                    <span className={"relative z-[2] w-full text-[10px] " + (on ? "text-terracotta" : "text-muted")}>
+                      <ChiffreDefile texte={p < 0 ? `Sans · ${n}` : `${p + 1} / ${n}`} rang={p} />
+                    </span>
                   </button>
                 );
               })}
