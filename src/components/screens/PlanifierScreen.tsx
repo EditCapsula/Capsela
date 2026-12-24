@@ -4,6 +4,7 @@ import TitrePage from "@/components/TitrePage";
 import { useContexteLook, useRemplacementPiece } from "@/components/RemplacementPiece";
 import { remplacerDansIds } from "@/lib/remplacementPiece";
 import { masquerMenuActions } from "@/lib/menuActions";
+import { useQuotaTenues } from "@/components/QuotaTenues";
 import { autresIdees, plusDifferente } from "@/lib/alternativesTenue";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useContexteRepris, useGarderContexte } from "@/lib/memoireEcrans";
@@ -979,6 +980,7 @@ export default function PlanifierScreen() {
    * les mêmes critères — le même moteur, les mêmes paramètres — et jamais une tenue déjà montrée pour eux (autresIdees : un autre socle, ou
    * deux pièces principales changées). Plus d'idée assez différente : on le dit, au lieu de reproposer la même.
    */
+  const quota = useQuotaTenues();
   const autreTenue = () => {
     const dejaVues = altsBrut?.cle === cleParams ? altsBrut.vues : [idsAffiches];
     const poolJuge = [...state.items, ...capsuleDeLaDate, ...vestiairePool];
@@ -993,8 +995,11 @@ export default function PlanifierScreen() {
       setAltsBrut({ cle: cleParams, vues: dejaVues, epuise: true });
       return;
     }
-    setAltsBrut({ cle: cleParams, vues: [...dejaVues, suivante], epuise: false });
-    setChoixBrut({ cle: cleParams, ids: suivante });
+    // Trouvée d'abord, décomptée ensuite, comme partout (24/12/2026) : deux « Autre tenue » par jour sans abonnement.
+    void quota.demander(() => {
+      setAltsBrut({ cle: cleParams, vues: [...dejaVues, suivante], epuise: false });
+      setChoixBrut({ cle: cleParams, ids: suivante });
+    });
   };
   const autreIndisponible = alternativesEpuisees;
   /** La tenue affichée est-elle déjà dans « Mes looks » ? Même comparaison que le cœur des idées de look (mêmes pièces). */
@@ -2741,7 +2746,7 @@ export default function PlanifierScreen() {
               {!composition && !sansTenueTextes && (
                 <button
                   onClick={autreTenue}
-                  disabled={autreIndisponible}
+                  disabled={autreIndisponible || quota.tirageEnCours}
                   className={"flex-1 rounded-full bg-card border border-terracotta text-[12px] font-medium text-terracotta cursor-pointer " + (autreIndisponible ? "opacity-50" : "")}
                   style={{ minHeight: 44 }}
                 >
@@ -2766,6 +2771,8 @@ export default function PlanifierScreen() {
           n'existe pas de popover, et en créer un pour trois lignes ajouterait
           un motif à maintenir. La corbeille quitte la carte : une action
           destructive ne doit pas être la plus visible des secondaires. */}
+      {/* La limite d'« Autre tenue » : la même feuille partout (QuotaTenues). */}
+      {quota.feuille}
       {/* La feuille Voir / Remplacer d'une pièce du flat lay, et sa confirmation (RemplacementPiece). */}
       {remplacement.rendu}
       <BottomSheet title="Cette tenue" open={!!menuPlan} onClose={() => setMenuPlan(null)}>

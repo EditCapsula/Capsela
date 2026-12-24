@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { masquerMenuActions } from "@/lib/menuActions";
 import AppHeader from "@/components/AppHeader";
 import { afficherToast } from "@/components/ToastCapsela";
+import { useQuotaTenues } from "@/components/QuotaTenues";
 import BottomSheet from "@/components/BottomSheet";
 import FilEtapes from "@/components/FilEtapes";
 import PlancheLook from "@/components/PlancheLook";
@@ -2365,12 +2366,32 @@ function Resultat({
   const noteLiquides = noteCabine(valise.bagage);
   const [retourTaille, setRetourTaille] = useState<string | null>(null);
   // « Autre tenue » : jamais une tenue déjà proposée ici, une autre base d'abord (23/12/2026) ; plus rien de nouveau, elle reste et on le dit.
+  // La première tenue d'une occasion est libre ; « Autre tenue » décompte, comme partout (24/12/2026). Revenir à une occasion déjà ouverte
+  // rend la tenue qu'on y avait laissée : changer d'occasion ne contourne pas la limite.
+  const quota = useQuotaTenues();
+  const laissees = useRef(new Map<number, { tenue: TenueProposee | null; proposees: number[][] }>());
+  const poserProposition = (situation: number, tenue: TenueProposee | null, proposees: number[][]) => {
+    const p = { tenue, proposees: tenue ? [...proposees, tenue.ids] : proposees };
+    laissees.current.set(situation, p);
+    setProposition({ situation, ...p });
+  };
+  const chercher = (situation: number, proposees: number[][]) =>
+    nouvelleTenue(valise.situations[situation], valise.pieceIds, base, valise.looks, generer, 12, proposees);
   const proposer = (situation: number) => {
-    const memes = proposition?.situation === situation ? proposition : null;
-    const proposees = memes?.proposees ?? [];
-    const tenue = nouvelleTenue(valise.situations[situation], valise.pieceIds, base, valise.looks, generer, 12, proposees);
-    if (!tenue && memes?.tenue) return afficherToast("Pas d'autre tenue avec les pièces de ton dressing pour cette occasion.");
-    setProposition({ situation, tenue, proposees: tenue ? [...proposees, tenue.ids] : proposees });
+    const laissee = laissees.current.get(situation);
+    if (laissee) {
+      // Les pièces à ajouter se relisent sur la valise telle qu'elle est maintenant.
+      const tenue = laissee.tenue && { ...laissee.tenue, ajouts: laissee.tenue.ids.filter((id) => !valise.pieceIds.includes(id)) };
+      return setProposition({ situation, tenue, proposees: laissee.proposees });
+    }
+    poserProposition(situation, chercher(situation, []), []);
+  };
+  const autreProposition = () => {
+    if (!proposition) return;
+    const { situation, proposees } = proposition;
+    const tenue = chercher(situation, proposees);
+    if (!tenue) return afficherToast("Pas d'autre tenue avec les pièces de ton dressing pour cette occasion.");
+    void quota.demander(() => poserProposition(situation, tenue, proposees));
   };
   /** Une situation, dite comme le programme : ses occasions (« Plage · Piscine »), à défaut l'occasion de Capsela. */
   const libelleSituation = (i: number) => {
@@ -2760,7 +2781,7 @@ function Resultat({
                         </div>
                       )}
                       <div className="flex gap-2 mt-4">
-                        <Button variante="secondaire" pleine={false} className="flex-1 bg-card" onClick={() => proposer(proposition.situation)}>
+                        <Button variante="secondaire" pleine={false} className="flex-1 bg-card" disabled={quota.tirageEnCours} onClick={autreProposition}>
                           Autre tenue
                         </Button>
                         <Button
@@ -2769,6 +2790,8 @@ function Resultat({
                           className="flex-1"
                           onClick={() => {
                             ajouterTenue(t, proposition.situation);
+                            // La valise a changé : les tenues laissées de côté ne valent plus.
+                            laissees.current.clear();
                             setProposition(null);
                             setFeuille(null);
                           }}
@@ -2787,6 +2810,8 @@ function Resultat({
           </>
         )}
       </BottomSheet>
+      {/* La limite d'« Autre tenue » : la même feuille partout, par-dessus celle-ci (QuotaTenues). */}
+      {quota.feuille}
 
     </>
   );

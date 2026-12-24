@@ -21,6 +21,7 @@ import { calculerIdeesTenues, poolPourIdees } from "@/components/screens/ItemOut
 import { colorimetrieMoteur } from "@/lib/colorimetrieMoteur";
 import { clePrincipale, generateOutfitWithFallback } from "@/lib/logic";
 import { plusDifferente } from "@/lib/alternativesTenue";
+import { useQuotaTenues } from "@/components/QuotaTenues";
 import { afficherToast } from "@/components/ToastCapsela";
 import { avecTirageDeterministe, graineIdees } from "@/lib/looks";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -394,6 +395,7 @@ export default function CapsuleScreen() {
    * que partout (plusDifferente) : une autre base que la tenue affichée, jamais une base déjà vue tant qu'il en reste, et le moins de
    * pièces reprises. Avant : le tirage suivant, quel qu'il soit. Rien de différent : la tenue reste, et on le dit.
    */
+  const quota = useQuotaTenues();
   const vuesComposer = useRef<{ cle: string; vues: Set<string> }>({ cle: "", vues: new Set() });
   const autreTenueComposer = () => {
     const pool = entrees.map((e) => e.item);
@@ -407,10 +409,13 @@ export default function CapsuleScreen() {
     }
     const suivante = plusDifferente([...numeros.keys()], { courante, aLecran: [courante], vues, pool });
     if (!suivante) return afficherToast("Pas d'autre tenue vraiment différente avec les pièces de cette capsule.");
-    vues.add(clePrincipale(courante, pool));
-    mouvement.annoncer({ type: "cascade" });
-    setTirage(numeros.get(suivante.ids) ?? tirage + 1);
-    setComposition(null);
+    // Trouvée d'abord, décomptée ensuite, comme partout (24/12/2026) : deux « Autre tenue » par jour sans abonnement.
+    void quota.demander(() => {
+      vues.add(clePrincipale(courante, pool));
+      mouvement.annoncer({ type: "cascade" });
+      setTirage(numeros.get(suivante.ids) ?? tirage + 1);
+      setComposition(null);
+    });
   };
 
   useGarderContexte("capsule", (): ContexteCapsule => ({ onglet, filtres, grille, composition, defilement: defilement.position.current, parcours: parcoursAGarder.lire(), tirage }));
@@ -982,7 +987,7 @@ export default function CapsuleScreen() {
                 restent là pour la retoucher. */}
             {tenueDuMoteur && (
               <div className="flex items-center px-[14px] pb-[6px] -mt-[6px]" aria-live="polite">
-                <ActionRonde icone={<IconeAutre />} libelle="Autre tenue" label="Propose-moi une autre tenue" onClick={autreTenueComposer} chevron />
+                <ActionRonde icone={<IconeAutre />} libelle="Autre tenue" label="Propose-moi une autre tenue" onClick={autreTenueComposer} disabled={quota.tirageEnCours} chevron />
               </div>
             )}
             </div>
@@ -1433,6 +1438,8 @@ export default function CapsuleScreen() {
       )}
 
       {/* Les feuilles de l'écran : saison et filtres d'Explorer. Une seule ouverte à la fois. */}
+      {/* La limite d'« Autre tenue » : la même feuille partout (QuotaTenues). */}
+      {quota.feuille}
       <BottomSheet
         title={
           feuille === "saison"

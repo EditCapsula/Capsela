@@ -31,9 +31,13 @@ export function useQuotaTenues() {
    * stockage, ce qui n'est pas une limite mais une gêne pour les seules
    * personnes honnêtes.
    *
-   * SEULS « AUTRE TENUE » (écran Tenue) ET « PAS POUR MOI » (accueil, recette
-   * du 26/09/2026 : un refus redemande une tenue, il compte comme une
-   * alternative) DÉCOMPTENT. La tenue du jour, générée à l'ouverture, ne passe
+   * « AUTRE TENUE » DÉCOMPTE PARTOUT, SUR UN SEUL COMPTEUR (24/12/2026,
+   * arbitré : « la règle doit être la même partout : au-delà de 2 on bloque pour
+   * inciter à prendre le Premium ») : accueil, Tenue, style exploré, Composer,
+   * Planifier et « Ajouter une tenue » d'une valise. Avant : l'accueil et Tenue
+   * seulement. « Pas pour moi » (recette du 26/09/2026) compte aussi : un refus
+   * redemande une tenue. Restent libres la première proposition d'un écran, un
+   * critère changé, et la retouche à la main (flèches, glissement, Remplacer). La tenue du jour, générée à l'ouverture, ne passe
    * pas par là et n'est donc jamais bloquée — quelqu'un qui ouvre l'app et
    * porte ce qu'on lui propose ne rencontre jamais cette limite.
    *

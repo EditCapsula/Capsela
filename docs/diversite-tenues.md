@@ -111,6 +111,11 @@ Tenue exigeait un autre socle (01/11/2026).
 - **Quota** (`useQuotaTenues`) : l'autre tenue est cherchée AVANT le décompte. S'il n'y en a pas de vraiment différente, l'essai n'est
   pas décompté, l'abonnement n'est pas proposé, et l'écran le dit.
 
+- **Un seul compteur** (24/12/2026, arbitré : « la règle doit être la même partout : au-delà de 2 on bloque pour inciter à prendre le
+  Premium ») : accueil, Tenue, style exploré, Composer, Planifier et « Ajouter une tenue » d'une valise décomptent sur la même limite de
+  deux par jour. Restent libres la première proposition d'un écran, un critère changé et la retouche à la main (flèches, glissement,
+  Remplacer).
+
 Le moteur et ses règles ne changent pas : on choisit autrement parmi ce qu'il compose.
 
 Mesure, même exécution, mêmes graines (5 × 5 « Autre tenue » de suite, capsule Créatif femme d'hiver de `revue.json`, 8°) :
