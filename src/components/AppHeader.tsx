@@ -132,6 +132,8 @@ export default function AppHeader({
           // L'initiale dessinée comme le logo, « a. » (24/12/2026, MonogrammeProfil), sur le même prune que Mon profil et que l'icône de l'app.
           // La zone touchable déborde du rond visible (25/11/2026, audit d'accessibilité) : 42 × 44 px sans toucher au dessin, ni
           // empiéter sur la cloche voisine (8 px d'écart).
+          // Prune (24/12/2026, demandé : « en prune partout, comme l'icône de l'app ») : le #4e2a32 du « c. » de l'icône, celui du
+          // rond de Mon profil ; l'encre presque noire d'avant faisait deux ronds de deux couleurs. L'ivoire dessus : 11,5:1.
           "relative w-[34px] h-[34px] rounded-full flex items-center justify-center cursor-pointer after:absolute after:content-[''] after:-inset-x-[4px] after:-inset-y-[5px] " +
           (dark ? "bg-[rgba(243,238,229,.12)] text-cream" : "bg-terracotta text-cream")
         }
