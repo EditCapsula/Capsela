@@ -61,6 +61,8 @@ import { aDesManches } from "./manches";
 import { aUnMotif } from "./motifs";
 import { aUneCouche, aUneLongueur } from "./forme";
 import { plusDifferente } from "./alternativesTenue";
+import { lookContreLaMeteo } from "./meteoDuLook";
+import { empreinteDuProfil, lirePartagees, partager, tenuePartagee, type ContextePartage } from "./tenuesPartagees";
 import { genererTenueDiversifiee, recentsDuJour } from "./diversite";
 import { ecrireCartes, ecrireRecommandation, lireCartes, lireRecommandations, recentsDeLaCarte, type TableCartes, type TableRecommandations } from "./recommandationsRecentes";
 import { ecrirePiecesEcartees, lirePiecesEcartees } from "./piecesEcartees";
@@ -1930,12 +1932,72 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     s.occasionManual ? s : { ...s, occasion: occasionParDefaut(profile.prefs, dateDuJour(s.jourDecalage)) };
 
   /*
+   * LA MÊME TENUE D'UN ÉCRAN À L'AUTRE (24/12/2026, tenuesPartagees.ts). `partageePour` lit la tenue déjà composée ailleurs pour ce jour,
+   * cette occasion et cette ville ; `aligner` la pose sur la tenue du jour et sur les cartes de l'accueil. Jamais pendant un séjour (les
+   * looks viennent de la valise), ni sur la météo par défaut (elle n'est pas celle du lieu).
+   */
+  const empreinte = empreinteDuProfil(profile);
+  const partageActif = sourceMeteo !== "defaut" && !valiseConsultee;
+  const contextePartage = (s: AppState, occasion: OccasionKey, jourDecalage = s.jourDecalage): ContextePartage => ({
+    jour: jourLocal(dateDuJour(jourDecalage)),
+    occasion,
+    workMode: s.workMode,
+    dateContext: s.dateContext,
+    ville: villeMeteo,
+  });
+  const partageePour = (s: AppState, occasion: OccasionKey | null, meteo: Weather): number[] | null => {
+    if (!partageActif || !occasion || occasion === "all") return null;
+    const resolution = [...s.items, ...vestiaireRef.current];
+    return tenuePartagee(lirePartagees(userId, jourLocal()), contextePartage(s, occasion), empreinte, (ids) => {
+      const pieces = ids.map((id) => resolution.find((p) => p.id === id)).filter((p): p is Item => Boolean(p));
+      return pieces.length === ids.length && !lookContreLaMeteo(pieces, meteo);
+    });
+  };
+  const poserPartagee = (s: AppState, ids: number[]): AppState => ({
+    ...s,
+    outfit: [...ids],
+    outfitMissingCats: [],
+    outfitFormalityDowngraded: false,
+    outfitOccasionRelachee: false,
+    outfitNoCompleteOutfit: false,
+    outfitFailureReason: null,
+    outfitValidated: s.jourDecalage === 0 && tenuePorteeLe(s.history, ids, Date.now()),
+    dismissedSuggestions: [],
+    planAppliqueId: null,
+    plansEcartes: s.planAppliqueId && !s.plansEcartes.includes(s.planAppliqueId) ? [...s.plansEcartes, s.planAppliqueId] : s.plansEcartes,
+  });
+  /** Pose sur les cartes de l'accueil les tenues changées depuis un autre écran. Le même objet quand rien ne change. */
+  const alignerCartes = (s: AppState): AppState => {
+    if (s.jourDecalage !== 0 || !s.carrousel) return s;
+    const propositions = { ...s.carrousel.propositions };
+    let change = false;
+    for (const def of SLIDES) {
+      const ids = propositions[def.id];
+      const autre = ids?.length ? partageePour(s, def.occasion, weather) : null;
+      if (!autre || autre.join(",") === ids!.join(",")) continue;
+      propositions[def.id] = autre;
+      change = true;
+    }
+    return change ? { ...s, carrousel: { ...s.carrousel, propositions } } : s;
+  };
+  const aligner = (s: AppState): AppState => {
+    const cartes = alignerCartes(s);
+    // Une tenue déjà portée, planifiée ou explorée reste la sienne.
+    if (!s.outfit.length || s.exploredStyleId || s.planAppliqueId || s.outfitValidated || s.consultation) return cartes;
+    const autre = partageePour(s, s.occasion, meteoDuJour);
+    return autre && autre.join(",") !== s.outfit.join(",") ? poserPartagee(cartes, autre) : cartes;
+  };
+
+  /*
    * LA TENUE GARDÉE AVANT TOUT NOUVEAU TIRAGE (16/11/2026, tenuesGardees.ts — demandé : « si j'actualise la page les tenues doivent
    * rester exactement les mêmes ; si je ferme l'app, les mêmes sauf si j'actualise via Autre tenue »). Pour aujourd'hui, et hors
    * exploration d'un style : la tenue déjà montrée pour ce contexte (occasion, mode de travail, type de rendez-vous) est rendue telle
    * quelle si toutes ses pièces se retrouvent ; sinon, le moteur compose, comme avant. « Autre tenue » n'y passe jamais : il tire.
    */
   const restaurerOuRegen = (s: AppState, ...args: Parameters<typeof regen> extends [AppState, ...infer R] ? R : never): AppState => {
+    // La tenue de ce contexte sur les autres écrans d'abord (24/12/2026, tenuesPartagees.ts) ; ses réserves, si elle est aussi gardée ici.
+    const partagee = s.exploredStyleId ? null : partageePour(s, s.occasion, args[1] ?? weatherRef.current);
+    if (partagee) return poserPartagee(s, partagee);
     if (s.jourDecalage === 0 && !s.exploredStyleId) {
       const g = lireGardees(userId, jourLocal());
       const t = g.tenues[cleContexte({ occasion: s.occasion || "all", workMode: s.workMode, dateContext: s.dateContext, ville: villeTenue })];
@@ -1987,7 +2049,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     if (state.jourDecalage === 0 || previsionEnChargement) return;
     if (!ready || !dressingLoaded || geoLoading || !vestiaireResolu) return;
     if (stateRef.current.outfit.length) return;
-    setState((s) => (s.outfit.length || s.jourDecalage === 0 ? s : regen(withDefaultOccasion(s), wardrobePool, meteoDuJour, capsuleGeneration)));
+    setState((s) => (s.outfit.length || s.jourDecalage === 0 ? s : restaurerOuRegen(withDefaultOccasion(s), wardrobePool, meteoDuJour, capsuleGeneration)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.jourDecalage, state.outfit.length, previsionEnChargement, meteoDuJour, ready, dressingLoaded, geoLoading, vestiaireResolu]);
 
@@ -2043,7 +2105,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
       tentees.add(id);
       if (id === slideDuJour) continue;
       const def = SLIDES.find((d) => d.id === id)!;
-      const ids = proposerPourOccasion(s, def.occasion, { courante: [], aLecran, vues, carte: def.id });
+      const ids = partageePour(s, def.occasion, weather) ?? proposerPourOccasion(s, def.occasion, { courante: [], aLecran, vues, carte: def.id });
       if (ids.length === 0) continue;
       propositions[id] = ids;
       aLecran.push(ids);
@@ -2067,7 +2129,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
         // journée — l'accueil n'affichait alors que la tenue du jour. Les cartes manquantes sont retentées, les gardées restent les mêmes.
         const propositions = garde.propositions as NonNullable<AppState["carrousel"]>["propositions"];
         const repris = { ...s, carrousel: { cle: garde.cle, propositions, tentees: Object.keys(propositions) as NonNullable<NonNullable<AppState["carrousel"]>["tentees"]> } };
-        return completerCarrousel(repris, cleCarrousel, NB_SLIDES_INITIALES);
+        return completerCarrousel(alignerCartes(repris), cleCarrousel, NB_SLIDES_INITIALES);
       }
       return completerCarrousel(s, cleCarrousel, NB_SLIDES_INITIALES);
     });
@@ -2086,6 +2148,14 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
         .map(([carte, ids]) => [carte, { ids, temp: weather.temp, label: weather.label }])
     );
     if (Object.keys(cartes).length) cartesRef.current = ecrireCartes(userId, jourLocal(), cartes, jourLocal());
+    // Et les autres écrans rendent ces mêmes tenues (tenuesPartagees.ts). L'occasion de la tenue du jour est rangée par elle, plus bas.
+    if (partageActif) {
+      const s = stateRef.current;
+      for (const def of SLIDES) {
+        const ids = c.propositions[def.id];
+        if (ids?.length && def.occasion !== s.occasion) partager(userId, jourLocal(), contextePartage(s, def.occasion, 0), { ids, empreinte });
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.carrousel, state.jourDecalage, userId]);
 
@@ -2103,6 +2173,25 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.outfit, state.jourDecalage, state.exploredStyleId, state.planAppliqueId, ready, dressingLoaded, userId]);
+
+  // PARTAGE LA TENUE AFFICHÉE (24/12/2026, tenuesPartagees.ts), aujourd'hui ou un autre jour : « Autre tenue » et « Remplacer » valent
+  // ainsi partout. Pas une tenue d'édition fêtes, ni une tenue incomplète.
+  useEffect(() => {
+    if (!ready || !dressingLoaded || !partageActif || !state.outfit.length || state.exploredStyleId || !state.occasion || state.occasion === "all") return;
+    if (state.consultation?.evenement || state.outfitNoCompleteOutfit || state.outfitMissingCats.length) return;
+    partager(userId, jourLocal(), contextePartage(state, state.occasion), { ids: state.outfit, empreinte });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.outfit, state.jourDecalage, state.exploredStyleId, ready, dressingLoaded, userId]);
+  // ET REPREND CE QU'UN AUTRE ÉCRAN A CHANGÉ, en arrivant sur l'accueil ou sur Tenue. Avant la peinture : jamais l'ancienne d'abord.
+  useLayoutEffect(() => {
+    if ((state.screen !== "home" && state.screen !== "tenues") || state.consultation || !ready || !dressingLoaded || geoLoading || !vestiaireResolu) return;
+    // Calculé tout de suite : l'effet de partage ci-dessus s'exécute avant le rendu suivant, et écrirait sinon l'ancienne tenue par-dessus.
+    const alignee = aligner(state);
+    if (alignee === state) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setState((prev) => (prev === state ? alignee : aligner(prev)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.screen, state.jourDecalage, Boolean(state.consultation), ready, dressingLoaded, geoLoading, vestiaireResolu]);
 
   // Mémorise la tenue AFFICHÉE pour le jour consulté, avec sa météo : c'est ce
   // que les jours suivants éviteront de reproposer. Jamais pendant l'exploration

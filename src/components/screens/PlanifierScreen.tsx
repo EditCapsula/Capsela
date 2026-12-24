@@ -5,6 +5,8 @@ import { useContexteLook, useRemplacementPiece } from "@/components/Remplacement
 import { remplacerDansIds } from "@/lib/remplacementPiece";
 import { masquerMenuActions } from "@/lib/menuActions";
 import { useQuotaTenues } from "@/components/QuotaTenues";
+import { cleDuContexte, empreinteDuProfil, lirePartagees, partager, tenuePartagee } from "@/lib/tenuesPartagees";
+import { lookContreLaMeteo } from "@/lib/meteoDuLook";
 import { autresIdees, plusDifferente } from "@/lib/alternativesTenue";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useContexteRepris, useGarderContexte } from "@/lib/memoireEcrans";
@@ -543,7 +545,7 @@ const cleDesCriteres = (c: Pick<ResultatGarde, "choisies" | "dressingSeul" | "hu
   `${c.choisies.join(",")}|${c.dressingSeul}|${c.humeurs.join("+")}|${c.typeLieu}|${c.jour}|${c.moment}|${c.workMode}|${c.dateContext}`;
 
 export default function PlanifierScreen() {
-  const { state, weather, defaultCapsule, vestiairePool, wardrobePool, etatPremium, actions } = useCapsela();
+  const { state, weather, geoCity, defaultCapsule, vestiairePool, wardrobePool, etatPremium, actions } = useCapsela();
   const { profile, userId } = useAuth();
   // « Adapter mon look » (12/10/2026) : le parcours s'ouvre sur la composition adaptée à la météo prévue, au pas « quand » du plan, avec ses
   // pièces et son lieu déjà posés (même mécanisme que « Modifier ce look » / « Tenue déjà planifiée » : la composition est imposée, le plan
@@ -929,7 +931,27 @@ export default function PlanifierScreen() {
   const cleParams = cleDesCriteres({ choisies, dressingSeul, humeurs, typeLieu, jour, moment, workMode, dateContext });
   // Au retour d'un résultat gardé, la tenue qui était affichée, et non un nouveau tirage.
   const [choixBrut, setChoixBrut] = useState<{ cle: string; ids: number[] } | null>(() => (instant ? { cle: cleDesCriteres(instant), ids: instant.ids } : null));
-  const choisie = choixBrut?.cle === cleParams ? choixBrut.ids : null;
+  /*
+   * LA MÊME TENUE QUE SUR LES AUTRES ÉCRANS (24/12/2026, tenuesPartagees.ts) : pour ce jour, cette occasion et cette ville, celle que
+   * l'accueil ou la page Tenue montrent déjà. Seulement sans critère de plus — une envie, « Uniquement mon dressing », plusieurs
+   * occasions ou une soirée habillée demandent une tenue à elles — et si la météo du créneau l'admet.
+   */
+  const partageable =
+    vue === "resultat" && occ && jour != null && !composition && !dressingSeul && !humeursRetenues.length && !secondaires.length && !(occ === "soiree" && soireeHabillee({ typeLieu, humeur: humeursRetenues }));
+  const villePartage = villeAffichee || geoCity.city;
+  const cleContextePartage = partageable ? cleDuContexte({ jour: jourLocal(dansNJours(jour)), occasion: occ, workMode, dateContext, ville: villePartage }) : null;
+  const empreinte = empreinteDuProfil(profile);
+  const partagee = useMemo(() => {
+    if (!cleContextePartage || !occ || jour == null) return null;
+    const source = [...state.items, ...vestiairePool];
+    return tenuePartagee(lirePartagees(userId, jourLocal()), { jour: jourLocal(dansNJours(jour)), occasion: occ, workMode, dateContext, ville: villePartage }, empreinte, (ids) => {
+      const pieces = ids.map((id) => source.find((p) => p.id === id)).filter((p): p is Item => !!p);
+      return pieces.length === ids.length && !lookContreLaMeteo(pieces, meteoUtilisee);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cleContextePartage, empreinte, userId, vestiairePool, meteoUtilisee.temp, meteoUtilisee.label]);
+  const choisieIci = choixBrut?.cle === cleParams ? choixBrut.ids : null;
+  const choisie = choisieIci ?? partagee;
   /** Toutes les tenues déjà montrées pour ces critères, et si le dressing n'en a plus d'assez différente (autresIdees, 20/10/2026). */
   const [altsBrut, setAltsBrut] = useState<{ cle: string; vues: number[][]; epuise: boolean } | null>(null);
   const alternativesEpuisees = altsBrut?.cle === cleParams && altsBrut.epuise;
@@ -1015,7 +1037,7 @@ export default function PlanifierScreen() {
       return composition.map((id) => source.find((i) => i.id === id)).filter((i): i is Item => !!i);
     }
     if (!tenue) return [];
-    const source = dressingSeul ? state.items : [...state.items, ...capsuleDeLaDate];
+    const source = dressingSeul ? state.items : [...state.items, ...capsuleDeLaDate, ...vestiairePool];
     return idsAffiches.map((id) => source.find((i) => i.id === id)).filter((i): i is Item => !!i);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [composition, tenue, choisie, state.items, vestiairePool, capsuleDeLaDate, dressingSeul]);
@@ -1037,7 +1059,17 @@ export default function PlanifierScreen() {
   const coloResultat = colorimetrieMoteur(profile.colorimetrie);
   const { principal: piecesDuLook } = separerCoucheExterieure(pieces, tempResultat, candidatsResultat, [], chezSoiResultat);
   /** Rien à garder : état vide du moteur — une composition imposée en a toujours une. */
-  const sansTenue = !composition && (!tenue || tenue.noCompleteOutfit);
+  const sansTenue = !composition && !choisie && (!tenue || tenue.noCompleteOutfit);
+  // Et l'inverse : la tenue composée ici, ou changée ici (« Autre tenue », « Remplacer »), vaut pour les autres écrans.
+  const clePartagee = cleContextePartage && !sansTenue ? idsAffiches.join(",") : "";
+  useEffect(() => {
+    if (!cleContextePartage || !clePartagee || !occ || jour == null || partagee?.join(",") === clePartagee) return;
+    const contexte = { jour: jourLocal(dansNJours(jour)), occasion: occ, workMode, dateContext, ville: villePartage };
+    // Une tenue y est déjà, mais la météo de ce créneau l'écarte : celle d'ici ne la remplace que si elle a été choisie.
+    if (!choisieIci && lirePartagees(userId, jourLocal())[cleContextePartage]?.empreinte === empreinte) return;
+    partager(userId, jourLocal(), contexte, { ids: idsAffiches, empreinte });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cleContextePartage, clePartagee]);
   /** Les mots de l'état sans tenue : dressing vide, pièces manquantes, ou pas de combinaison pour l'occasion (emptyStateCopy.ts). */
   const sansTenueTextes = sansTenue ? sansTenueCopy(state.items.length, dressingSeul, tenue?.reason, dressingSeul ? "ton dressing" : "ton dressing et ta capsule") : null;
   // Le contexte gardé au démontage (useGarderContexte) : le hub, l'agenda, et le résultat affiché (ResultatGarde).

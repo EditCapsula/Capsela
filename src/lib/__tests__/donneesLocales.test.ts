@@ -25,6 +25,7 @@ describe("clesLocalesDuCompte", () => {
       "capsela.recommandeesCartes.u1",
       "capsela.choixFetes.u1",
       "capsela.tenuesDuJour.u1",
+      "capsela.tenuesPartagees.u1",
       "capsela.accords.u1",
       "capsela.piecesEcartees.u1",
       "capsela.favorisPieces.u1",

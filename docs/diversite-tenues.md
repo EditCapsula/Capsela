@@ -130,3 +130,13 @@ Mesure, même exécution, mêmes graines (5 × 5 « Autre tenue » de suite, cap
 
 **DÉMONTRÉ** dans ce scénario seulement (les valeurs peuvent varier avec le catalogue). La soirée reste limitée par la capsule : cinq
 pièces principales. Non mesuré sur un vrai dressing.
+
+## La même tenue d'un écran à l'autre (24/12/2026)
+
+Demandé par la propriétaire : même jour, même occasion, même lieu, même profil → même tenue, sur l'accueil, la page Tenue et Planifier.
+
+- **Registre** (`tenuesPartagees.ts`, `capsela.tenuesPartagees.<compte>`, sur l'appareil) : une tenue par jour, occasion (et ses précisions : télétravail, type de rendez-vous) et ville. Un changement de style, de genre ou de silhouette l'écarte.
+- **Lecture d'abord** : un écran ne compose que si aucun autre ne l'a déjà fait. La tenue partagée est écartée si une pièce n'existe plus ou si elle ne va plus avec la météo.
+- **Écriture** : la dernière tenue affichée vaut partout. « Autre tenue » et « Remplacer » se répercutent donc sur les autres écrans.
+- **Hors correspondance, exprès** : Composer (ni jour ni occasion), un style exploré, l'édition fêtes, les looks d'une valise, une tenue de Planifier avec un critère de plus (envie, « Uniquement mon dressing », plusieurs occasions, soirée habillée), et la météo par défaut, qui n'est celle d'aucun lieu.
+- Sur l'appareil seulement : deux téléphones du même compte peuvent montrer deux tenues différentes.
