@@ -1,4 +1,4 @@
-import { varieSubstantiellement } from "./logic";
+import { clePrincipale, cleSocle, piecesPrincipales, soclesVus, varieSubstantiellement } from "./logic";
 import type { Item } from "./types";
 
 /*
@@ -29,4 +29,41 @@ export function autresIdees(
     idees.push(ids);
   }
   return { idees, epuise: idees.length < n };
+}
+
+/**
+ * LA TENUE LA PLUS DIFFÉRENTE (23/12/2026, signalé en capture : « Autre tenue » sur une carte de l'accueil rendait la même robe, les mêmes
+ * mocassins et une autre veste ; « sachant qu'elle devient payante au-delà de 2, il faut plus de diversité, en respectant les règles »).
+ *
+ * Les cartes de l'accueil prenaient, parmi les tirages du moteur, la tenue la plus GARNIE ; la page Tenue exige un autre socle depuis le
+ * 01/11/2026. Même exigence ici, et l'ordre de choix devient, parmi des tenues toutes composées par le moteur :
+ *   1. un socle jamais vu ces derniers jours, puis au moins une tenue jamais vue (la même robe, d'autres chaussures) ;
+ *   2. un autre socle que les autres tenues à l'écran (deux cartes ne montrent la même robe que faute de mieux) ;
+ *   3. le moins de pièces principales reprises de la tenue quittée — chaussures et vestes comprises ;
+ *   4. la plus garnie, comme avant.
+ *
+ * `courante` vide : un premier tirage, rien à quitter. Null : aucune tenue vraiment différente parmi ces tirages.
+ */
+export function plusDifferente(
+  candidats: readonly number[][],
+  p: { courante: readonly number[]; aLecran: readonly number[][]; vues: ReadonlySet<string>; pool: Item[] }
+): { ids: number[]; inedite: boolean; reprises: number } | null {
+  const socles = soclesVus(p.vues, p.pool);
+  const quittees = new Set(piecesPrincipales([...p.courante], p.pool));
+  const clesEcran = new Set(p.aLecran.map((ids) => clePrincipale(ids, p.pool)));
+  const notes = candidats
+    .filter((ids) => ids.length > 0 && !clesEcran.has(clePrincipale(ids, p.pool)) && varieSubstantiellement([...p.courante], ids, p.pool))
+    .map((ids, rang) => ({
+      ids,
+      rang,
+      inedite: !p.vues.has(clePrincipale(ids, p.pool)) && !socles.has(cleSocle(ids, p.pool)),
+      jamaisVue: !p.vues.has(clePrincipale(ids, p.pool)),
+      socleSeul: p.aLecran.every((autre) => varieSubstantiellement(autre, ids, p.pool)),
+      reprises: piecesPrincipales(ids, p.pool).filter((id) => quittees.has(id)).length,
+    }));
+  notes.sort(
+    (a, b) => Number(b.inedite) - Number(a.inedite) || Number(b.jamaisVue) - Number(a.jamaisVue) || Number(b.socleSeul) - Number(a.socleSeul) || a.reprises - b.reprises || b.ids.length - a.ids.length || a.rang - b.rang
+  );
+  const m = notes[0];
+  return m ? { ids: m.ids, inedite: m.inedite, reprises: m.reprises } : null;
 }

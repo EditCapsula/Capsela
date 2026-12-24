@@ -39,7 +39,7 @@ import { couchesPourLaMaison, manteauxPourLaCouche, separerCoucheExterieure, tem
 import { momentDeLaCouche, phraseManteauTropLeger } from "@/lib/plafondManteau";
 import { composerSlides, cleTenue as cleSlide, slidesDuSejour, surtitreDeSlide, typeDeJour, type SlideCarrousel, type SlideId } from "@/lib/carrousel";
 import { porteeLe, tenuePorteeLe } from "@/lib/retourPiece";
-import { annoncerTenueSauvegardee } from "@/components/ToastCapsela";
+import { afficherToast, annoncerTenueSauvegardee } from "@/components/ToastCapsela";
 
 // Les glyphes des accès vivent avec la rangée des accès (AccesAccueil.tsx, 19/11/2026) ; réexportés pour l'écran d'essai.
 export { glypheUnivers, D_DRESSING, D_CAPSULE, D_AGENDA, D_VALISE } from "@/components/AccesAccueil";
@@ -177,7 +177,7 @@ export default function HomeScreen() {
     quota.demander(() => {
       if (avisDuJour !== "pas_aujourdhui") actions.setOutfitFeedback("pas_aujourdhui");
       actions.regenOutfit();
-    });
+    }, actions.autreTenueExiste);
   };
   const { profile, saveProfile } = useAuth();
 
@@ -518,7 +518,11 @@ export default function HomeScreen() {
         // Pendant un séjour, une slide est un look de la valise : pas d'autre tirage (il sortirait de la valise) — on fait défiler.
         onAutre={() => {
           if (duJour) return pasPourMoi();
-          if (!enSejour) quota.demander(() => actions.autreIdeeSlide(slide.id as SlideId));
+          if (enSejour) return;
+          // Cherchée d'abord, décomptée ensuite : l'essai gratuit ne part que pour une tenue vraiment différente (23/12/2026).
+          const ids = actions.autreIdeeSlide(slide.id as SlideId);
+          if (!ids.length) return afficherToast(t("Pas d'autre tenue vraiment différente avec les pièces disponibles pour cette occasion."));
+          quota.demander(() => actions.poserIdeeSlide(slide.id as SlideId, ids));
         }}
         autreDesactive={quota.tirageEnCours || (enSejour && !duJour)}
         onAvis={avisPour(slide.ids, slide.occasion)}
@@ -629,7 +633,7 @@ export default function HomeScreen() {
                 return jourAVenir ? actions.toggleSaveOutfitLook(sansExterieur) : actions.setOutfitFeedback("adore", sansExterieur);
               }}
               onAvis={avisPour(state.outfit, occasionKey ?? "quotidien")}
-              onAutre={jourAVenir ? () => quota.demander(actions.regenOutfit) : pasPourMoi}
+              onAutre={jourAVenir ? () => quota.demander(actions.regenOutfit, actions.autreTenueExiste) : pasPourMoi}
               autreDesactive={quota.tirageEnCours}
               avantActions={blocExterieur ?? undefined}
               pied={

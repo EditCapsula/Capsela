@@ -92,3 +92,51 @@ travaillés de même météo, capsule d'hiver, dressing vide), même exécution 
 **DÉMONTRÉ** dans ce scénario seulement. La carte Soirée n'y gagne rien : la
 capsule d'hiver n'offre que 4 à 5 pièces principales de soirée par style. Non
 mesuré sur un vrai dressing.
+
+## « Autre tenue » vraiment autre, partout (23/12/2026)
+
+Signalé en capture : sur une carte de l'accueil, « Autre tenue » rendait la même robe, les mêmes mocassins et une autre veste — alors que
+les essais gratuits sont limités à deux par jour. Les cartes retenaient, parmi leurs tirages, la tenue la plus garnie ; seule la page
+Tenue exigeait un autre socle (01/11/2026).
+
+- **Cartes** (`plusDifferente`, `alternativesTenue.ts`) : un autre socle obligatoire ; puis, dans l'ordre, un socle jamais vu ces derniers jours (la
+  même robe avec d'autres chaussures ne compte pas comme nouvelle), un socle absent
+  des autres cartes, le moins de pièces principales reprises (chaussures et vestes comprises), la plus garnie. Même secours par la
+  capsule que la page Tenue. La tenue quittée est retenue comme vue.
+- **Page Tenue** (`choisirVariation`, `comparer`) : jusqu'à quatre tenues nouvelles comparées, celle qui reprend le moins de pièces.
+- **Partout ailleurs, la même règle** (« les autres tenues seront iso partout ? ») : Composer compare vingt-quatre tirages au lieu de
+  prendre le suivant ; Planifier compare quatre tenues nouvelles ; un style exploré exige aussi une autre base ; « Ajouter une tenue »
+  d'une valise ne redonne jamais une tenue déjà proposée, et préfère une autre base, puis le moins de pièces à ajouter. Pendant un
+  séjour, « Autre tenue » parcourt toujours les looks de la valise.
+- **Quota** (`useQuotaTenues`) : l'autre tenue est cherchée AVANT le décompte. S'il n'y en a pas de vraiment différente, l'essai n'est
+  pas décompté, l'abonnement n'est pas proposé, et l'écran le dit.
+
+- **Un seul compteur** (24/12/2026, arbitré : « la règle doit être la même partout : au-delà de 2 on bloque pour inciter à prendre le
+  Premium ») : accueil, Tenue, style exploré, Composer, Planifier et « Ajouter une tenue » d'une valise décomptent sur la même limite de
+  deux par jour. Restent libres la première proposition d'un écran, un critère changé et la retouche à la main (flèches, glissement,
+  Remplacer).
+
+Le moteur et ses règles ne changent pas : on choisit autrement parmi ce qu'il compose.
+
+Mesure, même exécution, mêmes graines (5 × 5 « Autre tenue » de suite, capsule Créatif femme d'hiver de `revue.json`, 8°) :
+
+| | même base que la précédente | pièces principales reprises par tirage | base déjà montrée dans la série |
+|---|---|---|---|
+| quotidien, dressing vide | 3/25 → 0 | 3,2 → 1,0 | 9 → 0 |
+| travail, dressing vide | 7/25 → 0 | 3,6 → 1,6 | 12 → 0 |
+| soirée, dressing vide | 1/25 → 0 | 1,0 → 1,0 | 20 → 20 |
+| quotidien, une robe, une paire, un sac | 4/25 → 0 | 3,8 → 1,8 | 13 → 1 |
+| travail, une robe, une paire, un sac | 4/25 → 0 | 4,0 → 1,8 | 12 → 4 |
+
+**DÉMONTRÉ** dans ce scénario seulement (les valeurs peuvent varier avec le catalogue). La soirée reste limitée par la capsule : cinq
+pièces principales. Non mesuré sur un vrai dressing.
+
+## La même tenue d'un écran à l'autre (24/12/2026)
+
+Demandé par la propriétaire : même jour, même occasion, même lieu, même profil → même tenue, sur l'accueil, la page Tenue et Planifier.
+
+- **Registre** (`tenuesPartagees.ts`, `capsela.tenuesPartagees.<compte>`, sur l'appareil) : une tenue par jour, occasion (et ses précisions : télétravail, type de rendez-vous) et ville. Un changement de style, de genre ou de silhouette l'écarte.
+- **Lecture d'abord** : un écran ne compose que si aucun autre ne l'a déjà fait. La tenue partagée est écartée si une pièce n'existe plus ou si elle ne va plus avec la météo.
+- **Écriture** : la dernière tenue affichée vaut partout. « Autre tenue » et « Remplacer » se répercutent donc sur les autres écrans.
+- **Hors correspondance, exprès** : Composer (ni jour ni occasion), un style exploré, l'édition fêtes, les looks d'une valise, une tenue de Planifier avec un critère de plus (envie, « Uniquement mon dressing », plusieurs occasions, soirée habillée), et la météo par défaut, qui n'est celle d'aucun lieu.
+- Sur l'appareil seulement : deux téléphones du même compte peuvent montrer deux tenues différentes.

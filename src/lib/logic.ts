@@ -4368,6 +4368,16 @@ export function clePrincipale(ids: number[], pool: Item[]): string {
   return piecesPrincipales(ids, pool).join(",");
 }
 
+/** Le socle seul (haut, maille, bas, robe) : deux tenues de même socle se ressemblent, même avec d'autres chaussures. "" sans socle. */
+export function cleSocle(ids: number[], pool: Item[]): string {
+  return piecesPrincipales(ids, pool, CATEGORIES_SOCLE).join(",");
+}
+
+/** Les socles des tenues déjà vues, relus dans leurs clés principales (23/12/2026). */
+export function soclesVus(vues: Iterable<string>, pool: Item[]): Set<string> {
+  return new Set([...vues].map((cle) => cleSocle(cle.split(",").map(Number), pool)).filter(Boolean));
+}
+
 /**
  * Nombre de pièces principales changées entre deux tenues. Un remplacement
  * compte pour UN changement (une pièce retirée, une autre à sa place), d'où
@@ -4401,6 +4411,9 @@ export function varieSubstantiellement(avant: number[], apres: number[], pool: I
  * substantiellement de `courante` sans retomber sur une tenue déjà vue ou
  * refusée (`evitees`, clés principales). À défaut, la plus éloignée — jamais
  * rien : l'appelant décide s'il tente autre chose (`substantielle` faux).
+ *
+ * `comparer` (23/12/2026) : au lieu de la première qui convient, en réunit autant et garde celle qui reprend le moins de pièces
+ * principales — une autre robe avec d'autres chaussures plutôt qu'avec les mêmes.
  */
 export function choisirVariation<T>(
   tirer: () => T,
@@ -4408,18 +4421,29 @@ export function choisirVariation<T>(
   courante: number[],
   evitees: Set<string>,
   pool: Item[],
-  essais = 12
+  essais = 12,
+  comparer = 1
 ): { choix: T; substantielle: boolean } {
+  const quittees = new Set(piecesPrincipales(courante, pool));
+  const socles = soclesVus(evitees, pool);
+  const retenues: { choix: T; reprises: number }[] = [];
   let meilleur: { choix: T; score: number } | null = null;
   for (let i = 0; i < essais; i++) {
     const t = tirer();
     const ids = idsDe(t);
     const nouvelle = varieSubstantiellement(courante, ids, pool);
     const dejaVue = evitees.has(clePrincipale(ids, pool));
-    if (nouvelle && !dejaVue) return { choix: t, substantielle: true };
+    // Un socle déjà vu avec d'autres chaussures n'est plus une nouvelle tenue (23/12/2026) : seulement à défaut, avant une déjà vue.
+    if (nouvelle && !dejaVue && !socles.has(cleSocle(ids, pool))) {
+      const reprises = piecesPrincipales(ids, pool).filter((id) => quittees.has(id)).length;
+      retenues.push({ choix: t, reprises });
+      if (retenues.length >= comparer || reprises === 0) break;
+      continue;
+    }
     // Préférence : nouvelle > déjà vue mais différente > simple écart.
     const score = (nouvelle ? 1000 : 0) + (dejaVue ? 0 : 100) + ecartPrincipal(courante, ids, pool);
     if (!meilleur || score > meilleur.score) meilleur = { choix: t, score };
   }
+  if (retenues.length) return { choix: retenues.reduce((a, b) => (b.reprises < a.reprises ? b : a)).choix, substantielle: true };
   return { choix: (meilleur as { choix: T }).choix, substantielle: false };
 }

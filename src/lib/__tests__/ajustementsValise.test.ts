@@ -74,6 +74,16 @@ describe("nouvelleTenue", () => {
   it("le moteur ne trouve rien : rien", () => {
     expect(nouvelleTenue(situations[0], [1], dressing, [], () => null)).toBeNull();
   });
+  it("« Autre tenue » : jamais une tenue déjà proposée, une autre base avant le moins de pièces à ajouter (23/12/2026)", () => {
+    expect(nouvelleTenue(situations[0], [1, 2, 3, 4], dressing, [], fixe([1, 2, 3, 4]), 12, [[1, 2, 3, 4]])).toBeNull();
+    // Dans la valise : le même haut et le même pantalon, un autre sac seulement. Dans le dressing : un autre haut, à ajouter.
+    const tout = [...dressing, piece(8, "chaussures")];
+    const gen: Generateur = (pool) => ({ ids: pool.some((i) => i.id === 5) ? [2, 3, 5] : [1, 2, 8], elargie: false });
+    expect(nouvelleTenue(situations[0], [1, 2, 3, 8], tout, [], gen, 12, [[1, 2, 3]])).toEqual({ ids: [2, 3, 5], ajouts: [5] });
+    // Rien d'autre que la même base : la tenue de la valise jamais proposée reste possible.
+    const memeBase: Generateur = () => ({ ids: [1, 2, 8], elargie: false });
+    expect(nouvelleTenue(situations[0], [1, 2, 3, 8], tout, [], memeBase, 12, [[1, 2, 3]])).toEqual({ ids: [1, 2, 8], ajouts: [] });
+  });
 });
 
 describe("avecTenue", () => {

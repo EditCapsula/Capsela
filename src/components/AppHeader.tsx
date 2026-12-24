@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/auth";
 import { useCapsela } from "@/lib/store";
 import BoutonRetour from "@/components/BoutonRetour";
 import LogoCapsela from "@/components/LogoCapsela";
+import MonogrammeProfil from "@/components/MonogrammeProfil";
 import { TitreDePage } from "@/components/TitrePage";
 import { PointRappel, useRappelValise } from "@/components/RappelValise";
 import { useNotifications } from "@/lib/notificationsStore";
@@ -128,15 +129,14 @@ export default function AppHeader({
         // Un nom pour les lecteurs d'écran (25/11/2026, audit d'accessibilité) : l'initiale seule était annoncée « L ».
         aria-label="Mon profil"
         className={
-          // L'initiale en Manrope demi-gras (12/11/2026, brief 2.3, point 5) : en Bodoni à 13 px, elle se lisait mal — et la règle du
-          // 04/11/2026 ne veut plus de Bodoni sous 19 px.
+          // L'initiale dessinée comme le logo, « a. » (24/12/2026, MonogrammeProfil), sur le même prune que Mon profil et que l'icône de l'app.
           // La zone touchable déborde du rond visible (25/11/2026, audit d'accessibilité) : 42 × 44 px sans toucher au dessin, ni
           // empiéter sur la cloche voisine (8 px d'écart).
-          "relative w-[34px] h-[34px] rounded-full flex items-center justify-center text-[14px] leading-none font-sans font-semibold cursor-pointer after:absolute after:content-[''] after:-inset-x-[4px] after:-inset-y-[5px] " +
-          (dark ? "bg-[rgba(243,238,229,.12)] text-cream" : "bg-ink text-cream")
+          "relative w-[34px] h-[34px] rounded-full flex items-center justify-center cursor-pointer after:absolute after:content-[''] after:-inset-x-[4px] after:-inset-y-[5px] " +
+          (dark ? "bg-[rgba(243,238,229,.12)] text-cream" : "bg-terracotta text-cream")
         }
       >
-        {initial}
+        <MonogrammeProfil initiale={initial} />
       </button>
     ));
 

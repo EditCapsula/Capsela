@@ -126,7 +126,7 @@ export function selectionDeDepart(groupes: Record<CleEmplacement, EntreeCapsule[
  * LA COMPOSITION DE DÉPART VIENT DU MOTEUR (13/11/2026, demandé : « afficher le vêtement dans le flat lay selon les règles du moteur. Car
  * tout n'est pas compatible ensemble. Je ne veux pas forcément voir de mailles »). La tenue tirée par generateOutfitWithFallback dans
  * les pièces de la capsule devient la sélection : chaque emplacement prend la pièce que le moteur y a mise, « Sans » sinon — une maille
- * ou une veste n'est donc là que si la tenue la demande. `null` si la tenue n'a ni haut et bas, ni robe : l'appelant garde alors la
+ * ou une veste n'est donc là que si la tenue la demande. `null` si la tenue n'a ni haut (ou maille « base ») et bas, ni robe : l'appelant garde alors la
  * sélection d'avant (selectionDeDepart), jamais une planche vide.
  */
 export function selectionDepuisTenue(groupes: Record<CleEmplacement, EntreeCapsule[]>, ids: readonly number[]): SelectionComposer | null {
@@ -136,7 +136,10 @@ export function selectionDepuisTenue(groupes: Record<CleEmplacement, EntreeCapsu
     if (!groupes[e.cle].length) continue;
     sel[e.cle] = groupes[e.cle].findIndex((x) => dans.has(x.item.id));
   }
-  const base = ((sel.haut ?? -1) >= 0 && (sel.bas ?? -1) >= 0) || (sel.robe ?? -1) >= 0;
+  // Une maille « base » tient lieu de haut (R-S37 du moteur, 12° et moins) : une tenue pull + bas est une vraie tenue (24/12/2026). Elle
+  // était refusée ici, et « Autre tenue » de Composer rendait alors la composition de départ, toujours la même.
+  const enHaut = (sel.haut ?? -1) >= 0 || (maillePosee(groupes, sel) !== null && emplacementFacultatif("haut", groupes, sel));
+  const base = (enHaut && (sel.bas ?? -1) >= 0) || (sel.robe ?? -1) >= 0;
   return base ? sel : null;
 }
 

@@ -27,6 +27,22 @@ describe("pièces principales — vêtements et chaussures, jamais sac, bijou, a
   });
 });
 
+describe("choisirVariation — la plus différente, jamais une base déjà vue (23/12/2026)", () => {
+  const suite = (t: number[][]) => {
+    let i = 0;
+    return () => t[i++ % t.length];
+  };
+  it("compare plusieurs tenues nouvelles et garde celle qui reprend le moins de pièces", () => {
+    const r = choisirVariation(suite([[2, 30, 40], [10, 20, 31]]), (t) => t, [1, 30, 40], new Set(), POOL, 12, 4);
+    expect(r).toEqual({ choix: [10, 20, 31], substantielle: true });
+  });
+  it("une robe déjà vue avec d'autres chaussures attend qu'il n'y ait plus d'autre base", () => {
+    const vues = new Set([clePrincipale([2, 30], POOL)]);
+    expect(choisirVariation(suite([[2, 31], [10, 20, 30]]), (t) => t, [1, 30], vues, POOL).choix).toEqual([10, 20, 30]);
+    expect(choisirVariation(suite([[2, 30], [2, 31]]), (t) => t, [1, 30], vues, POOL)).toEqual({ choix: [2, 31], substantielle: false });
+  });
+});
+
 describe("varieSubstantiellement — variation réelle, pas cosmétique", () => {
   it("même robe, mêmes chaussures, même sac, autre bijou : pas une nouvelle tenue", () => {
     expect(varieSubstantiellement([1, 30, 50, 60], [1, 30, 50, 61], POOL)).toBe(false);

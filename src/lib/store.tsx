@@ -60,6 +60,9 @@ import { CATS, CITIES, DATE_CONTEXTS, ONBOARDING_SLIDES, PALETTE, PALETTE_BIJOU,
 import { aDesManches } from "./manches";
 import { aUnMotif } from "./motifs";
 import { aUneCouche, aUneLongueur } from "./forme";
+import { plusDifferente } from "./alternativesTenue";
+import { lookContreLaMeteo } from "./meteoDuLook";
+import { empreinteDuProfil, lirePartagees, partager, tenuePartagee, type ContextePartage } from "./tenuesPartagees";
 import { genererTenueDiversifiee, recentsDuJour } from "./diversite";
 import { ecrireCartes, ecrireRecommandation, lireCartes, lireRecommandations, recentsDeLaCarte, type TableCartes, type TableRecommandations } from "./recommandationsRecentes";
 import { ecrirePiecesEcartees, lirePiecesEcartees } from "./piecesEcartees";
@@ -81,6 +84,7 @@ import { AVIS_A_RELIRE_APRES_MS, enregistrerAvis, enregistrerReconnaissanceAvis,
 import { appliquerChoix, type ChoixReconnaissance, type VetementReconnu } from "./reconnaissance";
 import { type Verdict, appliquerAvis, clePieces, jourLocal } from "./outfitFeedback";
 import {
+  type GeneratedOutfitWithFallback,
   choisirVariation,
   varieSubstantiellement,
   clePrincipale,
@@ -96,7 +100,7 @@ import type { FamilleLook } from "./ideesLooks";
 import { exposedStyleIds, paletteHexes, type ProfilePrefs, type StyleId } from "./profile";
 import { plafondDuSousType } from "./plafondManteau";
 import { colorimetrieMoteur } from "./colorimetrieMoteur";
-import { NB_SLIDES_INITIALES, SLIDES, cleTenue, slideDeLOccasion, slidesDuJour, typeDeJour, type SlideId } from "./carrousel";
+import { NB_SLIDES_INITIALES, SLIDES, slideDeLOccasion, slidesDuJour, typeDeJour, type SlideId } from "./carrousel";
 import {
   accessoireTypeFor,
   detectAccessoireType,
@@ -607,10 +611,14 @@ export interface Actions {
   /** Déclenche la génération du visuel d'une pièce du catalogue si elle n'en a pas encore (sans effet sinon). */
   requestCatalogImage: (itemId: number) => void;
   regenOutfit: () => void;
-  /** « Autre idée » d'une slide du carrousel qui ne porte pas la tenue du jour : une autre proposition pour SON occasion, sans toucher aux autres slides ni au planning. */
+  /** Y a-t-il une tenue vraiment différente de celle du jour ? À demander avant de décompter un essai gratuit (23/12/2026). */
+  autreTenueExiste: () => boolean;
+  /** « Autre idée » d'une slide du carrousel qui ne porte pas la tenue du jour : une autre proposition pour SON occasion, sans rien écrire ([] : aucune vraiment différente). Cherchée AVANT de décompter l'essai gratuit (23/12/2026). */
   /** Remplace une pièce d'une proposition du carrousel (12/11/2026, RemplacementPiece) ; les autres pièces ne bougent pas. */
   remplacerDansProposition: (slide: SlideId, ancienId: number, nouvelId: number) => void;
-  autreIdeeSlide: (slide: SlideId) => void;
+  autreIdeeSlide: (slide: SlideId) => number[];
+  /** Pose dans la carte la tenue qu'`autreIdeeSlide` a trouvée. */
+  poserIdeeSlide: (slide: SlideId, ids: number[]) => void;
   /** Tire la slide suivante du carrousel de l'accueil (calcul paresseux, 17/10/2026). */
   etendreCarrousel: () => void;
   /** « Voir le look » d'une slide : ouvre Tenue sur CETTE tenue, son occasion présélectionnée ; la tenue du jour est rendue en quittant Tenue (AppState.consultation). `planId` : la slide est le plan appliqué. */
@@ -1766,27 +1774,147 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
    * occasion, saison, règles, diversité —, appliqué à l'occasion de la slide sur une copie de l'état (aucune écriture). Rend [] quand
    * le moteur ne trouve rien de complet ou rien qui n'ait déjà été montré : la slide n'est alors pas affichée.
    */
-  const proposerPourOccasion = (s: AppState, occasion: OccasionKey, courante: number[], montrees: Set<string>, vues: Set<string>, carte?: SlideId): number[] => {
+  const proposerPourOccasion = (s: AppState, occasion: OccasionKey, p: { courante: number[]; aLecran: number[][]; vues: Set<string>; carte: SlideId }): number[] => {
     const resolution = [...s.items, ...vestiaireRef.current];
-    const base: AppState = { ...s, occasion, outfit: [], planAppliqueId: null, jourDecalage: 0 };
+    // La tenue quittée entre dans l'historique de diversité, à l'écart 0 (23/12/2026) : ses pièces pèsent contre elles dans le tirage.
+    const base: AppState = { ...s, occasion, outfit: p.courante, planAppliqueId: null, jourDecalage: 0 };
     // Une proposition est une tenue COMPLÈTE (haut + bas ou robe, ET chaussures — isCompleteOutfit) : une slide sans chaussures
-    // n'est pas montrée (signalé le 14/10/2026). Plusieurs tirages du moteur, on retient la plus garnie (accessoires compris) qui n'a
-    // pas déjà été montrée et qui diffère de la tenue quittée.
-    // `montrees` : ce qui est DÉJÀ à l'écran (tenue du jour, autres slides) — jamais redonné. `vues` : les tenues quittées par « Autre tenue » ces derniers
+    // n'est pas montrée (signalé le 14/10/2026).
+    const complete = (st: AppState): boolean => {
+      if (st.outfitNoCompleteOutfit || st.outfitMissingCats.length > 0 || st.outfit.length === 0) return false;
+      const pieces = st.outfit.map((id) => findPiece(poolRef.current, id, vestiaireRef.current) ?? findPiece(capsuleRef.current, id, vestiaireRef.current)).filter((it): it is Item => Boolean(it));
+      return pieces.length === st.outfit.length && isCompleteOutfit(pieces) && tenueAUnSocle(pieces);
+    };
+    // `aLecran` : la tenue du jour et les autres slides — jamais redonnées. `vues` : les tenues quittées par « Autre tenue » ces derniers
     // jours — seulement une préférence : comme la page Tenue, qui rend une tenue déjà vue plutôt que rien, une slide ne disparaît pas parce que
     // le dressing n'offre plus de tenue inédite (cause d'une slide manquante signalée le 14/10/2026).
-    let meilleure: { ids: number[]; inedite: boolean } | null = null;
+    // Le choix entre les tirages : la plus DIFFÉRENTE, plus la plus garnie (23/12/2026, plusDifferente).
+    const choisir = (tires: number[][]) => plusDifferente(tires, { courante: p.courante, aLecran: p.aLecran, vues: p.vues, pool: resolution });
+    const tires: number[][] = [];
     for (let i = 0; i < 16; i++) {
-      const st = regen(base, undefined, undefined, undefined, undefined, carte);
-      if (st.outfitNoCompleteOutfit || st.outfitMissingCats.length > 0 || st.outfit.length === 0) continue;
-      const pieces = st.outfit.map((id) => findPiece(poolRef.current, id, vestiaireRef.current)).filter((it): it is Item => Boolean(it));
-      if (pieces.length !== st.outfit.length || !isCompleteOutfit(pieces) || !tenueAUnSocle(pieces)) continue;
-      const cle = clePrincipale(st.outfit, resolution);
-      if (montrees.has(cle) || cleTenue(st.outfit) === cleTenue(courante)) continue;
-      const inedite = !vues.has(cle);
-      if (!meilleure || (inedite && !meilleure.inedite) || (inedite === meilleure.inedite && st.outfit.length > meilleure.ids.length)) meilleure = { ids: st.outfit, inedite };
+      const st = regen(base, undefined, undefined, undefined, undefined, p.carte);
+      if (complete(st)) tires.push(st.outfit);
+      // « Autre tenue » : dès qu'une tenue inédite ne reprend rien de la précédente, inutile de chercher mieux.
+      if (p.courante.length && i >= 3 && i % 4 === 3) {
+        const m = choisir(tires);
+        if (m?.inedite && m.reprises === 0) return m.ids;
+      }
     }
-    return meilleure ? meilleure.ids : [];
+    const premier = choisir(tires);
+    if (!p.courante.length || premier?.inedite) return premier?.ids ?? [];
+    // LE SECOURS PAR LA CAPSULE, comme la page Tenue (regenOutfit) : la priorité au réel verrouille le socle dès qu'une catégorie a une
+    // pièce réelle. Second tour dans le dressing privé des pièces principales quittées, complété par la capsule ; mêmes règles.
+    const quittees = new Set(piecesPrincipales(p.courante, resolution));
+    const poolSecours = [...itemsGenerationRef.current.filter((i) => !quittees.has(i.id)), ...capsuleRef.current];
+    for (let i = 0; i < 12; i++) {
+      const st = regen(base, poolSecours, weatherRef.current, capsuleRef.current, { poolDejaCompose: true }, p.carte);
+      if (complete(st)) tires.push(st.outfit);
+    }
+    return choisir(tires)?.ids ?? [];
+  };
+
+  /**
+   * « Autre tenue » de la tenue du jour : la tenue suivante, ou la même (et `autreTenueIndisponible`) s'il n'y en a pas de vraiment
+   * différente. Pure : `autreTenueExiste` s'en sert pour savoir, avant de décompter l'essai gratuit, s'il y a quelque chose à montrer.
+   */
+  const calculerAutreTenue = (s: AppState): AppState => {
+    /** Assez de tenues nouvelles pour choisir la plus différente, sans tirer longtemps. */
+    const COMPAREES = 4;
+    const resolution = [...s.items, ...vestiaireRef.current];
+    const quittee = clePrincipale(s.outfit, resolution);
+    const avecQuittee = (st: AppState): AppState => ({ ...st, tenuesVues: quittee ? [...s.tenuesVues, quittee].slice(-30) : s.tenuesVues });
+    const deLaValise = versLookDeValise(s, new Set([...s.tenuesVues, quittee]));
+    if (deLaValise) return avecQuittee(deLaValise);
+    const jour = jourLocal();
+    const evitees = new Set([
+      ...s.tenuesVues,
+      ...s.outfitFeedbackDuJour
+        .filter((a) => a.jour === jour && a.verdict === "pas_aujourdhui")
+        .map((a) => clePrincipale(a.pieceIds, resolution)),
+    ]);
+    const idsDe = (st: AppState) => st.outfit;
+    // Pendant un séjour, le vivier est petit (les pièces de la valise) : plus d'essais avant de conclure qu'il n'a rien de nouveau.
+    const essais = valiseRef.current ? 40 : 12;
+    const premier = choisirVariation(() => regen(s), idsDe, s.outfit, evitees, resolution, essais, COMPAREES);
+    let choix = premier.choix;
+    if (!premier.substantielle) {
+      const quittees = new Set(piecesPrincipales(s.outfit, resolution));
+      // Le secours tire dans les pièces de génération : le dressing, ou la valise pendant un séjour — jamais une pièce restée à la maison.
+      const poolSecours = [...itemsGenerationRef.current.filter((i) => !quittees.has(i.id)), ...capsuleRef.current];
+      const secours = choisirVariation(
+        () => regen(s, poolSecours, weatherRef.current, capsuleRef.current, { poolDejaCompose: true }),
+        idsDe,
+        s.outfit,
+        evitees,
+        resolution,
+        essais,
+        COMPAREES
+      );
+      if (secours.substantielle) choix = secours.choix;
+      else if (!valiseRef.current) {
+        // UNE VRAIE AUTRE TENUE OU RIEN (01/11/2026, demandé). Une tenue au socle différent déjà vue vaut mieux que la même tenue
+        // avec une veste ou un accessoire de plus ; à défaut, la tenue reste et l'écran dit qu'il n'y en a pas d'autre.
+        const autre = [premier.choix, secours.choix].find((st) => varieSubstantiellement(s.outfit, st.outfit, resolution));
+        if (autre) choix = autre;
+        else return { ...s, autreTenueIndisponible: quittee || null };
+      } else {
+        // Pendant un séjour : une tenue jamais vue, même proche de l'actuelle, plutôt qu'un look déjà montré ; à défaut seulement, on
+        // revient aux looks de la valise.
+        const cleDe = (st: AppState) => clePrincipale(st.outfit, resolution);
+        const jamaisVue = [premier.choix, secours.choix].find((st) => cleDe(st) !== quittee && !evitees.has(cleDe(st)));
+        if (jamaisVue) choix = jamaisVue;
+        else {
+          const retourAuxLooks = versLookDeValise(s);
+          if (retourAuxLooks) return avecQuittee(retourAuxLooks);
+        }
+      }
+    }
+    return avecQuittee(choix);
+  };
+
+  /** Une tenue du style exploré, et si elle est vraiment autre que celle affichée. Null hors exploration. N'écrit rien. */
+  const tirerTenueExploree = (s: AppState): { choix: GeneratedOutfitWithFallback; autre: boolean } | null => {
+    if (!s.exploredStyleId) return null;
+    const exploredProfile = { ...profile, styles: [s.exploredStyleId] };
+    // Même règle que la tenue du jour : à défaut de saison explicitement
+    // choisie sur l'écran Capsule, c'est la météo qui décide, pas le
+    // calendrier — une tenue explorée est une tenue, elle ne doit pas
+    // échapper au correctif du 15/09.
+    const season = s.capsuleSeason || saisonCapsuleDuJour(weatherRef.current.temp);
+    // Pas de pull de Noël au quotidien, sauf le 24 et le 25 décembre (16/12/2026, editionFetes.ts).
+    const capsulePool = sansPullDeNoelHorsNoel(computeDefaultCapsule(exploredProfile, weatherRef.current, s.suggestedExcluded, season, vestiairePool), dateDuJour(s.jourDecalage));
+    const tirer = () =>
+      generateOutfitWithFallback(
+        capsulePool,
+        weatherRef.current,
+        s.occasion || "all",
+        s.workMode,
+        s.dateContext,
+        paletteHexes(profile),
+        profile.gender,
+        // Même saison que la capsule construite juste au-dessus : sans elle,
+        // la génération redérivait son bucket de la température réelle et
+        // pouvait écarter les pièces de la capsule qu'elle vient de recevoir
+        // (correctif 29/08/2026).
+        season,
+        undefined,
+        colorimetrieMoteur(profile.colorimetrie)
+      );
+    // « Autre tenue » en exploration : même variation réelle que la tenue
+    // du jour (recette du 26/09/2026). Première ouverture : aucune tenue
+    // courante du style exploré, la première candidate convient.
+    const { choix } = choisirVariation(tirer, (r) => r.ids, s.outfit, new Set(s.tenuesVues), capsulePool, 12, 4);
+    return { choix, autre: varieSubstantiellement(s.outfit, choix.ids, [...capsulePool, ...s.items, ...vestiaireRef.current]) };
+  };
+
+  /** « Autre tenue » d'une carte de l'accueil : la nouvelle tenue, ou [] s'il n'y en a pas de vraiment différente. N'écrit rien. */
+  const autreIdeePour = (s: AppState, slide: SlideId): number[] => {
+    const def = SLIDES.find((d) => d.id === slide);
+    if (!def || s.jourDecalage !== 0) return [];
+    const propositions = s.carrousel?.propositions ?? {};
+    const courante = propositions[slide] ?? [];
+    const aLecran = [s.outfit, ...Object.values(propositions)].filter((ids): ids is number[] => Array.isArray(ids) && ids.length > 0);
+    return proposerPourOccasion(s, def.occasion, { courante, aLecran, vues: new Set(s.tenuesVues), carte: def.id });
   };
 
   // Occasion par défaut du jour (recette 13/08/2026) — calculée une seule
@@ -1804,12 +1932,72 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     s.occasionManual ? s : { ...s, occasion: occasionParDefaut(profile.prefs, dateDuJour(s.jourDecalage)) };
 
   /*
+   * LA MÊME TENUE D'UN ÉCRAN À L'AUTRE (24/12/2026, tenuesPartagees.ts). `partageePour` lit la tenue déjà composée ailleurs pour ce jour,
+   * cette occasion et cette ville ; `aligner` la pose sur la tenue du jour et sur les cartes de l'accueil. Jamais pendant un séjour (les
+   * looks viennent de la valise), ni sur la météo par défaut (elle n'est pas celle du lieu).
+   */
+  const empreinte = empreinteDuProfil(profile);
+  const partageActif = sourceMeteo !== "defaut" && !valiseConsultee;
+  const contextePartage = (s: AppState, occasion: OccasionKey, jourDecalage = s.jourDecalage): ContextePartage => ({
+    jour: jourLocal(dateDuJour(jourDecalage)),
+    occasion,
+    workMode: s.workMode,
+    dateContext: s.dateContext,
+    ville: villeMeteo,
+  });
+  const partageePour = (s: AppState, occasion: OccasionKey | null, meteo: Weather): number[] | null => {
+    if (!partageActif || !occasion || occasion === "all") return null;
+    const resolution = [...s.items, ...vestiaireRef.current];
+    return tenuePartagee(lirePartagees(userId, jourLocal()), contextePartage(s, occasion), empreinte, (ids) => {
+      const pieces = ids.map((id) => resolution.find((p) => p.id === id)).filter((p): p is Item => Boolean(p));
+      return pieces.length === ids.length && !lookContreLaMeteo(pieces, meteo);
+    });
+  };
+  const poserPartagee = (s: AppState, ids: number[]): AppState => ({
+    ...s,
+    outfit: [...ids],
+    outfitMissingCats: [],
+    outfitFormalityDowngraded: false,
+    outfitOccasionRelachee: false,
+    outfitNoCompleteOutfit: false,
+    outfitFailureReason: null,
+    outfitValidated: s.jourDecalage === 0 && tenuePorteeLe(s.history, ids, Date.now()),
+    dismissedSuggestions: [],
+    planAppliqueId: null,
+    plansEcartes: s.planAppliqueId && !s.plansEcartes.includes(s.planAppliqueId) ? [...s.plansEcartes, s.planAppliqueId] : s.plansEcartes,
+  });
+  /** Pose sur les cartes de l'accueil les tenues changées depuis un autre écran. Le même objet quand rien ne change. */
+  const alignerCartes = (s: AppState): AppState => {
+    if (s.jourDecalage !== 0 || !s.carrousel) return s;
+    const propositions = { ...s.carrousel.propositions };
+    let change = false;
+    for (const def of SLIDES) {
+      const ids = propositions[def.id];
+      const autre = ids?.length ? partageePour(s, def.occasion, weather) : null;
+      if (!autre || autre.join(",") === ids!.join(",")) continue;
+      propositions[def.id] = autre;
+      change = true;
+    }
+    return change ? { ...s, carrousel: { ...s.carrousel, propositions } } : s;
+  };
+  const aligner = (s: AppState): AppState => {
+    const cartes = alignerCartes(s);
+    // Une tenue déjà portée, planifiée ou explorée reste la sienne.
+    if (!s.outfit.length || s.exploredStyleId || s.planAppliqueId || s.outfitValidated || s.consultation) return cartes;
+    const autre = partageePour(s, s.occasion, meteoDuJour);
+    return autre && autre.join(",") !== s.outfit.join(",") ? poserPartagee(cartes, autre) : cartes;
+  };
+
+  /*
    * LA TENUE GARDÉE AVANT TOUT NOUVEAU TIRAGE (16/11/2026, tenuesGardees.ts — demandé : « si j'actualise la page les tenues doivent
    * rester exactement les mêmes ; si je ferme l'app, les mêmes sauf si j'actualise via Autre tenue »). Pour aujourd'hui, et hors
    * exploration d'un style : la tenue déjà montrée pour ce contexte (occasion, mode de travail, type de rendez-vous) est rendue telle
    * quelle si toutes ses pièces se retrouvent ; sinon, le moteur compose, comme avant. « Autre tenue » n'y passe jamais : il tire.
    */
   const restaurerOuRegen = (s: AppState, ...args: Parameters<typeof regen> extends [AppState, ...infer R] ? R : never): AppState => {
+    // La tenue de ce contexte sur les autres écrans d'abord (24/12/2026, tenuesPartagees.ts) ; ses réserves, si elle est aussi gardée ici.
+    const partagee = s.exploredStyleId ? null : partageePour(s, s.occasion, args[1] ?? weatherRef.current);
+    if (partagee) return poserPartagee(s, partagee);
     if (s.jourDecalage === 0 && !s.exploredStyleId) {
       const g = lireGardees(userId, jourLocal());
       const t = g.tenues[cleContexte({ occasion: s.occasion || "all", workMode: s.workMode, dateContext: s.dateContext, ville: villeTenue })];
@@ -1861,7 +2049,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     if (state.jourDecalage === 0 || previsionEnChargement) return;
     if (!ready || !dressingLoaded || geoLoading || !vestiaireResolu) return;
     if (stateRef.current.outfit.length) return;
-    setState((s) => (s.outfit.length || s.jourDecalage === 0 ? s : regen(withDefaultOccasion(s), wardrobePool, meteoDuJour, capsuleGeneration)));
+    setState((s) => (s.outfit.length || s.jourDecalage === 0 ? s : restaurerOuRegen(withDefaultOccasion(s), wardrobePool, meteoDuJour, capsuleGeneration)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.jourDecalage, state.outfit.length, previsionEnChargement, meteoDuJour, ready, dressingLoaded, geoLoading, vestiaireResolu]);
 
@@ -1907,13 +2095,8 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     const memeCle = s.carrousel?.cle === cle;
     const propositions: NonNullable<AppState["carrousel"]>["propositions"] = memeCle ? { ...s.carrousel!.propositions } : {};
     const tentees = new Set<SlideId>(memeCle ? (s.carrousel!.tentees ?? []) : []);
-    const resolution = [...s.items, ...vestiaireRef.current];
     const slideDuJour = s.outfit.length ? slideDeLOccasion(s.occasion) : null;
-    const montrees = new Set<string>(
-      [s.outfit, ...Object.values(propositions)]
-        .filter((ids): ids is number[] => Array.isArray(ids) && ids.length > 0)
-        .map((ids) => clePrincipale(ids, resolution))
-    );
+    const aLecran = [s.outfit, ...Object.values(propositions)].filter((ids): ids is number[] => Array.isArray(ids) && ids.length > 0);
     const vues = new Set<string>(s.tenuesVues);
     const affichees = () => Object.keys(propositions).filter((id) => id !== slideDuJour).length + (slideDuJour ? 1 : 0);
     for (const id of slidesDuJour(jourCarrousel)) {
@@ -1922,10 +2105,10 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
       tentees.add(id);
       if (id === slideDuJour) continue;
       const def = SLIDES.find((d) => d.id === id)!;
-      const ids = proposerPourOccasion(s, def.occasion, s.outfit, montrees, vues, def.id);
+      const ids = partageePour(s, def.occasion, weather) ?? proposerPourOccasion(s, def.occasion, { courante: [], aLecran, vues, carte: def.id });
       if (ids.length === 0) continue;
       propositions[id] = ids;
-      montrees.add(clePrincipale(ids, resolution));
+      aLecran.push(ids);
     }
     return { ...s, carrousel: { cle, propositions, tentees: [...tentees] } };
   };
@@ -1946,7 +2129,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
         // journée — l'accueil n'affichait alors que la tenue du jour. Les cartes manquantes sont retentées, les gardées restent les mêmes.
         const propositions = garde.propositions as NonNullable<AppState["carrousel"]>["propositions"];
         const repris = { ...s, carrousel: { cle: garde.cle, propositions, tentees: Object.keys(propositions) as NonNullable<NonNullable<AppState["carrousel"]>["tentees"]> } };
-        return completerCarrousel(repris, cleCarrousel, NB_SLIDES_INITIALES);
+        return completerCarrousel(alignerCartes(repris), cleCarrousel, NB_SLIDES_INITIALES);
       }
       return completerCarrousel(s, cleCarrousel, NB_SLIDES_INITIALES);
     });
@@ -1965,6 +2148,14 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
         .map(([carte, ids]) => [carte, { ids, temp: weather.temp, label: weather.label }])
     );
     if (Object.keys(cartes).length) cartesRef.current = ecrireCartes(userId, jourLocal(), cartes, jourLocal());
+    // Et les autres écrans rendent ces mêmes tenues (tenuesPartagees.ts). L'occasion de la tenue du jour est rangée par elle, plus bas.
+    if (partageActif) {
+      const s = stateRef.current;
+      for (const def of SLIDES) {
+        const ids = c.propositions[def.id];
+        if (ids?.length && def.occasion !== s.occasion) partager(userId, jourLocal(), contextePartage(s, def.occasion, 0), { ids, empreinte });
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.carrousel, state.jourDecalage, userId]);
 
@@ -1982,6 +2173,25 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.outfit, state.jourDecalage, state.exploredStyleId, state.planAppliqueId, ready, dressingLoaded, userId]);
+
+  // PARTAGE LA TENUE AFFICHÉE (24/12/2026, tenuesPartagees.ts), aujourd'hui ou un autre jour : « Autre tenue » et « Remplacer » valent
+  // ainsi partout. Pas une tenue d'édition fêtes, ni une tenue incomplète.
+  useEffect(() => {
+    if (!ready || !dressingLoaded || !partageActif || !state.outfit.length || state.exploredStyleId || !state.occasion || state.occasion === "all") return;
+    if (state.consultation?.evenement || state.outfitNoCompleteOutfit || state.outfitMissingCats.length) return;
+    partager(userId, jourLocal(), contextePartage(state, state.occasion), { ids: state.outfit, empreinte });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.outfit, state.jourDecalage, state.exploredStyleId, ready, dressingLoaded, userId]);
+  // ET REPREND CE QU'UN AUTRE ÉCRAN A CHANGÉ, en arrivant sur l'accueil ou sur Tenue. Avant la peinture : jamais l'ancienne d'abord.
+  useLayoutEffect(() => {
+    if ((state.screen !== "home" && state.screen !== "tenues") || state.consultation || !ready || !dressingLoaded || geoLoading || !vestiaireResolu) return;
+    // Calculé tout de suite : l'effet de partage ci-dessus s'exécute avant le rendu suivant, et écrirait sinon l'ancienne tenue par-dessus.
+    const alignee = aligner(state);
+    if (alignee === state) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setState((prev) => (prev === state ? alignee : aligner(prev)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.screen, state.jourDecalage, Boolean(state.consultation), ready, dressingLoaded, geoLoading, vestiaireResolu]);
 
   // Mémorise la tenue AFFICHÉE pour le jour consulté, avec sa météo : c'est ce
   // que les jours suivants éviteront de reproposer. Jamais pendant l'exploration
@@ -2702,23 +2912,17 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
         if (!s.carrousel || !courante) return s;
         return { ...s, carrousel: { ...s.carrousel, propositions: { ...s.carrousel.propositions, [slide]: remplacerDansIds(courante, ancienId, nouvelId) } } };
       }),
-    autreIdeeSlide: (slide) =>
+    autreIdeeSlide: (slide) => autreIdeePour(stateRef.current, slide),
+    poserIdeeSlide: (slide, ids) =>
       setState((s) => {
-        const def = SLIDES.find((d) => d.id === slide);
-        if (!def || s.jourDecalage !== 0) return s;
-        const resolution = [...s.items, ...vestiaireRef.current];
-        const propositions = { ...(s.carrousel?.propositions ?? {}) };
-        const courante = propositions[slide] ?? [];
-        const montrees = new Set<string>(
-          [s.outfit, ...Object.values(propositions)]
-            .filter((ids): ids is number[] => Array.isArray(ids) && ids.length > 0)
-            .map((ids) => clePrincipale(ids, resolution))
-        );
-        const ids = proposerPourOccasion(s, def.occasion, courante, montrees, new Set(s.tenuesVues), def.id);
-        // Rien de nouveau à proposer : la slide garde sa tenue plutôt que de disparaître.
-        if (ids.length === 0) return s;
-        propositions[slide] = ids;
-        return { ...s, carrousel: { ...s.carrousel, cle: s.carrousel?.cle ?? "", propositions } };
+        if (!ids.length || !s.carrousel) return s;
+        // La tenue quittée est retenue comme vue (23/12/2026) : le tirage suivant ne la ramène pas tant qu'il en reste d'autres.
+        const quittee = clePrincipale(s.carrousel.propositions?.[slide] ?? [], [...s.items, ...vestiaireRef.current]);
+        return {
+          ...s,
+          tenuesVues: quittee ? [...s.tenuesVues, quittee].slice(-30) : s.tenuesVues,
+          carrousel: { ...s.carrousel, propositions: { ...s.carrousel.propositions, [slide]: ids } },
+        };
       }),
     // Affiche la combinaison choisie sur l'écran Tenue (recette 19/08/2026) :
     // conserve l'occasion correspondante, jamais d'enregistrement comme
@@ -3377,38 +3581,14 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     // "Autre tenue" produit donc naturellement un nouveau tirage.
     viewExploredOutfit: () =>
       setState((s) => {
-        if (!s.exploredStyleId) return s;
-        const exploredProfile = { ...profile, styles: [s.exploredStyleId] };
-        // Même règle que la tenue du jour : à défaut de saison explicitement
-        // choisie sur l'écran Capsule, c'est la météo qui décide, pas le
-        // calendrier — une tenue explorée est une tenue, elle ne doit pas
-        // échapper au correctif du 15/09.
-        const season = s.capsuleSeason || saisonCapsuleDuJour(weatherRef.current.temp);
-        // Pas de pull de Noël au quotidien, sauf le 24 et le 25 décembre (16/12/2026, editionFetes.ts).
-        const capsulePool = sansPullDeNoelHorsNoel(computeDefaultCapsule(exploredProfile, weatherRef.current, s.suggestedExcluded, season, vestiairePool), dateDuJour(s.jourDecalage));
-        const tirer = () =>
-          generateOutfitWithFallback(
-            capsulePool,
-            weatherRef.current,
-            s.occasion || "all",
-            s.workMode,
-            s.dateContext,
-            paletteHexes(profile),
-            profile.gender,
-            // Même saison que la capsule construite juste au-dessus : sans elle,
-            // la génération redérivait son bucket de la température réelle et
-            // pouvait écarter les pièces de la capsule qu'elle vient de recevoir
-            // (correctif 29/08/2026).
-            season,
-            undefined,
-            colorimetrieMoteur(profile.colorimetrie)
-          );
-        // « Autre tenue » en exploration : même variation réelle que la tenue
-        // du jour (recette du 26/09/2026). Première ouverture : aucune tenue
-        // courante du style exploré, la première candidate convient.
-        const { choix: result } = choisirVariation(tirer, (r) => r.ids, s.outfit, new Set(s.tenuesVues), capsulePool);
+        const tirage = tirerTenueExploree(s);
+        if (!tirage) return s;
+        const { choix: result } = tirage;
+        // Première ouverture : la candidate convient. Ensuite, une autre base ou rien, comme la tenue du jour (23/12/2026).
+        if (s.screen === "tenues" && s.outfit.length && !tirage.autre) return { ...s, autreTenueIndisponible: clePrincipale(s.outfit, [...s.items, ...vestiaireRef.current]) || null };
         return {
           ...s,
+          tenuesVues: s.screen === "tenues" && s.outfit.length ? [...s.tenuesVues, clePrincipale(s.outfit, [...s.items, ...vestiaireRef.current])].slice(-30) : s.tenuesVues,
           outfit: result.ids,
           outfitMissingCats: result.missingCats,
           outfitFormalityDowngraded: result.formalityDowngraded,
@@ -3462,58 +3642,12 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     // elles priment toujours (priorité au réel intacte, moteur inchangé) ; là
     // où il n'en reste pas, la capsule prend le relais. Les filtres durs
     // (météo, occasion, formalité, R-B*) ne bougent pas.
-    regenOutfit: () =>
-      setState((s) => {
-        const resolution = [...s.items, ...vestiaireRef.current];
-        const quittee = clePrincipale(s.outfit, resolution);
-        const avecQuittee = (st: AppState): AppState => ({ ...st, tenuesVues: quittee ? [...s.tenuesVues, quittee].slice(-30) : s.tenuesVues });
-        const deLaValise = versLookDeValise(s, new Set([...s.tenuesVues, quittee]));
-        if (deLaValise) return avecQuittee(deLaValise);
-        const jour = jourLocal();
-        const evitees = new Set([
-          ...s.tenuesVues,
-          ...s.outfitFeedbackDuJour
-            .filter((a) => a.jour === jour && a.verdict === "pas_aujourdhui")
-            .map((a) => clePrincipale(a.pieceIds, resolution)),
-        ]);
-        const idsDe = (st: AppState) => st.outfit;
-        // Pendant un séjour, le vivier est petit (les pièces de la valise) : plus d'essais avant de conclure qu'il n'a rien de nouveau.
-        const essais = valiseRef.current ? 40 : 12;
-        const premier = choisirVariation(() => regen(s), idsDe, s.outfit, evitees, resolution, essais);
-        let choix = premier.choix;
-        if (!premier.substantielle) {
-          const quittees = new Set(piecesPrincipales(s.outfit, resolution));
-          // Le secours tire dans les pièces de génération : le dressing, ou la valise pendant un séjour — jamais une pièce restée à la maison.
-          const poolSecours = [...itemsGenerationRef.current.filter((i) => !quittees.has(i.id)), ...capsuleRef.current];
-          const secours = choisirVariation(
-            () => regen(s, poolSecours, weatherRef.current, capsuleRef.current, { poolDejaCompose: true }),
-            idsDe,
-            s.outfit,
-            evitees,
-            resolution,
-            essais
-          );
-          if (secours.substantielle) choix = secours.choix;
-          else if (!valiseRef.current) {
-            // UNE VRAIE AUTRE TENUE OU RIEN (01/11/2026, demandé). Une tenue au socle différent déjà vue vaut mieux que la même tenue
-            // avec une veste ou un accessoire de plus ; à défaut, la tenue reste et l'écran dit qu'il n'y en a pas d'autre.
-            const autre = [premier.choix, secours.choix].find((st) => varieSubstantiellement(s.outfit, st.outfit, resolution));
-            if (autre) choix = autre;
-            else return { ...s, autreTenueIndisponible: quittee || null };
-          } else {
-            // Pendant un séjour : une tenue jamais vue, même proche de l'actuelle, plutôt qu'un look déjà montré ; à défaut seulement, on
-            // revient aux looks de la valise.
-            const cleDe = (st: AppState) => clePrincipale(st.outfit, resolution);
-            const jamaisVue = [premier.choix, secours.choix].find((st) => cleDe(st) !== quittee && !evitees.has(cleDe(st)));
-            if (jamaisVue) choix = jamaisVue;
-            else {
-              const retourAuxLooks = versLookDeValise(s);
-              if (retourAuxLooks) return avecQuittee(retourAuxLooks);
-            }
-          }
-        }
-        return avecQuittee(choix);
-      }),
+    regenOutfit: () => setState(calculerAutreTenue),
+    autreTenueExiste: () => {
+      const s = stateRef.current;
+      const exploree = tirerTenueExploree(s);
+      return exploree ? exploree.autre : calculerAutreTenue(s).outfit !== s.outfit;
+    },
     dismissOutfitSuggestion: (key) =>
       setState((s) => ({ ...s, dismissedSuggestions: [...s.dismissedSuggestions, key] })),
     wearOutfitToday: (sauf) => {
