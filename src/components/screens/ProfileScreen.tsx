@@ -1,5 +1,6 @@
 "use client";
 
+import MonogrammeProfil from "@/components/MonogrammeProfil";
 import { libelleCoupes, libelleMiseEnValeur } from "@/lib/preferencesSilhouette";
 import { useEffect, useRef, useState } from "react";
 import { estAdministrateur } from "@/lib/adminCatalogue";
@@ -179,10 +180,8 @@ export default function ProfileScreen() {
           className="relative w-[56px] h-[56px] rounded-full bg-terracotta flex items-center justify-center flex-shrink-0 overflow-hidden bg-cover bg-center cursor-pointer"
           style={photoUrl ? { backgroundImage: `url(${photoUrl})` } : undefined}
         >
-          {/* L'INITIALE LISIBLE (12/11/2026, brief 2.3, point 5) : en Bodoni à 21 px, ses déliés disparaissaient sur la terracotta. Manrope
-              demi-gras à 22 px (texte large au sens WCAG : 3,8:1 suffit), le fond et la couleur de la lettre inchangés. `leading-none` et
-              l'alignement tabulaire la centrent : la ligne de base d'une lettre seule la tirait vers le haut. */}
-          {!photoUrl && <span className="font-sans font-semibold text-[22px] leading-none text-cream" style={{ fontFeatureSettings: '"tnum"' }}>{initial}</span>}
+          {/* L'initiale comme le logo, « a. » (24/12/2026, MonogrammeProfil), à la place de la Manrope demi-gras du 12/11/2026. */}
+          {!photoUrl && <span className="block w-full h-full text-cream"><MonogrammeProfil initiale={initial} /></span>}
         </button>
         <div className="min-w-0 flex-1">
           <div className={"t-titre-carte break-words " + (profile.displayName ? "text-ink" : "text-muted")}>
