@@ -6,6 +6,7 @@ import { lookContreLaMeteo } from "@/lib/meteoDuLook";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { masquerMenuActions } from "@/lib/menuActions";
 import AppHeader from "@/components/AppHeader";
+import { afficherToast } from "@/components/ToastCapsela";
 import BottomSheet from "@/components/BottomSheet";
 import FilEtapes from "@/components/FilEtapes";
 import PlancheLook from "@/components/PlancheLook";
@@ -2286,7 +2287,7 @@ function Resultat({
   // « Alléger » : les pièces cochées ; « Ajouter une tenue » : la proposition du moteur pour la situation choisie (calculée au
   // choix, pas à l'ouverture — c'est un calcul du moteur) ; « Check-list » : les pièces cochées, gardées sur l'appareil.
   const [retirees, setRetirees] = useState<number[]>([]);
-  const [proposition, setProposition] = useState<{ situation: number; tenue: TenueProposee | null } | null>(null);
+  const [proposition, setProposition] = useState<{ situation: number; tenue: TenueProposee | null; proposees: number[][] } | null>(null);
   /** La check-list : les pièces préparées, gardées AVEC la valise ; seules celles qui sont encore dans la valise comptent. */
   const piecesCochees = (valise.cochees ?? lireChecklistHeritee(valise.id)).filter((id) => valise.pieceIds.includes(id));
   const cocher = cocherPiece;
@@ -2363,7 +2364,14 @@ function Resultat({
   }, [annulation]);
   const noteLiquides = noteCabine(valise.bagage);
   const [retourTaille, setRetourTaille] = useState<string | null>(null);
-  const proposer = (situation: number) => setProposition({ situation, tenue: nouvelleTenue(valise.situations[situation], valise.pieceIds, base, valise.looks, generer) });
+  // « Autre tenue » : jamais une tenue déjà proposée ici, une autre base d'abord (23/12/2026) ; plus rien de nouveau, elle reste et on le dit.
+  const proposer = (situation: number) => {
+    const memes = proposition?.situation === situation ? proposition : null;
+    const proposees = memes?.proposees ?? [];
+    const tenue = nouvelleTenue(valise.situations[situation], valise.pieceIds, base, valise.looks, generer, 12, proposees);
+    if (!tenue && memes?.tenue) return afficherToast("Pas d'autre tenue avec les pièces de ton dressing pour cette occasion.");
+    setProposition({ situation, tenue, proposees: tenue ? [...proposees, tenue.ids] : proposees });
+  };
   /** Une situation, dite comme le programme : ses occasions (« Plage · Piscine »), à défaut l'occasion de Capsela. */
   const libelleSituation = (i: number) => {
     const s = valise.situations[i];

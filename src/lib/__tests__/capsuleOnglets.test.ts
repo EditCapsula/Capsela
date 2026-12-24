@@ -62,6 +62,20 @@ describe("Composer", () => {
     expect(piecesComposees(groupes, selectionDepuisTenue(groupes, [5, 6])!).map((e) => e.item.id)).toEqual([5, 6]);
   });
 
+  it("une maille « base » et un bas sont une tenue : elle s'affiche telle quelle ; un gilet seul, non (24/12/2026)", () => {
+    const g = piecesParEmplacement([
+      sugg(piece(1, { cat: "haut" })),
+      sugg(piece(2, { cat: "pantalon" })),
+      sugg(piece(3, { cat: "pull", name: "Pull col V", rolePiece: "base" })),
+      sugg(piece(4, { cat: "pull", name: "Gilet boutonné", rolePiece: "calque" })),
+      sugg(piece(5, { cat: "chaussures" })),
+    ]);
+    const sel = selectionDepuisTenue(g, [2, 3, 5]);
+    expect(sel).not.toBeNull();
+    expect(piecesComposees(g, sel!).map((e) => e.item.id).sort()).toEqual([2, 3, 5]);
+    expect(selectionDepuisTenue(g, [2, 4, 5])).toBeNull();
+  });
+
   it("une tenue sans haut et bas ni robe ne remplace pas la sélection de départ", () => {
     expect(selectionDepuisTenue(groupes, [6, 7])).toBeNull();
     expect(selectionDepuisTenue(groupes, [])).toBeNull();

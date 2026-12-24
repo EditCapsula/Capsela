@@ -82,6 +82,7 @@ import { AVIS_A_RELIRE_APRES_MS, enregistrerAvis, enregistrerReconnaissanceAvis,
 import { appliquerChoix, type ChoixReconnaissance, type VetementReconnu } from "./reconnaissance";
 import { type Verdict, appliquerAvis, clePieces, jourLocal } from "./outfitFeedback";
 import {
+  type GeneratedOutfitWithFallback,
   choisirVariation,
   varieSubstantiellement,
   clePrincipale,
@@ -1869,6 +1870,41 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     return avecQuittee(choix);
   };
 
+  /** Une tenue du style exploré, et si elle est vraiment autre que celle affichée. Null hors exploration. N'écrit rien. */
+  const tirerTenueExploree = (s: AppState): { choix: GeneratedOutfitWithFallback; autre: boolean } | null => {
+    if (!s.exploredStyleId) return null;
+    const exploredProfile = { ...profile, styles: [s.exploredStyleId] };
+    // Même règle que la tenue du jour : à défaut de saison explicitement
+    // choisie sur l'écran Capsule, c'est la météo qui décide, pas le
+    // calendrier — une tenue explorée est une tenue, elle ne doit pas
+    // échapper au correctif du 15/09.
+    const season = s.capsuleSeason || saisonCapsuleDuJour(weatherRef.current.temp);
+    // Pas de pull de Noël au quotidien, sauf le 24 et le 25 décembre (16/12/2026, editionFetes.ts).
+    const capsulePool = sansPullDeNoelHorsNoel(computeDefaultCapsule(exploredProfile, weatherRef.current, s.suggestedExcluded, season, vestiairePool), dateDuJour(s.jourDecalage));
+    const tirer = () =>
+      generateOutfitWithFallback(
+        capsulePool,
+        weatherRef.current,
+        s.occasion || "all",
+        s.workMode,
+        s.dateContext,
+        paletteHexes(profile),
+        profile.gender,
+        // Même saison que la capsule construite juste au-dessus : sans elle,
+        // la génération redérivait son bucket de la température réelle et
+        // pouvait écarter les pièces de la capsule qu'elle vient de recevoir
+        // (correctif 29/08/2026).
+        season,
+        undefined,
+        colorimetrieMoteur(profile.colorimetrie)
+      );
+    // « Autre tenue » en exploration : même variation réelle que la tenue
+    // du jour (recette du 26/09/2026). Première ouverture : aucune tenue
+    // courante du style exploré, la première candidate convient.
+    const { choix } = choisirVariation(tirer, (r) => r.ids, s.outfit, new Set(s.tenuesVues), capsulePool, 12, 4);
+    return { choix, autre: varieSubstantiellement(s.outfit, choix.ids, [...capsulePool, ...s.items, ...vestiaireRef.current]) };
+  };
+
   /** « Autre tenue » d'une carte de l'accueil : la nouvelle tenue, ou [] s'il n'y en a pas de vraiment différente. N'écrit rien. */
   const autreIdeePour = (s: AppState, slide: SlideId): number[] => {
     const def = SLIDES.find((d) => d.id === slide);
@@ -3456,38 +3492,14 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     // "Autre tenue" produit donc naturellement un nouveau tirage.
     viewExploredOutfit: () =>
       setState((s) => {
-        if (!s.exploredStyleId) return s;
-        const exploredProfile = { ...profile, styles: [s.exploredStyleId] };
-        // Même règle que la tenue du jour : à défaut de saison explicitement
-        // choisie sur l'écran Capsule, c'est la météo qui décide, pas le
-        // calendrier — une tenue explorée est une tenue, elle ne doit pas
-        // échapper au correctif du 15/09.
-        const season = s.capsuleSeason || saisonCapsuleDuJour(weatherRef.current.temp);
-        // Pas de pull de Noël au quotidien, sauf le 24 et le 25 décembre (16/12/2026, editionFetes.ts).
-        const capsulePool = sansPullDeNoelHorsNoel(computeDefaultCapsule(exploredProfile, weatherRef.current, s.suggestedExcluded, season, vestiairePool), dateDuJour(s.jourDecalage));
-        const tirer = () =>
-          generateOutfitWithFallback(
-            capsulePool,
-            weatherRef.current,
-            s.occasion || "all",
-            s.workMode,
-            s.dateContext,
-            paletteHexes(profile),
-            profile.gender,
-            // Même saison que la capsule construite juste au-dessus : sans elle,
-            // la génération redérivait son bucket de la température réelle et
-            // pouvait écarter les pièces de la capsule qu'elle vient de recevoir
-            // (correctif 29/08/2026).
-            season,
-            undefined,
-            colorimetrieMoteur(profile.colorimetrie)
-          );
-        // « Autre tenue » en exploration : même variation réelle que la tenue
-        // du jour (recette du 26/09/2026). Première ouverture : aucune tenue
-        // courante du style exploré, la première candidate convient.
-        const { choix: result } = choisirVariation(tirer, (r) => r.ids, s.outfit, new Set(s.tenuesVues), capsulePool);
+        const tirage = tirerTenueExploree(s);
+        if (!tirage) return s;
+        const { choix: result } = tirage;
+        // Première ouverture : la candidate convient. Ensuite, une autre base ou rien, comme la tenue du jour (23/12/2026).
+        if (s.screen === "tenues" && s.outfit.length && !tirage.autre) return { ...s, autreTenueIndisponible: clePrincipale(s.outfit, [...s.items, ...vestiaireRef.current]) || null };
         return {
           ...s,
+          tenuesVues: s.screen === "tenues" && s.outfit.length ? [...s.tenuesVues, clePrincipale(s.outfit, [...s.items, ...vestiaireRef.current])].slice(-30) : s.tenuesVues,
           outfit: result.ids,
           outfitMissingCats: result.missingCats,
           outfitFormalityDowngraded: result.formalityDowngraded,
@@ -3544,7 +3556,8 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     regenOutfit: () => setState(calculerAutreTenue),
     autreTenueExiste: () => {
       const s = stateRef.current;
-      return calculerAutreTenue(s).outfit !== s.outfit;
+      const exploree = tirerTenueExploree(s);
+      return exploree ? exploree.autre : calculerAutreTenue(s).outfit !== s.outfit;
     },
     dismissOutfitSuggestion: (key) =>
       setState((s) => ({ ...s, dismissedSuggestions: [...s.dismissedSuggestions, key] })),

@@ -1,4 +1,4 @@
-import { clePrincipale } from "./logic";
+import { clePrincipale, varieSubstantiellement } from "./logic";
 import { SEUIL_POLYVALENTE, looksParPiece, occasionsCouvertes, type Generateur, type LookValise, type SituationValise } from "./valise";
 import type { CreneauPlanning } from "./planningValise";
 import type { Item, OccasionKey } from "./types";
@@ -98,6 +98,9 @@ export interface TenueProposee {
  * à défaut, avec le reste du dressing, en retenant la tenue qui demande le moins de pièces à ajouter. Le moteur (`generer`)
  * tire, comme pour les looks de la valise : aucune tenue n'est écrite ici. Une tenue déjà dans la valise (même pièce
  * principale, clePrincipale) n'est pas proposée une seconde fois. Rien quand le dressing ne permet pas de tenue nouvelle.
+ *
+ * `proposees` (23/12/2026) : les tenues déjà montrées par « Autre tenue », la dernière à la fin. Aucune ne revient, et une autre base que la
+ * dernière passe avant le moins de pièces à ajouter — une valise réemploie ses pièces, elle ne redonne pas la même tenue.
  */
 export function nouvelleTenue(
   situation: SituationValise,
@@ -105,11 +108,14 @@ export function nouvelleTenue(
   dressing: readonly Item[],
   looksExistants: readonly LookValise[],
   generer: Generateur,
-  tirages = 12
+  tirages = 12,
+  proposees: readonly number[][] = []
 ): TenueProposee | null {
   const dansValise = new Set(pieceIds);
   const poolValise = dressing.filter((i) => dansValise.has(i.id));
-  const dejaLa = new Set(looksExistants.map((l) => clePrincipale(l.ids, [...dressing]) || [...l.ids].sort((a, b) => a - b).join(",")));
+  const derniere = proposees[proposees.length - 1] ?? [];
+  const autreBase = (ids: number[]): boolean => !derniere.length || varieSubstantiellement(derniere, ids, [...dressing]);
+  const dejaLa = new Set([...looksExistants.map((l) => l.ids), ...proposees].map((ids) => clePrincipale([...ids], [...dressing]) || [...ids].sort((a, b) => a - b).join(",")));
   const essayer = (pool: Item[]): TenueProposee | null => {
     let meilleure: TenueProposee | null = null;
     for (let n = 0; n < tirages; n++) {
@@ -119,12 +125,18 @@ export function nouvelleTenue(
       const cle = clePrincipale(ids, pool) || ids.join(",");
       if (dejaLa.has(cle)) continue;
       const ajouts = ids.filter((id) => !dansValise.has(id));
-      if (!meilleure || ajouts.length < meilleure.ajouts.length) meilleure = { ids, ajouts };
-      if (!ajouts.length) break;
+      const autre = autreBase(ids);
+      const mieux = !meilleure || (autre !== autreBase(meilleure.ids) ? autre : ajouts.length < meilleure.ajouts.length);
+      if (mieux) meilleure = { ids, ajouts };
+      if (autre && !ajouts.length) break;
     }
     return meilleure;
   };
-  return essayer(poolValise) ?? essayer([...dressing]);
+  const deLaValise = essayer(poolValise);
+  if (deLaValise && autreBase(deLaValise.ids)) return deLaValise;
+  // La valise seule redonnerait la même base : le reste du dressing d'abord, elle ensuite.
+  const duDressing = essayer([...dressing]);
+  return duDressing && (!deLaValise || autreBase(duDressing.ids)) ? duDressing : deLaValise;
 }
 
 /** La valise une fois la tenue ajoutée : ses pièces, ses looks (le nouveau répond à la situation), et les situations encore sans look. */

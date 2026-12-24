@@ -4,7 +4,7 @@ import TitrePage from "@/components/TitrePage";
 import { useContexteLook, useRemplacementPiece } from "@/components/RemplacementPiece";
 import { remplacerDansIds } from "@/lib/remplacementPiece";
 import { masquerMenuActions } from "@/lib/menuActions";
-import { autresIdees } from "@/lib/alternativesTenue";
+import { autresIdees, plusDifferente } from "@/lib/alternativesTenue";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useContexteRepris, useGarderContexte } from "@/lib/memoireEcrans";
 import { sansBarre } from "@/lib/phraseOccasion";
@@ -986,13 +986,15 @@ export default function PlanifierScreen() {
       const t = composerTenuePlan(entreesMoteur);
       return t && !t.noCompleteOutfit && t.ids.length ? t.ids : null;
     };
-    const { idees } = autresIdees(tirer, dejaVues, poolJuge, 1, 40);
-    if (!idees.length) {
+    // Plusieurs tenues nouvelles comparées, celle qui reprend le moins de pièces de l'actuelle (23/12/2026) : la même règle partout.
+    const { idees } = autresIdees(tirer, dejaVues, poolJuge, 4, 40);
+    const suivante = plusDifferente(idees, { courante: idsAffiches, aLecran: [], vues: new Set(), pool: poolJuge })?.ids ?? idees[0];
+    if (!suivante) {
       setAltsBrut({ cle: cleParams, vues: dejaVues, epuise: true });
       return;
     }
-    setAltsBrut({ cle: cleParams, vues: [...dejaVues, idees[0]], epuise: false });
-    setChoixBrut({ cle: cleParams, ids: idees[0] });
+    setAltsBrut({ cle: cleParams, vues: [...dejaVues, suivante], epuise: false });
+    setChoixBrut({ cle: cleParams, ids: suivante });
   };
   const autreIndisponible = alternativesEpuisees;
   /** La tenue affichée est-elle déjà dans « Mes looks » ? Même comparaison que le cœur des idées de look (mêmes pièces). */

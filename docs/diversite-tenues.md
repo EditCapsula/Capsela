@@ -104,6 +104,10 @@ Tenue exigeait un autre socle (01/11/2026).
   des autres cartes, le moins de pièces principales reprises (chaussures et vestes comprises), la plus garnie. Même secours par la
   capsule que la page Tenue. La tenue quittée est retenue comme vue.
 - **Page Tenue** (`choisirVariation`, `comparer`) : jusqu'à quatre tenues nouvelles comparées, celle qui reprend le moins de pièces.
+- **Partout ailleurs, la même règle** (« les autres tenues seront iso partout ? ») : Composer compare vingt-quatre tirages au lieu de
+  prendre le suivant ; Planifier compare quatre tenues nouvelles ; un style exploré exige aussi une autre base ; « Ajouter une tenue »
+  d'une valise ne redonne jamais une tenue déjà proposée, et préfère une autre base, puis le moins de pièces à ajouter. Pendant un
+  séjour, « Autre tenue » parcourt toujours les looks de la valise.
 - **Quota** (`useQuotaTenues`) : l'autre tenue est cherchée AVANT le décompte. S'il n'y en a pas de vraiment différente, l'essai n'est
   pas décompté, l'abonnement n'est pas proposé, et l'écran le dit.
 

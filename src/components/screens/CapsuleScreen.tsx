@@ -19,7 +19,9 @@ import Vignette from "@/components/VignettePiece";
 import FicheSuggestion, { type AssociationFiche } from "@/components/FicheSuggestion";
 import { calculerIdeesTenues, poolPourIdees } from "@/components/screens/ItemOutfitsScreen";
 import { colorimetrieMoteur } from "@/lib/colorimetrieMoteur";
-import { generateOutfitWithFallback } from "@/lib/logic";
+import { clePrincipale, generateOutfitWithFallback } from "@/lib/logic";
+import { plusDifferente } from "@/lib/alternativesTenue";
+import { afficherToast } from "@/components/ToastCapsela";
 import { avecTirageDeterministe, graineIdees } from "@/lib/looks";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { CATLABEL } from "@/lib/data";
@@ -335,27 +337,31 @@ export default function CapsuleScreen() {
   // de la saison en cours, sinon une météo représentative de la saison choisie (une capsule d'été consultée en novembre). Une tenue
   // retouchée à la main (les emplacements) reste le choix de la personne.
   const [tirage, setTirage] = useState(repris?.tirage ?? 0);
-  const tenueDuMoteur = useMemo(() => {
+  // Le tirage d'un numéro : `tenueDuTirage(n)`, pour en comparer plusieurs quand on demande une autre tenue.
+  const tenueDuTirage = useMemo(() => {
     // Pas de pull de Noël au quotidien, sauf le 24 et le 25 décembre (16/12/2026, editionFetes.ts).
     const pool = sansPullDeNoelHorsNoel(entrees.map((e) => e.item), new Date());
-    if (!pool.length) return null;
     const meteo = saisonCapsuleDuJour(weather.temp) === capsuleSeason ? weather : representativeWeatherFor(capsuleSeason);
-    const r = avecTirageDeterministe(graineIdees(tirage, cleComposition, pool), () =>
-      generateOutfitWithFallback(
-        pool,
-        meteo,
-        state.occasion || "all",
-        state.workMode,
-        state.dateContext,
-        paletteHexes(profile),
-        profile.gender,
-        capsuleSeason,
-        undefined,
-        colorimetrieMoteur(profile.colorimetrie)
-      )
-    );
-    return r.ids.length ? r.ids : null;
-  }, [entrees, weather, capsuleSeason, tirage, cleComposition, state.occasion, state.workMode, state.dateContext, profile]);
+    return (n: number): number[] | null => {
+      if (!pool.length) return null;
+      const r = avecTirageDeterministe(graineIdees(n, cleComposition, pool), () =>
+        generateOutfitWithFallback(
+          pool,
+          meteo,
+          state.occasion || "all",
+          state.workMode,
+          state.dateContext,
+          paletteHexes(profile),
+          profile.gender,
+          capsuleSeason,
+          undefined,
+          colorimetrieMoteur(profile.colorimetrie)
+        )
+      );
+      return r.ids.length ? r.ids : null;
+    };
+  }, [entrees, weather, capsuleSeason, cleComposition, state.occasion, state.workMode, state.dateContext, profile]);
+  const tenueDuMoteur = useMemo(() => tenueDuTirage(tirage), [tenueDuTirage, tirage]);
   // La silhouette complète à l'affichage (01/12/2026, silhouetteComplete) : jamais un haut sans bas, même quand une robe gardée a
   // disparu de la capsule recalculée.
   const selection = useMemo<SelectionComposer>(
@@ -368,12 +374,6 @@ export default function CapsuleScreen() {
       ),
     [composition, cleComposition, groupes, capsuleSeason, tenueDuMoteur]
   );
-  /** « Autre tenue » : le tirage suivant du moteur ; la retouche manuelle en cours est oubliée. */
-  const autreTenueComposer = () => {
-    mouvement.annoncer({ type: "cascade" });
-    setTirage((n) => n + 1);
-    setComposition(null);
-  };
   const presents = EMPLACEMENTS.filter((e) => groupes[e.cle].length > 0);
   const actifDemande = composition && composition.cle === cleComposition ? composition.actif : null;
   const emplacementActif = presents.find((e) => e.cle === actifDemande) ?? presents[0] ?? null;
@@ -388,6 +388,30 @@ export default function CapsuleScreen() {
   const calqueSorties = useRef<HTMLDivElement>(null);
   const mouvement = useMouvementPlanche(cleTenue, planche, calqueSorties);
   const tenueEnregistree = state.savedLooks.some((l) => clePieces(l.pieceIds).join(",") === cleTenue);
+
+  /**
+   * « Autre tenue » : un des tirages suivants du moteur ; la retouche manuelle en cours est oubliée. Depuis le 23/12/2026, la même règle
+   * que partout (plusDifferente) : une autre base que la tenue affichée, jamais une base déjà vue tant qu'il en reste, et le moins de
+   * pièces reprises. Avant : le tirage suivant, quel qu'il soit. Rien de différent : la tenue reste, et on le dit.
+   */
+  const vuesComposer = useRef<{ cle: string; vues: Set<string> }>({ cle: "", vues: new Set() });
+  const autreTenueComposer = () => {
+    const pool = entrees.map((e) => e.item);
+    const courante = piecesTenue.map((it) => it.id);
+    if (vuesComposer.current.cle !== cleComposition) vuesComposer.current = { cle: cleComposition, vues: new Set() };
+    const { vues } = vuesComposer.current;
+    const numeros = new Map<number[], number>();
+    for (let n = tirage + 1; n <= tirage + 24; n++) {
+      const ids = tenueDuTirage(n);
+      if (ids) numeros.set(ids, n);
+    }
+    const suivante = plusDifferente([...numeros.keys()], { courante, aLecran: [courante], vues, pool });
+    if (!suivante) return afficherToast("Pas d'autre tenue vraiment différente avec les pièces de cette capsule.");
+    vues.add(clePrincipale(courante, pool));
+    mouvement.annoncer({ type: "cascade" });
+    setTirage(numeros.get(suivante.ids) ?? tirage + 1);
+    setComposition(null);
+  };
 
   useGarderContexte("capsule", (): ContexteCapsule => ({ onglet, filtres, grille, composition, defilement: defilement.position.current, parcours: parcoursAGarder.lire(), tirage }));
 
