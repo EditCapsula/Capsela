@@ -13,8 +13,8 @@ import type { OccasionKey } from "./types";
  *     qui peut être travaillée, mais sa carte passe dans les premières du carrousel. La carte de l'occasion d'une fête porte son nom
  *     (« Pour Noël »).
  *   · Les occasions sont celles de l'édition fêtes (arbitrage du 10/12/2026, editionFetes.ts) : le repas de Noël et le réveillon du
- *     Nouvel An sont des soirées, le brunch des retrouvailles un quotidien. Le jour de Noël prend l'occasion du repas de Noël (soirée,
- *     formalité 3 — élégant, confortable et convivial), le jour de l'An celle du brunch.
+ *     Nouvel An sont des soirées, le brunch des retrouvailles un quotidien. Le jour de Noël et le jour de l'An prennent celle du brunch
+ *     (quotidien) : arbitré le 25/12/2026 par la propriétaire (« Tenue de brunch »), le repas de Noël restant celui du 24 au soir.
  *
  * Le PAYS vient de la ville de la météo (position de l'appareil, sinon ville du profil ou dernière position), sinon de la région de
  * l'appareil (« fr-BE »). Un pays absent de la liste n'a ni férié ni fête : aucune date n'est supposée là où l'app ne la connaît pas.
@@ -111,7 +111,7 @@ export interface FeteDuJour {
 
 const FETES: Record<string, FeteDuJour> = {
   "12-24": { cle: "reveillon_noel", surtitre: aTraduire("Pour le réveillon de Noël"), occasion: "soiree", moment: "soir" },
-  "12-25": { cle: "noel", surtitre: aTraduire("Pour Noël"), occasion: "soiree", moment: "journee" },
+  "12-25": { cle: "noel", surtitre: aTraduire("Pour Noël"), occasion: "quotidien", moment: "journee" },
   "12-31": { cle: "reveillon_nouvel_an", surtitre: aTraduire("Pour le réveillon du Nouvel An"), occasion: "soiree", moment: "soir" },
   "01-01": { cle: "jour_de_l_an", surtitre: aTraduire("Pour le jour de l'An"), occasion: "quotidien", moment: "journee" },
 };

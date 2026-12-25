@@ -82,8 +82,8 @@ devrait avoir dans le carrousel la mention de Noël. » Module pur `feriesEtFete
 - **Les fêtes** : Noël et le jour de l'An (« de journée ») donnent leur occasion à la tenue du jour, congés compris ; les réveillons du
   24 et du 31 (« du soir ») laissent la journée telle quelle, mais leur carte passe juste après la tenue du jour. La carte de l'occasion
   de la fête porte son nom : « Pour Noël », « Pour le réveillon de Noël », « Pour le réveillon du Nouvel An », « Pour le jour de l'An ».
-- **Les occasions** reprennent l'édition fêtes (10/12/2026) : soirée pour le repas de Noël et les réveillons, quotidien pour le jour de
-  l'An. **ARBITRAGE À CONFIRMER** : le jour de Noël prend l'occasion du repas de Noël (soirée, formalité 3) et non celle du brunch.
+- **Les occasions** reprennent l'édition fêtes (10/12/2026) : soirée pour les réveillons du 24 et du 31, quotidien (le brunch) pour
+  le jour de Noël et le jour de l'An. Arbitré le 25/12/2026 par la propriétaire : « Tenue de brunch » pour le 25.
 
 Vérifié en rendu réel le 25/12/2026 (mode démo, 390 px, appareil en fr-FR) : la première carte s'intitule « Pour Noël ».
 **NON VÉRIFIÉ** : pendant un séjour (le carrousel est celui de la valise, inchangé) ; avec une position réelle hors de France.

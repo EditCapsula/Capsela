@@ -47,10 +47,10 @@ describe("jourFerie", () => {
 describe("occasionParDefaut et le calendrier", () => {
   it("le vendredi 25 décembre 2026 n'est pas travaillé : c'est Noël", () => {
     expect(occasionParDefaut(prefs, jour(2026, 12, 25))).toBe("travail_formel");
-    expect(occasionParDefaut(prefs, jour(2026, 12, 25), "FR")).toBe("soiree");
+    expect(occasionParDefaut(prefs, jour(2026, 12, 25), "FR")).toBe("quotidien");
   });
   it("Noël l'emporte sur les congés", () => {
-    expect(occasionParDefaut({ ...prefs, onVacation: true }, jour(2026, 12, 25), "FR")).toBe("soiree");
+    expect(occasionParDefaut({ ...prefs, onVacation: true }, jour(2026, 12, 25), "FR")).toBe("quotidien");
   });
   it("un férié sans fête : un jour de repos", () => {
     expect(occasionParDefaut(prefs, jour(2026, 5, 14), "FR")).toBe("quotidien");
@@ -68,7 +68,7 @@ describe("le carrousel d'un jour de fête", () => {
   const propositions = { quotidien: [4, 5, 6], soiree: [7, 8, 9], travail: [1, 2, 3] };
   it("le 25 décembre, la tenue du jour s'intitule « Pour Noël »", () => {
     const fete = feteDuJour(jour(2026, 12, 25), "FR");
-    const s = composerSlides({ tenueDuJour: [20, 21], occasion: "soiree", planAujourdhui: false, propositions, jour: "repos", fete });
+    const s = composerSlides({ tenueDuJour: [20, 21], occasion: "quotidien", planAujourdhui: false, propositions, jour: "repos", fete });
     expect(s[0].surtitre).toBe("Pour Noël");
     expect(s.filter((x) => x.surtitre === "Pour Noël")).toHaveLength(1);
   });
