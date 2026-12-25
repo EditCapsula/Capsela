@@ -100,6 +100,7 @@ import type { FamilleLook } from "./ideesLooks";
 import { exposedStyleIds, paletteHexes, type ProfilePrefs, type StyleId } from "./profile";
 import { plafondDuSousType } from "./plafondManteau";
 import { colorimetrieMoteur } from "./colorimetrieMoteur";
+import { feteDuJour, paysDuCalendrier, type PaysDuCalendrier } from "./feriesEtFetes";
 import { NB_SLIDES_INITIALES, SLIDES, slideDeLOccasion, slidesDuJour, typeDeJour, type SlideId } from "./carrousel";
 import {
   accessoireTypeFor,
@@ -722,6 +723,8 @@ interface CapselaContextValue {
   geoIsLive: boolean;
   /** D'où vient geoCity : position en direct, météo réelle de la ville du profil, dernière position connue, ou valeurs par défaut (cf. choisirMeteo). */
   sourceMeteo: SourceMeteo;
+  /** Le pays dont les fériés et les fêtes s'appliquent (feriesEtFetes.ts) ; null : aucun calendrier connu. */
+  paysCalendrier: PaysDuCalendrier | null;
   /** La météo de la ville tarde (plus de 4 s) : la tenue est composée sur le repli de saison, la réponse est encore attendue. */
   meteoEnRetard: boolean;
   /** La prévision de la ville de la météo (environ 9 jours, MET Norway) ; null tant qu'elle n'a pas répondu (04/12/2026, FeuillePrevisions). */
@@ -1231,6 +1234,9 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     defauts: CITIES,
     tempDeSaison: temperatureDeSaison(currentSeasonKey()),
   });
+  // LE PAYS DU CALENDRIER (25/12/2026, feriesEtFetes.ts) : celui de la ville de la météo, sinon la région de l'appareil. Ses fériés et
+  // ses fêtes entrent dans l'occasion par défaut d'une date et dans le carrousel de l'accueil (« Pour Noël »).
+  const paysCalendrier = paysDuCalendrier(geoCity.country, sourceMeteo === "defaut", typeof navigator === "undefined" ? null : navigator.language);
   // La capsule par défaut (defaultCapsule ci-dessous) est composée pour la
   // saison CALENDAIRE courante (currentSeasonKey(), ex. "Été" en août),
   // volontairement indépendante de la météo réelle du jour — décidé, cf. son
@@ -1929,7 +1935,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   // L'occasion par défaut est celle du JOUR CONSULTÉ (27/09/2026) : un lundi
   // travaillé consulté dimanche reçoit l'occasion travail.
   const withDefaultOccasion = (s: AppState): AppState =>
-    s.occasionManual ? s : { ...s, occasion: occasionParDefaut(profile.prefs, dateDuJour(s.jourDecalage)) };
+    s.occasionManual ? s : { ...s, occasion: occasionParDefaut(profile.prefs, dateDuJour(s.jourDecalage), paysCalendrier) };
 
   /*
    * LA MÊME TENUE D'UN ÉCRAN À L'AUTRE (24/12/2026, tenuesPartagees.ts). `partageePour` lit la tenue déjà composée ailleurs pour ce jour,
@@ -2071,10 +2077,12 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
   // aujourd'hui, et seulement quand l'accueil est affiché — jamais en arrière-plan. Recalculées si le jour, le dressing, la météo, le
   // profil ou le mode de travail changent (`cle`), jamais à chaque nouvelle tenue du jour : un « Autre idée » ailleurs ne bouge pas les autres slides.
   // L'ordre des slides suit « Mon rythme » (17/10/2026, slidesDuJour) : travail d'abord un jour travaillé, jamais un jour de repos.
-  const jourCarrousel = typeDeJour(occasionParDefaut(profile.prefs, new Date()));
+  const feteCarrousel = feteDuJour(new Date(), paysCalendrier);
+  const jourCarrousel = typeDeJour(occasionParDefaut(profile.prefs, new Date(), paysCalendrier));
   const cleCarrousel = [
     jourLocal(),
     jourCarrousel,
+    feteCarrousel?.cle ?? "",
     state.items.map((i) => i.id).join("."),
     profile.styles.join("."),
     profile.gender ?? "",
@@ -2099,7 +2107,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     const aLecran = [s.outfit, ...Object.values(propositions)].filter((ids): ids is number[] => Array.isArray(ids) && ids.length > 0);
     const vues = new Set<string>(s.tenuesVues);
     const affichees = () => Object.keys(propositions).filter((id) => id !== slideDuJour).length + (slideDuJour ? 1 : 0);
-    for (const id of slidesDuJour(jourCarrousel)) {
+    for (const id of slidesDuJour(jourCarrousel, feteCarrousel)) {
       if (affichees() >= cible) break;
       if (tentees.has(id)) continue;
       tentees.add(id);
@@ -2440,7 +2448,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
               outfitValidated: false,
               dismissedSuggestions: [],
               planAppliqueId: null,
-              occasion: occasionParDefaut(profile.prefs, dateDuJour(cible)),
+              occasion: occasionParDefaut(profile.prefs, dateDuJour(cible), paysCalendrier),
               occasionManual: false,
             }
       );
@@ -4134,6 +4142,7 @@ export function CapselaProvider({ children }: { children: React.ReactNode }) {
     geoLoading,
     geoIsLive,
     sourceMeteo,
+    paysCalendrier,
     meteoEnRetard: sourceMeteo === "defaut" && villeEnCours,
     previsionVille: previsionJour?.ville === villeMeteo ? previsionJour.prevision : null,
     meteoDuJour,

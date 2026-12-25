@@ -93,14 +93,14 @@ const AUCUN: CategoryKey[] = [];
 
 /** La tenue du jour et ses actions, calculées comme sur l'accueil (HomeScreen), sans rien composer de plus. */
 function useTenueDuJour() {
-  const { state, vestiairePool, wardrobePool, defaultCapsule, meteoDuJour, jourConsulte, actions, weather, sourceMeteo } = useCapsela();
+  const { state, vestiairePool, wardrobePool, defaultCapsule, meteoDuJour, jourConsulte, actions, weather, sourceMeteo, paysCalendrier } = useCapsela();
   const { profile } = useAuth();
   const quota = useQuotaTenues();
   const ouvrirPiece = useOuvrirPiece();
   const pool = [...state.items, ...vestiairePool];
   const resolues = state.outfit.map((id) => pool.find((i) => i.id === id)).filter((it): it is Item => Boolean(it));
   const prete = resolues.length > 0 && tenueAUnSocle(resolues);
-  const occasion: OccasionKey = state.occasion && state.occasion !== "all" ? state.occasion : occasionParDefaut(profile.prefs, jourConsulte.date);
+  const occasion: OccasionKey = state.occasion && state.occasion !== "all" ? state.occasion : occasionParDefaut(profile.prefs, jourConsulte.date, paysCalendrier);
   const temp = temperatureReelle({ decalage: jourConsulte.decalage, sourceMeteo, tempDuJour: weather.temp, prevue: jourConsulte.meteoPrevue?.temp, minDuJour: jourConsulte.minDuJour });
   const maison = estContexteMaison(occasion, state.workMode);
   const manteaux = (src: Item[]) => (temp != null && !maison && prete ? manteauxPourLaCouche(resolues, src, -1, occasion, state.workMode, state.dateContext, meteoDuJour, temp) : []);

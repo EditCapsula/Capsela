@@ -38,6 +38,7 @@ import PourLExterieur, { ConseilManteauPlusLong } from "@/components/PourLExteri
 import { couchesPourLaMaison, manteauxPourLaCouche, separerCoucheExterieure, temperatureReelle, temperatureEstMinimale } from "@/lib/coucheExterieure";
 import { momentDeLaCouche, phraseManteauTropLeger } from "@/lib/plafondManteau";
 import { composerSlides, cleTenue as cleSlide, slidesDuSejour, surtitreDeSlide, typeDeJour, type SlideCarrousel, type SlideId } from "@/lib/carrousel";
+import { feteDuJour } from "@/lib/feriesEtFetes";
 import { porteeLe, tenuePorteeLe } from "@/lib/retourPiece";
 import { afficherToast, annoncerTenueSauvegardee } from "@/components/ToastCapsela";
 
@@ -122,7 +123,7 @@ function sansLeJour(surtitre: string): string {
 }
 
 export default function HomeScreen() {
-  const { state, vestiairePool, wardrobePool, defaultCapsule, meteoDuJour, jourConsulte, valiseConsultee, actions, weather, sourceMeteo } = useCapsela();
+  const { state, vestiairePool, wardrobePool, defaultCapsule, meteoDuJour, jourConsulte, valiseConsultee, actions, weather, sourceMeteo, paysCalendrier } = useCapsela();
   const rappelValise = useRappelValise();
 
   // LE RETOUR RETROUVE LA POSITION (13/11/2026, fiches harmonisées : la fiche complète est une page, son retour ramène ici au même
@@ -202,7 +203,7 @@ export default function HomeScreen() {
   // look de bain (maillot, kimono) n'a ni haut avec bas, ni robe.
   const hasOutfit = piecesResolues.length > 0 && (tenueAUnSocle(piecesResolues) || estPlanValise(state.planAppliqueId));
   const occasionKey =
-    state.occasion && state.occasion !== "all" ? state.occasion : occasionParDefaut(profile.prefs, jourConsulte.date);
+    state.occasion && state.occasion !== "all" ? state.occasion : occasionParDefaut(profile.prefs, jourConsulte.date, paysCalendrier);
   /*
    * LE MANTEAU À PART, SUR L'ACCUEIL AUSSI (04/11/2026, demandé : « aligne sur tous les hero » ; coucheExterieure.ts) : la composition
    * montre le look seul ; le manteau ajouté par le froid se montre dessous, dans « Pour l'extérieur », qui mène à la page Tenue.
@@ -412,7 +413,8 @@ export default function HomeScreen() {
           occasion: occasionKey,
           planAujourdhui: Boolean(planHero),
           propositions: state.carrousel?.propositions ?? {},
-          jour: typeDeJour(occasionParDefaut(profile.prefs, jourConsulte.date)),
+          jour: typeDeJour(occasionParDefaut(profile.prefs, jourConsulte.date, paysCalendrier)),
+          fete: feteDuJour(jourConsulte.date, paysCalendrier),
         })
       : [];
   const carrouselActif = !sansGenre && slides.length > 1;

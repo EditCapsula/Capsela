@@ -1,4 +1,5 @@
 import { DAYS_FR, MONTHS_FR } from "./data";
+import { feteDuJour, jourFerie, type PaysDuCalendrier } from "./feriesEtFetes";
 import { dansUnePeriode } from "./conges";
 import { langue } from "./langue";
 import type { ProfilePrefs } from "./profile";
@@ -98,8 +99,13 @@ const JOURS_COURTS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
  * (13/08/2026), jusque-là réservée au jour même — en congés (interrupteur, ou jour d'une période datée), cocooning ;
  * un jour travaillé, travail ; sinon quotidien. Seule la date change.
  */
-export function occasionParDefaut(prefs: ProfilePrefs, d: Date = new Date()): OccasionKey {
+export function occasionParDefaut(prefs: ProfilePrefs, d: Date = new Date(), pays?: PaysDuCalendrier | null): OccasionKey {
+  // LE CALENDRIER DU PAYS (25/12/2026, feriesEtFetes.ts) : une fête de journée (Noël, le jour de l'An) donne son occasion, congés compris ;
+  // un jour férié n'est pas travaillé. Sans pays connu, rien ne change.
+  const fete = feteDuJour(d, pays);
+  if (fete?.moment === "journee") return fete.occasion;
   // Une période de congés datée (04/11/2026, conges.ts) vaut l'interrupteur « Je suis en congés » pour chacun de ses jours.
   if (prefs.onVacation || dansUnePeriode(prefs.conges, d)) return "cocooning";
+  if (jourFerie(d, pays)) return "quotidien";
   return prefs.workDays.includes(JOURS_COURTS[d.getDay()]) ? "travail_formel" : "quotidien";
 }
