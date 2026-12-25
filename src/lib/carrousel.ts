@@ -1,3 +1,4 @@
+import type { FeteDuJour } from "./feriesEtFetes";
 import { aTraduire } from "./langue";
 import type { OccasionKey, WorkMode } from "./types";
 
@@ -53,7 +54,15 @@ export function typeDeJour(occasionParDefaut: OccasionKey): TypeDeJour {
  * l'ouverture (NB_SLIDES_INITIALES) ; les suivantes, une à une, quand on arrive sur l'avant-dernière slide (etendreCarrousel, store) :
  * l'ouverture de l'Accueil garde le coût de trois slides. Le travail n'est jamais proposé un jour de repos ou de congés.
  */
-export function slidesDuJour(type: TypeDeJour): readonly SlideId[] {
+export function slidesDuJour(type: TypeDeJour, fete?: FeteDuJour | null): readonly SlideId[] {
+  const ordre = ordreDuJour(type);
+  // LA CARTE D'UNE FÊTE (25/12/2026, feriesEtFetes.ts) passe en tête de l'ordre, avant même les trois premières : le soir d'un réveillon,
+  // la carte « Pour le réveillon » suit la tenue de la journée. Une fête dont l'occasion n'a pas de carte ce jour-là en reçoit une.
+  const id = fete ? slideDeLOccasion(fete.occasion) : null;
+  return id ? [id, ...ordre.filter((x) => x !== id)] : ordre;
+}
+
+function ordreDuJour(type: TypeDeJour): readonly SlideId[] {
   if (type === "travail") return ["travail", "quotidien", "soiree", "date", "sport", "voyage", "cocooning", "ceremonie"];
   // Congés à la maison (06/11/2026, demandé : « pendant la période de congés […] le carrousel affiche les occasions liées aux vacances ») :
   // ni travail, ni voyage (on est chez soi), ni cérémonie — une cérémonie planifiée ce jour-là garde sa slide (composerSlides).
@@ -92,11 +101,14 @@ export interface EntreeCarrousel {
   propositions: Partial<Record<SlideId, number[]>>;
   /** Le type du jour selon « Mon rythme » (slidesDuJour) ; « travail » par défaut. */
   jour?: TypeDeJour;
+  /** La fête du jour là où l'on est (feriesEtFetes.ts) : sa carte porte son nom (« Pour Noël »). */
+  fete?: FeteDuJour | null;
 }
 
-export function composerSlides({ tenueDuJour, occasion, planAujourdhui, propositions, jour = "travail" }: EntreeCarrousel): SlideCarrousel[] {
+export function composerSlides({ tenueDuJour, occasion, planAujourdhui, propositions, jour = "travail", fete = null }: EntreeCarrousel): SlideCarrousel[] {
   const aLaTenue = tenueDuJour.length > 0;
-  const ordre = slidesDuJour(jour);
+  const ordre = slidesDuJour(jour, fete);
+  const slideDeLaFete = fete ? slideDeLOccasion(fete.occasion) : null;
   const slideDuJour: SlideId | null = !aLaTenue ? null : (slideDeLOccasion(occasion) ?? (planAujourdhui ? ordre[0] : null));
   // Une tenue du jour choisie hors du jeu du jour (le travail un samedi, à la main) garde sa slide : on ne la retire jamais.
   const ids = slideDuJour && !ordre.includes(slideDuJour) ? [slideDuJour, ...ordre] : ordre;
@@ -117,7 +129,7 @@ export function composerSlides({ tenueDuJour, occasion, planAujourdhui, proposit
       id: def.id,
       // Une tenue planifiée garde l'occasion de son plan ; une proposition, celle de sa slide.
       occasion: duJour && occasion && occasion !== "all" ? occasion : def.occasion,
-      surtitre: def.surtitre,
+      surtitre: def.id === slideDeLaFete ? fete!.surtitre : def.surtitre,
       ids,
       source: duJour ? (planAujourdhui ? "plan" : "jour") : "proposition",
     });

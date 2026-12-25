@@ -69,3 +69,21 @@ des occasions (« On garde le carrousel »). De haut en bas :
 
 **La version d'avant** (texte à gauche, composition à droite, deux actions, jour et météo dans la carte, cartes « Tout pour ton style »)
 est le commit `ddf372b` pour `CarrouselHero.tsx` et `HomeScreen.tsx`.
+
+## Les fériés et les fêtes du pays (25/12/2026)
+
+Demandé : « tu dois tenir compte du calendrier et de la géolocalisation pour les tenues. Aujourd'hui par exemple nous sommes le 25, on
+devrait avoir dans le carrousel la mention de Noël. » Module pur `feriesEtFetes.ts`, testé (`feriesEtFetes.test.ts`).
+
+- **Le pays** : celui de la ville de la météo (position de l'appareil, sinon ville du profil ou dernière position) ; avec la ville par
+  défaut, la région de l'appareil (« fr-BE »). Pays connus : France, Belgique, Luxembourg, Suisse. Ailleurs, ni férié ni fête.
+- **Les jours fériés nationaux** ne sont plus des jours travaillés (`occasionParDefaut`) : le vendredi 25/12/2026 n'ouvre plus sur le
+  travail. Les fériés régionaux (Alsace-Moselle, cantons) ne comptent pas, faute de connaître la région.
+- **Les fêtes** : Noël et le jour de l'An (« de journée ») donnent leur occasion à la tenue du jour, congés compris ; les réveillons du
+  24 et du 31 (« du soir ») laissent la journée telle quelle, mais leur carte passe juste après la tenue du jour. La carte de l'occasion
+  de la fête porte son nom : « Pour Noël », « Pour le réveillon de Noël », « Pour le réveillon du Nouvel An », « Pour le jour de l'An ».
+- **Les occasions** reprennent l'édition fêtes (10/12/2026) : soirée pour le repas de Noël et les réveillons, quotidien pour le jour de
+  l'An. **ARBITRAGE À CONFIRMER** : le jour de Noël prend l'occasion du repas de Noël (soirée, formalité 3) et non celle du brunch.
+
+Vérifié en rendu réel le 25/12/2026 (mode démo, 390 px, appareil en fr-FR) : la première carte s'intitule « Pour Noël ».
+**NON VÉRIFIÉ** : pendant un séjour (le carrousel est celui de la valise, inchangé) ; avec une position réelle hors de France.
