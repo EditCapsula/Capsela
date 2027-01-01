@@ -10,7 +10,9 @@ import {
   OCCASIONS_FETES,
   ambiancesDeLaPiece,
   composerTenuesDeFete,
+  EDITION_FETES_ACTIVE,
   editionFetesOuverte,
+  periodeEditionFetes,
   estPieceForte,
   estPullDeNoelAFond,
   jourDeLOccasion,
@@ -34,10 +36,14 @@ const hiver = representativeWeatherFor("Hiver");
 const occ = (cle: string) => OCCASIONS_FETES.find((o) => o.cle === cle)!;
 
 describe("la période et les dates", () => {
-  it("ouverte du 1er décembre au 2 janvier", () => {
-    expect(editionFetesOuverte(new Date(2026, 11, 1))).toBe(true);
-    expect(editionFetesOuverte(new Date(2027, 0, 2))).toBe(true);
-    expect(editionFetesOuverte(new Date(2027, 0, 3))).toBe(false);
+  it("la période va du 1er décembre au 2 janvier", () => {
+    expect(periodeEditionFetes(new Date(2026, 11, 1))).toBe(true);
+    expect(periodeEditionFetes(new Date(2027, 0, 2))).toBe(true);
+    expect(periodeEditionFetes(new Date(2027, 0, 3))).toBe(false);
+    expect(periodeEditionFetes(new Date(2026, 10, 30))).toBe(false);
+  });
+  it("ouverte seulement si l'interrupteur est allumé", () => {
+    expect(editionFetesOuverte(new Date(2026, 11, 20))).toBe(EDITION_FETES_ACTIVE);
     expect(editionFetesOuverte(new Date(2026, 10, 30))).toBe(false);
   });
   it("le jour de l'évènement : le 24, le 25 et le 31 décembre tant qu'ils ne sont pas passés, aucun pour la soirée de fêtes", () => {
