@@ -47,7 +47,7 @@ Expérience éditoriale temporaire de fin d'année (brief de la propriétaire du
   de Noël — au dressing, ou au catalogue de l'univers déclaré (`pullDeNoelAFondDisponible`). Une pièce gelée n'est pas au catalogue
   servi : tant que les pulls de Noël de l'édition sont gelés, le choix n'apparaît pas. Une réponse « à fond » gardée sur l'appareil
   compte alors comme « pas de réponse », et revient quand un pull de Noël est disponible.
-- **Désactiver** : `EDITION_FETES_ACTIVE = false` (editionFetes.ts) retire la carte et la page ; les looks enregistrés restent.
+- **Désactiver** : `EDITION_FETES_ACTIVE = false` (editionFetes.ts) retire la carte et la page ; les looks enregistrés restent. Éteinte le 01/01/2027 à la demande de la propriétaire ; la remettre à `true` la rouvre du 1er décembre au 2 janvier.
 
 **NON DÉMONTRÉ** : la qualité des looks sur le catalogue réel. Les 61 pièces sont gelées tant que leurs visuels ne sont pas validés ;
 la mesure par style (comme `coin-des-fetes.audit.ts` pour le premier coin, retiré avec lui) est à faire une fois dégelées. **ARBITRAGE

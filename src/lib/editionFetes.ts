@@ -27,16 +27,21 @@ import { aTraduire } from "./langue";
 // ── La période ───────────────────────────────────────────────────────────────
 
 /**
- * L'INTERRUPTEUR DE L'ÉDITION : la mettre à false la retire partout (carte de l'accueil, écran), sans toucher aux looks enregistrés,
- * qui restent des looks ordinaires.
+ * L'INTERRUPTEUR DE L'ÉDITION : la mettre à false la retire partout (carte de l'accueil, écran, annonce du centre de notifications),
+ * sans toucher aux looks enregistrés, qui restent des looks ordinaires. Éteinte le 01/01/2027 à la demande de la propriétaire
+ * (« Tu peux retirer l'édition de fêtes »), avant la fin de sa période. La remettre à true la rouvre du 1er décembre au 2 janvier.
  */
-export const EDITION_FETES_ACTIVE = true;
+export const EDITION_FETES_ACTIVE = false;
 
-/** Ouverte du 1er décembre au 2 janvier inclus, à la date LOCALE de l'appareil (le brief : « temporaire »). */
-export function editionFetesOuverte(date: Date): boolean {
-  if (!EDITION_FETES_ACTIVE) return false;
+/** La période de l'édition : du 1er décembre au 2 janvier inclus, à la date LOCALE de l'appareil (le brief : « temporaire »). */
+export function periodeEditionFetes(date: Date): boolean {
   const mois = date.getMonth();
   return mois === 11 || (mois === 0 && date.getDate() <= 2);
+}
+
+/** Ouverte si l'interrupteur est allumé et la date dans la période. */
+export function editionFetesOuverte(date: Date): boolean {
+  return EDITION_FETES_ACTIVE && periodeEditionFetes(date);
 }
 
 // ── Les occasions ────────────────────────────────────────────────────────────
